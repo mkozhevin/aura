@@ -277,11 +277,81 @@
     ::-webkit-scrollbar { width: 5px; height: 5px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
+
+    /* Ambient Aura Background Glow */
+    .ambient-orb {
+      position: fixed;
+      border-radius: 9999px;
+      filter: blur(115px);
+      pointer-events: none;
+      z-index: 0;
+      transition: background 0.9s var(--spring-ease), transform 1.2s var(--spring-ease), opacity 0.6s ease;
+    }
+
+    /* Theme Presets */
+    html[data-theme="noir"] {
+      --bg-canvas: #000000;
+      --bg-surface-1: #070708;
+      --bg-surface-2: #0D0E10;
+      --bg-surface-3: #17191D;
+      --hairline: rgba(255, 255, 255, 0.12);
+      --hairline-hover: rgba(10, 132, 255, 0.45);
+    }
+    html[data-theme="noir"] .ios-card {
+      border-radius: 14px !important;
+      font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    html[data-theme="daylight"] {
+      --bg-canvas: #F2F2F7;
+      --bg-surface-1: #FFFFFF;
+      --bg-surface-2: #FFFFFF;
+      --bg-surface-3: #E5E5EA;
+      --hairline: rgba(0, 0, 0, 0.08);
+      --hairline-hover: rgba(0, 0, 0, 0.18);
+    }
+    html[data-theme="daylight"] body {
+      background-color: #F2F2F7 !important;
+      color: #1C1C1E !important;
+    }
+    html[data-theme="daylight"] .text-white { color: #1C1C1E !important; }
+    html[data-theme="daylight"] .text-\[\#E5E5EA\] { color: #2C2C2E !important; }
+    html[data-theme="daylight"] .text-\[\#AEAEB2\] { color: #48484A !important; }
+    html[data-theme="daylight"] .text-\[\#8E8E93\] { color: #636366 !important; }
+    html[data-theme="daylight"] .bg-\[\#2C2C2E\],
+    html[data-theme="daylight"] .bg-\[\#2C2C2E\]\/80,
+    html[data-theme="daylight"] .bg-\[\#2C2C2E\]\/75,
+    html[data-theme="daylight"] .bg-\[\#2C2C2E\]\/65 {
+      background-color: #E5E5EA !important;
+    }
+    html[data-theme="daylight"] .bg-\[\#3A3A3C\] { background-color: #D1D1D6 !important; }
+    html[data-theme="daylight"] .bg-\[\#1C1C1E\] { background-color: #FFFFFF !important; }
+    html[data-theme="daylight"] .swipe-foreground { background-color: #FFFFFF !important; }
+    html[data-theme="daylight"] .ios-glass {
+      background-color: rgba(255, 255, 255, 0.85) !important;
+      border-color: rgba(0, 0, 0, 0.08) !important;
+    }
+    html[data-theme="daylight"] .bg-\[\#0A84FF\] { color: #FFFFFF !important; }
+    html[data-theme="daylight"] .bg-\[\#0A84FF\] .text-white,
+    html[data-theme="daylight"] button.bg-\[\#0A84FF\] { color: #FFFFFF !important; }
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
 
-  <div class="flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
+  <!-- Ambient Aura Glow Orbs -->
+  <div id="ambient-orb-1" class="ambient-orb w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] -top-24 -left-16 opacity-25" style="background: #0A84FF;"></div>
+  <div id="ambient-orb-2" class="ambient-orb w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] top-[38%] -right-24 opacity-20" style="background: #5E5CE6;"></div>
+
+  <!-- Dynamic Focus Island (Appears when Focus Timer runs) -->
+  <div id="dynamic-focus-island" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[65] ios-glass border border-white/[0.15] rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-3 sheet-animate">
+    <span class="w-2 h-2 rounded-full bg-[#30D158] animate-pulse"></span>
+    <span class="text-[11px] font-medium text-[#AEAEB2] hidden sm:inline">Фокус</span>
+    <span id="island-timer-clock" class="font-mono text-[13px] font-bold text-white">25:00</span>
+    <button onclick="toggleFocusTimer()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white spring-tap">Пауза</button>
+    <button onclick="finishFocusSession()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#30D158] text-black spring-tap">Готово</button>
+  </div>
+
+  <div class="relative z-10 flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
 
     <!-- ==================== DESKTOP SIDEBAR (macOS / iPadOS) ==================== -->
     <aside class="hidden lg:flex lg:w-[264px] lg:flex-col lg:fixed lg:inset-y-0 p-4 z-30">
@@ -386,6 +456,12 @@
           </div>
 
           <div class="flex items-center gap-2">
+            <!-- Theme Preset Switcher -->
+            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Сменить тему (Obsidian / Noir / Daylight)" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
+              <span id="theme-label" class="hidden md:inline">Obsidian</span>
+            </button>
+
             <!-- Command Palette Trigger -->
             <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-2 spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
@@ -1026,6 +1102,11 @@
           { date: offsetLocalDateStr(-2), minutes: 100 },
           { date: yest, minutes: 50 },
           { date: today, minutes: 25 }
+        ],
+        subscriptions: [
+          { id: 'sub_1', name: 'Домашний интернет и связь', amount: 1150, cycle: 'monthly', category: 'Дом и связь', nextDay: 10 },
+          { id: 'sub_2', name: 'Музыка, облако и нейросети', amount: 1340, cycle: 'monthly', category: 'Подписки', nextDay: 15 },
+          { id: 'sub_3', name: 'Спортзал / абонемент', amount: 2900, cycle: 'monthly', category: 'Здоровье', nextDay: 1 }
         ]
       };
     }
@@ -1062,7 +1143,8 @@
         transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
         goals: Array.isArray(raw.goals) ? raw.goals : [],
         checkins: raw.checkins && typeof raw.checkins === 'object' ? raw.checkins : {},
-        focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs : []
+        focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs : [],
+        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions : []
       };
     }
 
@@ -1339,9 +1421,51 @@
       }
     }
 
+    const TAB_AMBIENT_COLORS = {
+      overview: ['#0A84FF', '#5E5CE6'],
+      tasks: ['#0A84FF', '#32ADE6'],
+      habits: ['#30D158', '#32D74B'],
+      finance: ['#FF9F0A', '#30D158'],
+      goals: ['#BF5AF2', '#0A84FF'],
+      analytics: ['#BF5AF2', '#64D2FF']
+    };
+
+    const THEME_PRESETS = [
+      { id: 'obsidian', name: 'Obsidian' },
+      { id: 'noir', name: 'Noir' },
+      { id: 'daylight', name: 'Daylight' }
+    ];
+    let currentThemeIdx = 0;
+
+    function applyThemePreset(themeId) {
+      const idx = THEME_PRESETS.findIndex(t => t.id === themeId);
+      currentThemeIdx = idx >= 0 ? idx : 0;
+      const preset = THEME_PRESETS[currentThemeIdx];
+      document.documentElement.setAttribute('data-theme', preset.id);
+      localStorage.setItem('aura_theme_preset', preset.id);
+      const lbl = document.getElementById('theme-label');
+      if (lbl) lbl.textContent = preset.name;
+    }
+
+    function cycleThemePreset() {
+      const next = THEME_PRESETS[(currentThemeIdx + 1) % THEME_PRESETS.length];
+      applyThemePreset(next.id);
+      triggerHaptic(10);
+      showToast(`Тема: ${next.name}`, 'blue');
+    }
+
+    function updateAmbientGlow(tab) {
+      const pair = TAB_AMBIENT_COLORS[tab] || ['#0A84FF', '#5E5CE6'];
+      const o1 = document.getElementById('ambient-orb-1');
+      const o2 = document.getElementById('ambient-orb-2');
+      if (o1) o1.style.background = pair[0];
+      if (o2) o2.style.background = pair[1];
+    }
+
     function switchTab(tab) {
       activeTab = tab;
       triggerHaptic(8);
+      updateAmbientGlow(tab);
 
       document.querySelectorAll('.desk-nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
@@ -2095,6 +2219,46 @@
                 }).join('')}
               </div>
             </div>
+
+            <!-- Recurring Subscriptions & Fixed Bills -->
+            <div class="ios-card rounded-[22px] p-5">
+              <div class="flex items-center justify-between mb-3">
+                <div>
+                  <h3 class="text-[15px] font-semibold text-white">Подписки и регулярные траты</h3>
+                  <p class="text-[11px] text-[#8E8E93]">
+                    Фикс. фонд: <strong class="text-white">${formatRub((state.subscriptions || []).reduce((s, x) => s + Number(x.amount || 0), 0))} / мес</strong>
+                    (${formatRub((state.subscriptions || []).reduce((s, x) => s + Number(x.amount || 0) * 12, 0))} / год)
+                  </p>
+                </div>
+                <button onclick="openAddSubscriptionModal()" class="px-3 py-1.5 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-semibold text-white spring-tap">
+                  + Подписка
+                </button>
+              </div>
+
+              ${(state.subscriptions || []).length === 0 ? `
+                <div class="py-5 text-center text-[12px] text-[#8E8E93]">Добавьте интернет, связь или подписки для контроля фиксированных расходов</div>
+              ` : `
+                <div class="space-y-2">
+                  ${(state.subscriptions || []).map(sub => `
+                    <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-2">
+                      <div class="min-w-0">
+                        <div class="text-[13px] font-medium text-white truncate">${escapeHTML(sub.name)}</div>
+                        <div class="text-[11px] text-[#8E8E93]">${escapeHTML(sub.category)} • ${sub.nextDay || 1}-го числа</div>
+                      </div>
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <span class="font-mono text-[13px] font-semibold text-white mr-1">${formatRub(sub.amount)}</span>
+                        <button onclick="paySubscriptionNow('${sub.id}')" title="Списать сейчас в расходы" class="px-2.5 py-1 rounded-lg bg-[#0A84FF]/15 text-[#0A84FF] hover:bg-[#0A84FF] hover:text-white text-[11px] font-semibold spring-tap">
+                          Оплатить
+                        </button>
+                        <button onclick="deleteSubscription('${sub.id}')" class="p-1 text-[#8E8E93] hover:text-[#FF453A]">
+                          <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                      </div>
+                    </div>
+                  `).join('')}
+                </div>
+              `}
+            </div>
           </div>
 
           <!-- Right 7 Cols: Operations Ledger -->
@@ -2288,9 +2452,15 @@
       // Habits All-Time
       const totalHabitCheckins = state.habits.reduce((s, h) => s + (h.history ? h.history.length : 0), 0);
       const habitStats = state.habits.map(h => {
-        const histCount = (h.history || []).length;
-        const streaks = calcHabitStreaks(h.history || []);
+        const sortedDates = Array.from(new Set(h.history || [])).sort();
+        const histCount = sortedDates.length;
+        const streaks = calcHabitStreaks(sortedDates);
         const rate = Math.min(100, Math.round((histCount / totalDaysSpan) * 100));
+        let comebacks = 0;
+        for (let i = 1; i < sortedDates.length; i++) {
+          const gap = Math.round((parseLocalDate(sortedDates[i]) - parseLocalDate(sortedDates[i - 1])) / 86400000);
+          if (gap > 1) comebacks++;
+        }
         return {
           id: h.id,
           name: h.name,
@@ -2299,7 +2469,8 @@
           totalCheckins: histCount,
           currentStreak: streaks.current,
           bestStreak: streaks.best,
-          consistencyPct: rate
+          consistencyPct: rate,
+          comebacks
         };
       }).sort((a, b) => b.totalCheckins - a.totalCheckins);
 
@@ -2662,7 +2833,7 @@
                     </div>
                     <div class="text-right shrink-0">
                       <div class="font-mono text-[14px] font-bold" style="color: ${h.color}">${h.totalCheckins} раз</div>
-                      <div class="text-[10px] text-[#8E8E93]">${h.consistencyPct}% дней</div>
+                      <div class="text-[10px] text-[#8E8E93]">${h.consistencyPct}% дней • возвратов: ${h.comebacks}</div>
                     </div>
                   </div>
                 `).join('')}
@@ -2699,6 +2870,45 @@
               </div>
               <div class="text-[11px] text-[#8E8E93] mt-1.5">Достигнуто целей: ${rep.goalsDone} из ${rep.goalsTotal}</div>
             </div>
+          </div>
+        </div>
+
+        <!-- Energy vs Productivity Correlation Matrix -->
+        <div class="stagger-item stagger-6 ios-card rounded-[22px] p-5 mt-5">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h3 class="text-[16px] font-semibold text-white">Корреляция: Уровень энергии vs Продуктивность</h3>
+              <p class="text-[12px] text-[#8E8E93]">Средний индекс выполнения задач и привычек в зависимости от вашего состояния (1–5)</p>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+            ${[
+              { lvl: 1, ic: '🪫', name: 'Уровень 1' },
+              { lvl: 2, ic: '😴', name: 'Уровень 2' },
+              { lvl: 3, ic: '🙂', name: 'Уровень 3' },
+              { lvl: 4, ic: '⚡', name: 'Уровень 4' },
+              { lvl: 5, ic: '🔥', name: 'Уровень 5' }
+            ].map(item => {
+              const matchingDates = Object.entries(state.checkins || {})
+                .filter(([, val]) => Number(val.energy) === item.lvl)
+                .map(([d]) => d);
+              const avgScore = matchingDates.length > 0
+                ? Math.round(matchingDates.reduce((s, d) => s + getDayProductivityScore(d), 0) / matchingDates.length)
+                : 0;
+              return `
+                <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/65 border border-white/[0.05]">
+                  <div class="flex items-center justify-between mb-1.5">
+                    <span class="text-[18px]">${item.ic}</span>
+                    <span class="text-[11px] text-[#8E8E93]">${matchingDates.length} дн.</span>
+                  </div>
+                  <div class="text-[12px] font-medium text-[#AEAEB2]">${item.name}</div>
+                  <div class="text-[20px] font-bold text-white mt-0.5">${matchingDates.length > 0 ? `${avgScore}%` : '—'}</div>
+                  <div class="w-full h-1 rounded-full bg-[#1C1C1E] mt-2 overflow-hidden">
+                    <div class="h-full rounded-full bg-[#0A84FF]" style="width: ${avgScore}%"></div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
           </div>
         </div>
       `;
@@ -2934,13 +3144,102 @@
     function updateFocusSideLabel() {
       const lbl = document.getElementById('sidebar-focus-label');
       const dot = document.getElementById('sidebar-focus-dot');
+      const island = document.getElementById('dynamic-focus-island');
+      const islandClock = document.getElementById('island-timer-clock');
+      const t = focusState.mode === 'pomodoro' ? formatTimerClock(focusState.secondsLeft) : formatTimerClock(focusState.elapsedSeconds);
+
       if (lbl) {
-        const t = focusState.mode === 'pomodoro' ? formatTimerClock(focusState.secondsLeft) : formatTimerClock(focusState.elapsedSeconds);
         lbl.textContent = `${t} • ${focusState.running ? 'Идёт' : 'Готов'}`;
       }
       if (dot) {
         dot.className = focusState.running ? 'w-2 h-2 rounded-full bg-[#30D158] animate-pulse' : 'w-2 h-2 rounded-full bg-[#636366]';
       }
+      if (island && islandClock) {
+        islandClock.textContent = t;
+        island.classList.toggle('hidden', !focusState.running);
+      }
+    }
+
+    function openAddSubscriptionModal() {
+      openModal('createModal');
+      document.getElementById('create-modal-heading').textContent = 'Новая подписка / регулярный платёж';
+      document.getElementById('create-segments').classList.add('hidden');
+      document.getElementById('create-form-body').innerHTML = `
+        <form onsubmit="submitNewSubscription(event)" class="space-y-3.5">
+          <div>
+            <label class="block text-[12px] text-[#8E8E93] mb-1">Название сервиса или платежа</label>
+            <input id="f-sub-name" required type="text" placeholder="Например: Интернет / Связь / Подписка"
+              class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма в месяц (₽)</label>
+              <input id="f-sub-amount" required type="number" min="1" step="any" placeholder="990"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[15px] font-mono text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">День списания (1–31)</label>
+              <input id="f-sub-day" type="number" min="1" max="31" value="10"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] font-mono text-white focus:outline-none" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
+            <select id="f-sub-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+              <option value="Подписки">Подписки</option>
+              <option value="Дом и связь">Дом и связь</option>
+              <option value="Транспорт и авто">Транспорт и авто</option>
+              <option value="Здоровье">Здоровье</option>
+              <option value="Другое">Другое</option>
+            </select>
+          </div>
+          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            Добавить регулярный платёж
+          </button>
+        </form>
+      `;
+    }
+
+    function submitNewSubscription(e) {
+      e.preventDefault();
+      const name = document.getElementById('f-sub-name').value.trim();
+      const amount = parseFloat(document.getElementById('f-sub-amount').value);
+      const nextDay = Math.min(31, Math.max(1, parseInt(document.getElementById('f-sub-day').value, 10) || 1));
+      const category = document.getElementById('f-sub-cat').value;
+      if (!name || !amount) return;
+      if (!Array.isArray(state.subscriptions)) state.subscriptions = [];
+      state.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle: 'monthly', category, nextDay });
+      saveState();
+      closeModal('createModal');
+      showToast('Регулярный платёж добавлен', 'blue');
+      renderCurrentView();
+    }
+
+    function paySubscriptionNow(subId) {
+      const sub = (state.subscriptions || []).find(x => x.id === subId);
+      if (!sub) return;
+      const defaultWallet = state.wallets[0]?.id || 'w_card';
+      state.transactions.unshift({
+        id: 'tx_' + Date.now(),
+        type: 'expense',
+        amount: Number(sub.amount),
+        category: sub.category || 'Подписки',
+        walletId: defaultWallet,
+        toWalletId: '',
+        date: getLocalDateStr(),
+        note: `Подписка: ${sub.name}`
+      });
+      saveState();
+      triggerHaptic(12);
+      showToast(`Списано: ${sub.name} (${formatRub(sub.amount)})`, 'orange');
+      renderCurrentView();
+    }
+
+    function deleteSubscription(subId) {
+      state.subscriptions = (state.subscriptions || []).filter(x => x.id !== subId);
+      saveState();
+      showToast('Подписка удалена', 'red');
+      renderCurrentView();
     }
 
     // Finance Controls
@@ -3826,8 +4125,22 @@
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openCommandPalette();
-      } else if (e.key === 'Escape') {
+        return;
+      }
+      if (e.key === 'Escape') {
         ['cmdModal', 'createModal', 'taskDetailModal', 'cloudModal'].forEach(closeModal);
+        return;
+      }
+      const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
+
+      const numTabs = { '1': 'overview', '2': 'tasks', '3': 'habits', '4': 'finance', '5': 'goals', '6': 'analytics' };
+      if (numTabs[e.key]) {
+        e.preventDefault();
+        switchTab(numTabs[e.key]);
+      } else if (e.key.toLowerCase() === 'n') {
+        e.preventDefault();
+        openCreateModal();
       }
     });
 
@@ -3843,6 +4156,7 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
+      applyThemePreset(localStorage.getItem('aura_theme_preset') || 'obsidian');
       updateHeaderClock();
       setInterval(updateHeaderClock, 15000);
       updateNavBadges();
