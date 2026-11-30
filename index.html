@@ -1564,7 +1564,7 @@
 
     async function resetForgottenAppLock() {
       const msg = currentUser
-        ? 'Сбросить PIN-код и выйти из аккаунта на этом устройстве? Ваши облачные данные сохранятся в аккаунте, но локальный кэш будет очищен.'
+        ? 'Сбросить PIN-код и выйти из аккаунта на этом устройстве? Ваши данные сохранятся в аккаунте, но локальные копии на этом устройстве будут очищены.'
         : 'Сбросить PIN-код и очистить локальные данные на этом устройстве? Без резервной копии локальные данные восстановить не удастся.';
       if (!window.confirm(msg)) return;
       safeStorageRemove(APP_LOCK_KEY);
@@ -7382,7 +7382,7 @@
         }
         body.innerHTML = `
           <form onsubmit="submitPasswordChange(event)" class="space-y-3 mb-2">
-            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Введите 8-значный код из письма и новый пароль. Supabase проверит текущий пароль и код вместе перед сохранением.</p>
+            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Введите 8-значный код из письма и новый пароль — система проверит текущий пароль и код перед сохранением.</p>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Код из письма</label>
               <input id="c-change-email-code" required type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" placeholder="00000000"
@@ -7414,11 +7414,11 @@
       if (cloudAuthTab === 'change_email') {
         body.innerHTML = `
           <form onsubmit="submitEmailChange(event)" class="space-y-3 mb-2">
-            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Укажите новый адрес и текущий пароль. Supabase отправит письмо для подтверждения изменения адреса.</p>
+            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Укажите новый адрес и текущий пароль. Мы отправим письмо для подтверждения изменения адреса.</p>
             <div><label class="block text-[12px] text-[#8E8E93] mb-1">Текущий адрес</label><div class="bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-[#AEAEB2] break-all">${escapeHTML(currentUser?.email || '')}</div></div>
             <div><label class="block text-[12px] text-[#8E8E93] mb-1">Новый адрес почты</label><input id="c-change-new-email" required type="email" autocomplete="email" placeholder="name@example.com" class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" /></div>
             <div><label class="block text-[12px] text-[#8E8E93] mb-1">Текущий пароль</label><input id="c-change-email-pass" required type="password" autocomplete="current-password" placeholder="Текущий пароль" class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" /></div>
-            <div class="text-[11px] text-[#8E8E93] leading-relaxed">В зависимости от настроек Supabase может потребоваться подтверждение как нового, так и текущего адреса.</div>
+            <div class="text-[11px] text-[#8E8E93] leading-relaxed">Для безопасности может потребоваться подтверждение как нового, так и текущего адреса.</div>
             <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div><div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
             <button type="submit" id="c-auth-btn" class="w-full bg-[#30D158] text-black font-semibold py-3 rounded-[14px] text-[14px] spring-tap">Отправить подтверждение</button>
             <button type="button" onclick="cloudAuthTab='profile'; renderCloudModalBody();" class="w-full py-2 text-[12px] text-[#8E8E93]">Назад</button>
@@ -7455,7 +7455,7 @@
           <div class="space-y-3">
             <div class="p-3.5 rounded-[16px] bg-[#FF453A]/10 border border-[#FF453A]/20">
               <div class="flex items-center gap-2 text-[13px] font-semibold text-white mb-1"><i data-lucide="shield-alert" class="w-4 h-4 text-[#FF453A]"></i><span>Не удалось проверить защиту аккаунта</span></div>
-              <p class="text-[12px] text-[#AEAEB2] leading-relaxed">AURA не может безопасно завершить вход, пока не получит статус двухфакторной защиты от Supabase. Проверьте соединение и повторите попытку.</p>
+              <p class="text-[12px] text-[#AEAEB2] leading-relaxed">AURA не может безопасно завершить вход, пока не проверит статус двухфакторной защиты. Проверьте соединение и повторите попытку.</p>
             </div>
             <button type="button" onclick="retryMfaStatusCheck()" class="w-full bg-[#0A84FF] text-white font-semibold py-3 rounded-[14px] text-[14px]">Повторить проверку</button>
             <button type="button" onclick="signOutCloud()" class="w-full py-2 text-[12px] text-[#8E8E93]">Выйти из аккаунта</button>
@@ -7534,11 +7534,11 @@
           : '';
         const outboxInfo = readSyncOutbox(currentUser.id);
         const pendingCount = Number(outboxInfo?.pendingOps) || 0;
-        const revLabel = Number(state.revision) > 0 ? ` • v${state.revision}` : '';
+        const revLabel = '';
         const statusText = syncStatus === 'merging'
           ? 'Объединяем изменения с другого устройства…'
           : syncStatus === 'syncing'
-            ? 'Синхронизация с облаком…'
+            ? 'Сохраняем изменения…'
             : syncStatus === 'offline'
               ? `Офлайн • в очереди: ${Math.max(1, pendingCount)}`
               : syncStatus === 'pending'
@@ -7610,7 +7610,16 @@
               <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Почта</span><span class="${isEmailConfirmed ? 'text-[#30D158]' : 'text-[#FF9F0A]'}">${isEmailConfirmed ? 'Подтверждена' : 'Не подтверждена'}</span></div>
               <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Двухфакторная защита</span><span class="${has2FA ? 'text-[#30D158]' : 'text-[#FF9F0A]'}">${has2FA ? 'Включена' : 'Выключена'}</span></div>
               <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Текущая сессия</span><span class="text-[#30D158]">${currentSessionAal === 'aal2' ? 'Подтверждена (2FA)' : 'Активна'}</span></div>
-              <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Устройство</span><span class="font-mono text-[#8E8E93]">${escapeHTML(CURRENT_DEVICE_ID.slice(0, 12))}</span></div>
+              <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Устройство</span><span class="text-[#8E8E93]">${(() => {
+                const ua = navigator.userAgent || '';
+                if (/iPhone/i.test(ua)) return 'Этот iPhone';
+                if (/iPad/i.test(ua)) return 'Этот iPad';
+                if (/Android/i.test(ua)) return 'Этот Android';
+                if (/Macintosh|Mac OS/i.test(ua)) return 'Этот Mac';
+                if (/Windows/i.test(ua)) return 'Этот ПК (Windows)';
+                if (/Linux/i.test(ua)) return 'Этот ПК (Linux)';
+                return 'Текущий браузер';
+              })()}</span></div>
             </div>
             <button type="button" onclick="cloudAuthTab='change_email'; renderCloudModalBody();" class="mt-3 w-full py-2 rounded-[10px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white">Изменить адрес электронной почты</button>
           </div>
@@ -7841,7 +7850,7 @@
               ` : `
                 ${confirmPurgeTracesPending ? `
                   <div class="p-3 rounded-[12px] bg-[#FF9F0A]/12 border border-[#FF9F0A]/35 space-y-2">
-                    <p class="text-[11.5px] text-[#FF9F0A] leading-snug">Удалить локальные автокопии с этого браузера? Данные в облаке не пострадают.</p>
+                    <p class="text-[11.5px] text-[#FF9F0A] leading-snug">Удалить локальные автокопии из этого браузера? Данные в вашем аккаунте не пострадают.</p>
                     <div class="grid grid-cols-2 gap-2">
                       <button type="button" onclick="purgeDeviceTraces()" class="py-1.5 rounded-[9px] bg-[#FF9F0A] text-black text-[11.5px] font-semibold spring-tap">Очистить следы</button>
                       <button type="button" onclick="confirmPurgeTracesPending=false; renderCloudModalBody();" class="py-1.5 rounded-[9px] bg-[#2C2C2E] text-white text-[11.5px] spring-tap">Отмена</button>
@@ -7999,7 +8008,7 @@
       const code = String(error?.code || '').toLowerCase();
 
       if (lower.includes('error sending reauthentication email') || lower.includes('reauthentication email')) {
-        return 'Supabase не смог отправить письмо с кодом. Проверьте SMTP в Authentication → SMTP Settings и шаблон Authentication → Email Templates → Reauthentication. В шаблоне обязательно должна быть переменная {{ .Token }}. Если используется стандартная отправка Supabase, проверьте её лимиты.';
+        return 'Не удалось отправить письмо с кодом подтверждения. Попробуйте ещё раз через пару минут или проверьте папку «Спам».';
       }
       if (code === 'over_email_send_rate_limit' || lower.includes('rate limit') || lower.includes('too many requests')) {
         return 'Слишком много писем или попыток. Подождите несколько минут и попробуйте снова.';
@@ -8017,7 +8026,7 @@
         return 'Новый пароль должен отличаться от текущего.';
       }
       if (lower.includes('network') || lower.includes('fetch')) {
-        return 'Нет связи с Supabase. Проверьте интернет и попробуйте снова.';
+        return 'Нет связи с сервером. Проверьте интернет и попробуйте снова.';
       }
       return translateAuthError(message) || 'Не удалось выполнить смену пароля.';
     }
@@ -8238,7 +8247,7 @@
         throw new Error('Нет активной сессии или подтверждённого адреса электронной почты. Войдите в аккаунт повторно.');
       }
       if (typeof supabaseClient.auth.reauthenticate !== 'function') {
-        throw new Error('Текущая версия Supabase Auth не поддерживает отправку кода подтверждения. Обновите страницу.');
+        throw new Error('Не удалось запросить код подтверждения. Обновите страницу и попробуйте снова.');
       }
       const { error } = await supabaseClient.auth.reauthenticate();
       if (error) throw error;
@@ -8502,7 +8511,7 @@
       const result = await refreshMfaStatus();
       if (result.error) {
         if (btn) { btn.disabled = false; btn.textContent = 'Повторить проверку'; }
-        showToast('Supabase пока не отвечает. Вход оставлен заблокированным.', 'orange');
+        showToast('Сервер проверки пока не отвечает. Попробуйте через пару секунд.', 'orange');
         return;
       }
       if (result.requiresMfa) cloudAuthTab = 'mfa_verify';
@@ -8541,7 +8550,7 @@
         const ch = await supabaseClient.auth.mfa.challenge({ factorId });
         if (ch?.error) throw ch.error;
         const challengeId = ch?.data?.id;
-        if (!challengeId) throw new Error('Не удалось создать запрос проверки MFA. Повторите попытку.');
+        if (!challengeId) throw new Error('Не удалось создать запрос проверки кода. Повторите попытку.');
 
         const ver = await supabaseClient.auth.mfa.verify({ factorId, challengeId, code });
         if (ver?.error) throw ver.error;
