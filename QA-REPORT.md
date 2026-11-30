@@ -1,5 +1,5 @@
-# QA report — AURA Security 2.4.2
+# QA report — AURA 2.5
 
-Static checks: inline JavaScript syntax, service-worker JavaScript syntax, CSS parsing, manifest JSON, icon paths, archive integrity.
+Static checks intended: inline JavaScript and service-worker syntax, CSS parsing, manifest and asset integrity, HTML ID uniqueness, ZIP integrity.
 
-Not performed: live Supabase TOTP enrollment, visual browser testing, iOS Safari/Android Chrome testing. Verify QR scanning and compact sidebar after deploying on HTTPS.
+Not performed: live browser rendering, Supabase TOTP enrollment, authenticator scan, iOS Safari or Android Chrome testing. Confirm those on the deployed HTTPS site.

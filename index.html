@@ -643,56 +643,58 @@
       transition: transform 0.34s var(--spring), width 0.34s var(--spring), height 0.34s var(--spring);
     }
 
-    #desktop-sidebar { transition: width 0.32s var(--spring); }
-    #main-shell { transition: padding-left 0.32s var(--spring); }
+    #desktop-sidebar { transition: width 0.24s ease; }
+    #main-shell { transition: padding-left 0.24s ease; }
     @media (min-width: 1024px) {
-      body.sidebar-collapsed #desktop-sidebar { width: 80px !important; }
-      body.sidebar-collapsed #main-shell { padding-left: 80px !important; }
-      body.sidebar-collapsed .sb-hide-collapsed { display: none !important; }
-      body.sidebar-collapsed .desk-nav-btn { justify-content: center; padding-left: 0; padding-right: 0; }
-      body.sidebar-collapsed #sidebar-brand-row { justify-content: center; padding-left: 0; padding-right: 0; }
-      body.sidebar-collapsed #sidebar-brand-row > div:first-child { justify-content: center; }
-      body.sidebar-collapsed #sidebar-collapse-icon { transform: rotate(180deg); }
-      body.sidebar-collapsed #desktop-sidebar > .ios-card-deep { padding-left: 8px; padding-right: 8px; }
-      body.sidebar-collapsed #desktop-nav-container { margin-top: 16px; }
-      body.sidebar-collapsed #desktop-nav {
-        display: grid !important;
-        grid-template-columns: 1fr;
-        gap: 6px;
-        align-items: center;
+      body.sidebar-collapsed #desktop-sidebar { width:88px !important; padding:8px !important; }
+      body.sidebar-collapsed #main-shell { padding-left:88px !important; }
+      body.sidebar-collapsed #desktop-sidebar > div { padding:8px !important; border-radius:20px !important; }
+      body.sidebar-collapsed #desktop-sidebar .sb-hide-collapsed { display:none !important; }
+      body.sidebar-collapsed #sidebar-brand-row {
+        display:flex !important; flex-direction:column !important; align-items:center !important;
+        justify-content:center !important; gap:8px !important; padding:4px 0 10px !important;
       }
-      body.sidebar-collapsed #desktop-nav-pill { display: none !important; }
+      body.sidebar-collapsed #sidebar-brand-row > div:first-child {
+        width:100%; justify-content:center !important; margin:0 !important;
+      }
+      body.sidebar-collapsed #sidebar-brand-row > button { width:28px !important; height:28px !important; flex:0 0 28px !important; }
+      body.sidebar-collapsed #sidebar-collapse-icon { transform:rotate(180deg); }
+      body.sidebar-collapsed #desktop-nav-pill { display:none !important; }
+      body.sidebar-collapsed #desktop-nav {
+        display:flex !important; flex-direction:column !important; align-items:center !important; gap:6px !important;
+      }
+      body.sidebar-collapsed #desktop-nav > :not([hidden]) ~ :not([hidden]) { margin-top:0 !important; }
       body.sidebar-collapsed #desktop-nav .desk-nav-btn {
-        width: 44px; min-width: 44px; height: 44px; min-height: 44px;
-        display: flex; align-items: center; justify-content: center;
-        gap: 0; margin-left: auto; margin-right: auto; padding: 0;
+        display:flex !important; width:44px !important; min-width:44px !important; height:44px !important;
+        min-height:44px !important; margin:0 auto !important; padding:0 !important; gap:0 !important;
+        justify-content:center !important; align-items:center !important; flex:0 0 44px !important;
+        border:1px solid transparent; border-radius:13px !important;
       }
       body.sidebar-collapsed #desktop-nav .desk-nav-btn > i,
       body.sidebar-collapsed #desktop-nav .desk-nav-btn > svg {
-        display: block !important;
-        width: 18px !important; height: 18px !important;
-        min-width: 18px; min-height: 18px;
-        flex: 0 0 18px !important;
-        margin: 0 !important; transform: none !important;
+        display:block !important; width:19px !important; height:19px !important;
+        min-width:19px !important; min-height:19px !important; margin:0 !important;
+        flex:0 0 19px !important; transform:none !important;
       }
       body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
-        background: var(--surface-subtle);
-        border: 1px solid var(--border);
+        background:#2C2C2E !important; border-color:rgba(255,255,255,.08) !important;
       }
-      body.sidebar-collapsed #desktop-nav .desk-nav-btn:not([aria-current="page"]) {
-        background: transparent;
-        border-color: transparent;
+      body.sidebar-collapsed #sidebar-focus-card {
+        display:flex !important; width:44px !important; height:44px !important; min-height:44px !important;
+        margin:0 auto !important; padding:0 !important; justify-content:center !important; align-items:center !important;
+        background:transparent !important; border:1px solid rgba(255,255,255,.08) !important; border-radius:13px !important;
       }
-      body.sidebar-collapsed #desktop-nav-pill { left: 50%; right: auto; width: 44px; transform: translateX(-50%); }
-      body.sidebar-collapsed #desktop-sidebar .mini-focus-card,
-      body.sidebar-collapsed #desktop-sidebar [aria-label="Открыть фокус-таймер"] {
-        justify-content: center; padding: 10px 0; min-height: 48px;
+      body.sidebar-collapsed #sidebar-focus-card > div:first-child { justify-content:center !important; margin:0 !important; }
+      body.sidebar-collapsed #sidebar-focus-card > div:first-child > div:first-child {
+        width:36px !important; height:36px !important; border-radius:11px !important;
       }
-      body.sidebar-collapsed #desktop-sidebar [aria-label="Открыть фокус-таймер"] > div { justify-content: center; }
-      body.sidebar-collapsed #sidebar-focus-dot { display: none; }
-      body.sidebar-collapsed #desktop-sidebar button[aria-label="Открыть профиль и настройки"] {
-        justify-content: center; padding: 8px 0; min-height: 48px;
+      body.sidebar-collapsed #sidebar-focus-dot { display:none !important; }
+      body.sidebar-collapsed #sidebar-account-button {
+        display:flex !important; width:44px !important; height:44px !important; min-height:44px !important;
+        margin:0 auto !important; padding:0 !important; justify-content:center !important; align-items:center !important;
+        background:transparent !important; border:1px solid rgba(255,255,255,.08) !important; border-radius:13px !important;
       }
+      body.sidebar-collapsed #sidebar-account-button > .relative { margin:0 !important; }
     }
 
     /* Segmented 2-Mode Theme Switcher */
@@ -1016,7 +1018,7 @@
             </button>
           </div>
           <!-- Mini Focus Status -->
-          <div role="button" tabindex="0" aria-label="Открыть фокус-таймер" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('overview')}" onclick="switchTab('overview')" class="p-3 rounded-[16px] bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-between cursor-pointer hover:border-white/[0.14] transition-colors spring-tap">
+          <div id="sidebar-focus-card" role="button" tabindex="0" aria-label="Открыть фокус-таймер" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('overview')}" onclick="switchTab('overview')" class="p-3 rounded-[16px] bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-between cursor-pointer hover:border-white/[0.14] transition-colors spring-tap">
             <div class="flex items-center gap-2.5">
               <div class="w-7 h-7 rounded-[9px] bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center">
                 <i data-lucide="timer" class="w-4 h-4"></i>
@@ -1030,7 +1032,7 @@
           </div>
 
           <!-- Profile Account Card -->
-          <button onclick="openModal('cloudModal')" aria-label="Открыть профиль и настройки" class="w-full p-2.5 rounded-[16px] bg-[#1C1C1E] hover:bg-[#242427] border border-white/[0.06] text-left transition-colors spring-tap flex items-center gap-2.5">
+          <button id="sidebar-account-button" onclick="openModal('cloudModal')" aria-label="Открыть профиль и настройки" class="w-full p-2.5 rounded-[16px] bg-[#1C1C1E] hover:bg-[#242427] border border-white/[0.06] text-left transition-colors spring-tap flex items-center gap-2.5">
             <div class="relative shrink-0">
               <div id="sidebar-profile-avatar" class="w-8 h-8 rounded-full aura-cta flex items-center justify-center text-[12px] font-bold uppercase">
                 <i data-lucide="user" class="w-4 h-4"></i>
@@ -2863,16 +2865,7 @@
       const deskBtn = document.querySelector(`.desk-nav-btn[data-tab="${activeTab}"]`);
       const deskPill = document.getElementById('desktop-nav-pill');
       if (deskBtn && deskPill) {
-        if (document.body.classList.contains('sidebar-collapsed') && window.matchMedia('(min-width: 1024px)').matches) {
-          deskPill.style.display = 'none';
-        } else {
-          deskPill.style.display = '';
-
-          deskPill.style.left = '';
-          deskPill.style.right = '';
-          deskPill.style.width = '';
-          deskPill.style.transform = `translateY(${deskBtn.offsetTop}px)`;
-        }
+        deskPill.style.transform = `translateY(${deskBtn.offsetTop}px)`;
       }
 
       // Mobile pill
@@ -6434,13 +6427,27 @@
         const snaps = getRollingSnapshots();
 
         const qrRaw = String(mfaPendingEnroll?.qrCode || '').trim();
-        const qrSrc = qrRaw
-          ? (qrRaw.startsWith('data:image/')
-              ? qrRaw
-              : (qrRaw.startsWith('<svg') || qrRaw.startsWith('<?xml') || qrRaw.includes('<svg'))
-                  ? URL.createObjectURL(new Blob([qrRaw], { type: 'image/svg+xml;charset=utf-8' }))
-                  : (qrRaw.startsWith('https://') || qrRaw.startsWith('http://') ? qrRaw : ''))
-          : '';
+        function makeMfaQrObjectUrl(raw) {
+          if (!raw) return '';
+          try {
+            if (/^data:image\/svg\+xml/i.test(raw)) {
+              const comma = raw.indexOf(',');
+              if (comma < 0) return '';
+              const meta = raw.slice(0, comma);
+              let payload = raw.slice(comma + 1);
+              if (/;base64/i.test(meta)) {
+                const bytes = Uint8Array.from(atob(payload), ch => ch.charCodeAt(0));
+                return URL.createObjectURL(new Blob([bytes], {type:'image/svg+xml;charset=utf-8'}));
+              }
+              if (/%[0-9a-f]{2}/i.test(payload)) payload = decodeURIComponent(payload);
+              return URL.createObjectURL(new Blob([payload], {type:'image/svg+xml;charset=utf-8'}));
+            }
+            if (/^<\?xml|^<svg/i.test(raw))
+              return URL.createObjectURL(new Blob([raw], {type:'image/svg+xml;charset=utf-8'}));
+            if (/^data:image\/(png|jpeg|jpg|webp);base64,/i.test(raw) || /^https?:\/\//i.test(raw)) return raw;
+          } catch (error) { console.warn('AURA: QR render preparation failed', error); }
+          return '';
+        }
 
         body.innerHTML = `
           <!-- User Profile Header Card -->
@@ -6539,11 +6546,11 @@
                     <p class="text-[11.5px] text-[#AEAEB2] leading-snug">
                       1. Отсканируйте QR-код в приложении-аутентификаторе или скопируйте ключ вручную:
                     </p>
-                    <div class="flex flex-col items-center justify-center gap-2">
-                      <div class="w-40 h-40 max-w-full aspect-square flex items-center justify-center overflow-hidden rounded-[12px] bg-white p-2">
+                    <div class="flex flex-col items-center gap-2">
+                      <div class="w-40 h-40 flex items-center justify-center rounded-[12px] bg-white p-2 overflow-hidden">
                         <img id="c-mfa-qr-image" alt="QR-код для 2FA" class="block w-full h-full object-contain" />
                       </div>
-                      <p id="c-mfa-qr-fallback" class="hidden text-[11px] text-[#FF9F0A] text-center">QR-код недоступен. Можно подключить приложение вручную по ключу ниже.</p>
+                      <p id="c-mfa-qr-error" class="hidden max-w-[260px] text-center text-[11px] text-[#FF9F0A]">Не удалось отобразить QR-код. Используйте секретный ключ ниже для ручного подключения.</p>
                     </div>
                     <div class="flex items-center gap-1.5">
                       <code class="flex-1 bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-[11px] font-mono text-white truncate">${escapeHTML(mfaPendingEnroll.secret || '')}</code>
@@ -6640,6 +6647,25 @@
             Выйти из аккаунта
           </button>
         `;
+        const qrImage = body.querySelector('#c-mfa-qr-image');
+        if (qrImage) {
+          const qrUrl = makeMfaQrObjectUrl(qrRaw);
+          if (qrUrl) {
+            qrImage.addEventListener('error', () => {
+              if (qrUrl.startsWith('blob:')) URL.revokeObjectURL(qrUrl);
+              qrImage.classList.add('hidden');
+              body.querySelector('#c-mfa-qr-error')?.classList.remove('hidden');
+            }, {once:true});
+            qrImage.addEventListener('load', () => {
+              body.querySelector('#c-mfa-qr-error')?.classList.add('hidden');
+              if (qrUrl.startsWith('blob:')) URL.revokeObjectURL(qrUrl);
+            }, {once:true});
+            qrImage.src = qrUrl;
+          } else {
+            qrImage.classList.add('hidden');
+            body.querySelector('#c-mfa-qr-error')?.classList.remove('hidden');
+          }
+        }
         if (window.lucide) lucide.createIcons();
         return;
       }
@@ -6743,28 +6769,6 @@
           </div>
         </details>
       `;
-      // Set the QR source as a DOM property, never interpolate a data URI into HTML.
-      // Supabase may return a data URI containing quotes and SVG markup.
-      const qrImage = body.querySelector('#c-mfa-qr-image');
-      if (qrImage && qrSrc) {
-        qrImage.decoding = 'async';
-        qrImage.loading = 'eager';
-        qrImage.referrerPolicy = 'no-referrer';
-        qrImage.src = qrSrc;
-        qrImage.addEventListener('error', () => {
-          if (qrSrc.startsWith('blob:')) URL.revokeObjectURL(qrSrc);
-          qrImage.removeAttribute('src');
-          qrImage.alt = 'QR-код не загрузился. Используйте секретный ключ ниже.';
-          qrImage.classList.add('hidden');
-          document.getElementById('c-mfa-qr-fallback')?.classList.remove('hidden');
-        }, { once: true });
-        qrImage.addEventListener('load', () => {
-          document.getElementById('c-mfa-qr-fallback')?.classList.add('hidden');
-        }, { once: true });
-      } else if (qrImage) {
-        qrImage.classList.add('hidden');
-        document.getElementById('c-mfa-qr-fallback')?.classList.remove('hidden');
-      }
       if (window.lucide) lucide.createIcons();
     }
 
