@@ -8,6 +8,18 @@
   <meta name="apple-mobile-web-app-title" content="AURA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta id="meta-theme-color" name="theme-color" content="#000000" />
+  <meta name="description" content="AURA — личная система задач, привычек, финансов, целей и глубокой аналитики с облачной синхронизацией." />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="AURA — Personal Life OS & Analytics" />
+  <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
+  <meta property="og:image" content="./og-cover.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="AURA — Personal Life OS & Analytics" />
+  <meta name="twitter:description" content="Задачи, привычки, финансы, цели и аналитика жизни." />
+  <meta name="twitter:image" content="./og-cover.png" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ccircle cx='256' cy='256' r='132' fill='none' stroke='%230A84FF' stroke-width='38'/%3E%3Ccircle cx='256' cy='256' r='44' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
   <title>AURA — Life OS & Analytics</title>
 
@@ -538,6 +550,11 @@
           </div>
 
           <div class="flex items-center flex-wrap sm:flex-nowrap gap-2 shrink-0">
+            <!-- Privacy Mode Toggle (Hide Money) -->
+            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center spring-tap">
+              <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+            </button>
+
             <!-- Theme Preset Switcher -->
             <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Сменить тему (Obsidian / Noir / Daylight)" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
@@ -564,6 +581,22 @@
             </button>
           </div>
         </header>
+
+        <!-- PWA INSTALL HINT BANNER (Only shown in browser, hidden in standalone) -->
+        <div id="pwa-install-banner" class="hidden mb-4 p-3 rounded-[16px] ios-card flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-[10px] bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center shrink-0">
+              <i data-lucide="smartphone" class="w-4 h-4"></i>
+            </div>
+            <div id="pwa-install-text" class="text-[12px] text-[#E5E5EA] leading-snug"></div>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="pwa-install-action" onclick="triggerNativePWAInstall()" class="hidden px-3 py-1.5 rounded-full bg-[#0A84FF] text-white text-[11px] font-semibold spring-tap">Установить</button>
+            <button onclick="dismissPWAHint()" title="Скрыть" class="w-7 h-7 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
 
         <!-- VIEW MOUNT POINT -->
         <div id="view-root"></div>
@@ -673,6 +706,30 @@
     </div>
   </div>
 
+  <!-- ==================== MODAL: FIRST-LAUNCH ONBOARDING ==================== -->
+  <div id="onboardingModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
+    <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[26px] p-6 sm:p-7 border border-white/[0.14]">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5 sm:hidden"></div>
+      <div class="w-12 h-12 rounded-[15px] bg-[#0A84FF] flex items-center justify-center text-white font-bold text-[24px] mb-4 shadow-lg">A</div>
+      <h2 class="text-[22px] font-bold text-white tracking-tight mb-1.5">Добро пожаловать в AURA</h2>
+      <p class="text-[13px] text-[#AEAEB2] leading-relaxed mb-5">
+        Личная система задач, привычек, финансов, целей и годовой аналитики. Работает офлайн и синхронизируется между телефоном и ПК.
+      </p>
+
+      <div class="space-y-2.5">
+        <button type="button" onclick="completeOnboarding('clean')" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          Начать с чистого листа
+        </button>
+        <button type="button" onclick="completeOnboarding('demo')" class="w-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white font-medium py-3 rounded-[14px] text-[14px] spring-tap">
+          Посмотреть демо-пример
+        </button>
+        <button type="button" onclick="completeOnboarding('signin')" class="w-full py-2 text-[13px] text-[#0A84FF] hover:underline font-medium spring-tap">
+          У меня уже есть аккаунт — Войти
+        </button>
+      </div>
+    </div>
+  </div>
+
   <script>
     // =========================================================================
     // 1. STATIC PWA REGISTRATION (manifest.json + sw.js)
@@ -709,6 +766,8 @@
     let realtimeChannel = null;
     let cloudSyncTimer = null;
     let isApplyingRemote = false;
+    let syncStatus = navigator.onLine ? 'idle' : 'offline'; // 'idle' | 'syncing' | 'saved' | 'offline' | 'error'
+    let deferredInstallPrompt = null;
 
     async function initSupabase() {
       if (!window.supabase) {
@@ -725,6 +784,13 @@
         }
 
         supabaseClient.auth.onAuthStateChange(async (event, session) => {
+          if (event === 'PASSWORD_RECOVERY') {
+            currentUser = session?.user || null;
+            cloudAuthTab = 'newpassword';
+            openModal('cloudModal');
+            showToast('Задайте новый пароль для аккаунта', 'blue');
+            return;
+          }
           if (event === 'SIGNED_IN' && session?.user) {
             currentUser = session.user;
             await pullFromCloud();
@@ -732,6 +798,7 @@
             updateCloudUI();
           } else if (event === 'SIGNED_OUT') {
             currentUser = null;
+            syncStatus = navigator.onLine ? 'idle' : 'offline';
             if (realtimeChannel) {
               supabaseClient.removeChannel(realtimeChannel);
               realtimeChannel = null;
@@ -747,6 +814,13 @@
 
     async function pullFromCloud() {
       if (!supabaseClient || !currentUser) return;
+      if (!navigator.onLine) {
+        syncStatus = 'offline';
+        updateCloudUI();
+        return;
+      }
+      syncStatus = 'syncing';
+      updateCloudUI();
       try {
         const { data, error } = await supabaseClient
           .from('user_planner_data')
@@ -756,6 +830,8 @@
 
         if (error) {
           console.error('Pull error:', error);
+          syncStatus = 'error';
+          updateCloudUI();
           return;
         }
 
@@ -769,6 +845,7 @@
             state = normalizeState(data.payload);
             if (!state.lastModified) state.lastModified = remoteTs || Date.now();
             localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            syncStatus = 'saved';
             renderCurrentView(false);
             updateNavBadges();
             updateCloudUI();
@@ -778,15 +855,34 @@
             await pushToCloudImmediate();
           }
         } else {
+          // New cloud account: never upload demo template data into a fresh user's cloud DB
+          if (state.isDemo) {
+            isApplyingRemote = true;
+            state = normalizeState({ isDemo: false, lastModified: Date.now() });
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            renderCurrentView(false);
+            updateNavBadges();
+            isApplyingRemote = false;
+            showToast('Создан чистый облачный профиль', 'blue');
+          }
           await pushToCloudImmediate();
         }
       } catch (e) {
         console.error(e);
+        syncStatus = navigator.onLine ? 'error' : 'offline';
+        updateCloudUI();
       }
     }
 
     async function pushToCloudImmediate() {
       if (!supabaseClient || !currentUser || isApplyingRemote) return;
+      if (!navigator.onLine) {
+        syncStatus = 'offline';
+        updateCloudUI();
+        return;
+      }
+      syncStatus = 'syncing';
+      updateCloudUI();
       try {
         const { error } = await supabaseClient
           .from('user_planner_data')
@@ -796,10 +892,17 @@
             updated_at: new Date().toISOString()
           }, { onConflict: 'user_id' });
 
-        if (error) console.error('Cloud upsert error:', error);
+        if (error) {
+          console.error('Cloud upsert error:', error);
+          syncStatus = 'error';
+        } else {
+          syncStatus = 'saved';
+        }
       } catch (e) {
         console.error(e);
+        syncStatus = navigator.onLine ? 'error' : 'offline';
       }
+      updateCloudUI();
     }
 
     function scheduleCloudSync() {
@@ -854,14 +957,23 @@
       }
 
       if (currentUser) {
-        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-[#30D158]';
-        if (hText) hText.textContent = 'Синхрон';
-        if (sStatus) sStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-[#30D158]"></span> Облако активно';
+        const statusMap = {
+          syncing: { dot: 'bg-[#FF9F0A] animate-pulse', short: 'Сохраняю…', full: 'Синхронизация…' },
+          offline: { dot: 'bg-[#FF9F0A]', short: 'Офлайн', full: 'Офлайн • ждёт сеть' },
+          error: { dot: 'bg-[#FF453A]', short: 'Ошибка', full: 'Ошибка синхронизации' },
+          saved: { dot: 'bg-[#30D158]', short: 'Сохранено', full: 'Облако активно' },
+          idle: { dot: 'bg-[#30D158]', short: 'Синхрон', full: 'Облако активно' }
+        };
+        const st = statusMap[syncStatus] || statusMap.idle;
+        if (hDot) hDot.className = `w-2 h-2 rounded-full ${st.dot}`;
+        if (hText) hText.textContent = st.short;
+        if (sStatus) sStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${st.dot}"></span> ${st.full}`;
         if (sEmail) sEmail.textContent = currentUser.email || 'Аккаунт подключён';
       } else {
-        if (hDot) hDot.className = 'w-2 h-2 rounded-full bg-[#0A84FF]';
-        if (hText) hText.textContent = 'Войти';
-        if (sStatus) sStatus.innerHTML = '<span class="w-2 h-2 rounded-full bg-[#0A84FF]"></span> Локальный режим';
+        const isOff = !navigator.onLine;
+        if (hDot) hDot.className = `w-2 h-2 rounded-full ${isOff ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]'}`;
+        if (hText) hText.textContent = isOff ? 'Офлайн' : 'Войти';
+        if (sStatus) sStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${isOff ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]'}"></span> ${isOff ? 'Офлайн-режим' : 'Локальный режим'}`;
         if (sEmail) sEmail.textContent = 'Войдите для синхронизации';
       }
     }
@@ -1371,7 +1483,26 @@
         .replace(/'/g, '&#39;');
     }
 
+    let privacyMode = localStorage.getItem('aura_privacy_mode') === '1';
+
+    function updatePrivacyIconUI() {
+      const btn = document.getElementById('privacy-toggle-btn');
+      if (!btn) return;
+      btn.innerHTML = `<i id="privacy-icon" data-lucide="${privacyMode ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5 ${privacyMode ? 'text-[#FF9F0A]' : ''}"></i>`;
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function togglePrivacyMode() {
+      privacyMode = !privacyMode;
+      localStorage.setItem('aura_privacy_mode', privacyMode ? '1' : '0');
+      triggerHaptic(10);
+      updatePrivacyIconUI();
+      renderCurrentView(false);
+      showToast(privacyMode ? 'Суммы скрыты (режим приватности)' : 'Суммы снова отображаются', 'blue');
+    }
+
     function formatRub(num) {
+      if (privacyMode) return '•••• ₽';
       const val = Math.round(Number(num) || 0);
       return new Intl.NumberFormat('ru-RU').format(val) + ' ₽';
     }
@@ -4959,6 +5090,46 @@
         return;
       }
 
+      if (cloudAuthTab === 'newpassword') {
+        body.innerHTML = `
+          <form onsubmit="submitNewPassword(event)" class="space-y-3 mb-2">
+            <p class="text-[12px] text-[#AEAEB2]">Введите новый пароль для вашего аккаунта (минимум 6 символов).</p>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Новый пароль</label>
+              <input id="c-new-pass" required type="password" minlength="6" placeholder="••••••"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
+            </div>
+            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+            <button type="submit" id="c-auth-btn" class="w-full bg-[#30D158] text-black font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Сохранить новый пароль
+            </button>
+          </form>
+        `;
+        return;
+      }
+
+      if (cloudAuthTab === 'reset') {
+        body.innerHTML = `
+          <form onsubmit="submitPasswordReset(event)" class="space-y-3 mb-4">
+            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Укажите email, на который зарегистрирован аккаунт — мы отправим ссылку для сброса пароля.</p>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Email</label>
+              <input id="c-reset-email" required type="email" placeholder="you@example.com"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
+            </div>
+            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+            <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
+            <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Отправить письмо для сброса
+            </button>
+            <button type="button" onclick="setCloudAuthTab('signin')" class="w-full py-1.5 text-[12px] text-[#8E8E93] hover:text-white">
+              ← Вернуться ко входу
+            </button>
+          </form>
+        `;
+        return;
+      }
+
       body.innerHTML = `
         <div class="grid grid-cols-2 gap-1 p-1 rounded-[11px] bg-[#2C2C2E] mb-4">
           <button type="button" onclick="setCloudAuthTab('signin')" class="py-1.5 rounded-[8px] text-[12px] font-semibold ${cloudAuthTab === 'signin' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Вход</button>
@@ -4972,11 +5143,15 @@
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
           <div>
-            <label class="block text-[12px] text-[#8E8E93] mb-1">Пароль (от 6 символов)</label>
+            <div class="flex items-center justify-between mb-1">
+              <label class="text-[12px] text-[#8E8E93]">Пароль (от 6 символов)</label>
+              ${cloudAuthTab === 'signin' ? `<button type="button" onclick="setCloudAuthTab('reset')" class="text-[11px] text-[#0A84FF] hover:underline">Забыли пароль?</button>` : ''}
+            </div>
             <input id="c-auth-pass" required type="password" minlength="6" placeholder="••••••"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
           <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+          <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
           <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт'}
           </button>
@@ -5021,15 +5196,29 @@
       renderCloudModalBody();
     }
 
+    function translateAuthError(msg) {
+      const m = String(msg || '').toLowerCase();
+      if (m.includes('invalid login credentials')) return 'Неверный email или пароль';
+      if (m.includes('email not confirmed')) return 'Почта не подтверждена — проверьте папку «Входящие» или «Спам»';
+      if (m.includes('user already registered')) return 'Аккаунт с таким email уже существует. Переключитесь на «Вход»';
+      if (m.includes('password should be at least')) return 'Пароль должен содержать минимум 6 символов';
+      if (m.includes('rate limit') || m.includes('too many requests')) return 'Слишком много попыток. Подождите пару минут и попробуйте снова';
+      if (m.includes('unable to validate email')) return 'Проверьте корректность адреса электронной почты';
+      if (m.includes('network') || m.includes('fetch')) return 'Нет связи с сервером. Проверьте интернет или VPN';
+      return msg || 'Не удалось выполнить вход';
+    }
+
     async function submitCloudAuth(e) {
       e.preventDefault();
       if (!supabaseClient) return;
       const email = document.getElementById('c-auth-email').value.trim();
       const password = document.getElementById('c-auth-pass').value;
       const errEl = document.getElementById('c-auth-err');
+      const okEl = document.getElementById('c-auth-ok');
       const btn = document.getElementById('c-auth-btn');
 
       errEl.classList.add('hidden');
+      if (okEl) okEl.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Подключение...';
 
@@ -5039,10 +5228,20 @@
           : await supabaseClient.auth.signUp({ email, password });
 
         if (res.error) {
-          errEl.textContent = res.error.message;
+          errEl.textContent = translateAuthError(res.error.message);
           errEl.classList.remove('hidden');
           btn.disabled = false;
           btn.textContent = cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт';
+          return;
+        }
+
+        if (cloudAuthTab === 'signup' && res.data?.user && !res.data?.session) {
+          if (okEl) {
+            okEl.textContent = 'Письмо отправлено на почту. Перейдите по ссылке из письма, чтобы активировать аккаунт.';
+            okEl.classList.remove('hidden');
+          }
+          btn.disabled = false;
+          btn.textContent = 'Создать аккаунт';
           return;
         }
 
@@ -5055,10 +5254,145 @@
           showToast('Облачная синхронизация активна', 'green');
         }
       } catch (err) {
+        errEl.textContent = 'Ошибка соединения с сервером. Проверьте интернет.';
+        errEl.classList.remove('hidden');
+      }
+      btn.disabled = false;
+    }
+
+    async function submitPasswordReset(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const email = document.getElementById('c-reset-email').value.trim();
+      const errEl = document.getElementById('c-auth-err');
+      const okEl = document.getElementById('c-auth-ok');
+      const btn = document.getElementById('c-auth-btn');
+
+      errEl.classList.add('hidden');
+      okEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Отправка...';
+
+      try {
+        const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
+          redirectTo: window.location.origin + window.location.pathname
+        });
+        if (error) {
+          errEl.textContent = translateAuthError(error.message);
+          errEl.classList.remove('hidden');
+        } else {
+          okEl.textContent = 'Ссылка для сброса пароля отправлена на почту. Проверьте «Входящие» и «Спам».';
+          okEl.classList.remove('hidden');
+        }
+      } catch (err) {
         errEl.textContent = 'Ошибка соединения с сервером';
         errEl.classList.remove('hidden');
       }
       btn.disabled = false;
+      btn.textContent = 'Отправить письмо для сброса';
+    }
+
+    async function submitNewPassword(e) {
+      e.preventDefault();
+      if (!supabaseClient) return;
+      const password = document.getElementById('c-new-pass').value;
+      const errEl = document.getElementById('c-auth-err');
+      const btn = document.getElementById('c-auth-btn');
+
+      errEl.classList.add('hidden');
+      btn.disabled = true;
+      btn.textContent = 'Сохранение...';
+      try {
+        const { error } = await supabaseClient.auth.updateUser({ password });
+        if (error) {
+          errEl.textContent = translateAuthError(error.message);
+          errEl.classList.remove('hidden');
+          btn.disabled = false;
+          btn.textContent = 'Сохранить новый пароль';
+          return;
+        }
+        cloudAuthTab = 'signin';
+        closeModal('cloudModal');
+        showToast('Пароль успешно обновлён', 'green');
+      } catch (err) {
+        errEl.textContent = 'Ошибка соединения с сервером';
+        errEl.classList.remove('hidden');
+      }
+      btn.disabled = false;
+    }
+
+    // First-Launch Onboarding & PWA Install Hint
+    function maybeShowOnboarding() {
+      const seen = localStorage.getItem('aura_onboarded_v1');
+      const hasSaved = localStorage.getItem(STORAGE_KEY);
+      if (seen || hasSaved) {
+        localStorage.setItem('aura_onboarded_v1', '1');
+        return;
+      }
+      openModal('onboardingModal');
+    }
+
+    function completeOnboarding(choice) {
+      localStorage.setItem('aura_onboarded_v1', '1');
+      closeModal('onboardingModal');
+      if (choice === 'clean') {
+        state = normalizeState({ isDemo: false });
+        saveState();
+        renderCurrentView(true);
+        showToast('Готово! Чистый профиль создан', 'green');
+      } else if (choice === 'signin') {
+        state = normalizeState({ isDemo: false });
+        saveState();
+        renderCurrentView(false);
+        openModal('cloudModal');
+      } else {
+        saveState();
+        showToast('Демо-режим открыт. Очистить можно в «Облаке»', 'blue');
+      }
+    }
+
+    function initPWAInstallHint() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      if (isStandalone || localStorage.getItem('aura_pwa_hint_dismissed') === '1') return;
+
+      const banner = document.getElementById('pwa-install-banner');
+      const txt = document.getElementById('pwa-install-text');
+      const btn = document.getElementById('pwa-install-action');
+      if (!banner || !txt) return;
+
+      const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+      if (isIOS) {
+        txt.innerHTML = 'Установите AURA на iPhone: нажмите <strong>«Поделиться»</strong> (↑) → <strong>«На экран „Домой“»</strong>';
+        banner.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      }
+
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredInstallPrompt = e;
+        if (localStorage.getItem('aura_pwa_hint_dismissed') === '1') return;
+        txt.innerHTML = 'Установите <strong>AURA</strong> на устройство для мгновенного запуска и работы офлайн';
+        if (btn) btn.classList.remove('hidden');
+        banner.classList.remove('hidden');
+        if (window.lucide) lucide.createIcons();
+      });
+    }
+
+    async function triggerNativePWAInstall() {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const res = await deferredInstallPrompt.userChoice;
+      if (res && res.outcome === 'accepted') {
+        dismissPWAHint();
+        showToast('AURA устанавливается как приложение', 'green');
+      }
+      deferredInstallPrompt = null;
+    }
+
+    function dismissPWAHint() {
+      localStorage.setItem('aura_pwa_hint_dismissed', '1');
+      const banner = document.getElementById('pwa-install-banner');
+      if (banner) banner.classList.add('hidden');
     }
 
     async function signOutCloud() {
@@ -5170,6 +5504,9 @@
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
         openCreateModal();
+      } else if (e.key.toLowerCase() === 'p') {
+        e.preventDefault();
+        togglePrivacyMode();
       }
     });
 
@@ -5186,9 +5523,21 @@
       });
 
       applyThemePreset(localStorage.getItem('aura_theme_preset') || 'obsidian');
+      updatePrivacyIconUI();
       restoreFocusTimer();
       document.addEventListener('visibilitychange', () => {
         if (!document.hidden && focusState.running) syncFocusTimerUI();
+      });
+      window.addEventListener('online', () => {
+        syncStatus = currentUser ? 'syncing' : 'idle';
+        updateCloudUI();
+        if (currentUser) pullFromCloud();
+        showToast('Соединение восстановлено', 'green');
+      });
+      window.addEventListener('offline', () => {
+        syncStatus = 'offline';
+        updateCloudUI();
+        showToast('Офлайн-режим: данные сохраняются локально', 'orange');
       });
       updateHeaderClock();
       setInterval(updateHeaderClock, 15000);
@@ -5196,6 +5545,8 @@
       updateCloudUI();
       switchTab('overview');
       requestAnimationFrame(positionNavPills);
+      initPWAInstallHint();
+      maybeShowOnboarding();
       await initSupabase();
     });
   </script>
