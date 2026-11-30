@@ -1,64 +1,86 @@
-const CACHE_NAME = 'aura-lifeos-v17';
+const CACHE_NAME = 'aura-lifeos-v18';
 const CORE_ASSETS = [
-  './',
-  './index.html',
-  './manifest.json',
-  './apple-touch-icon.png'
+  './', './index.html', './manifest.json', './favicon.svg',
+  './apple-touch-icon.png', './icon-192.png', './icon-512.png'
+];
+const EXTERNAL_ASSETS = [
+  { url: 'https://cdn.tailwindcss.com', mode: 'no-cors' },
+  { url: 'https://unpkg.com/lucide@latest', mode: 'no-cors' },
+  { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', mode: 'no-cors' },
+  { url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', mode: 'cors' }
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(CORE_ASSETS))
-      .catch(() => {})
-  );
-  self.skipWaiting();
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Core same-origin assets are required for a successful install.
+    await cache.addAll(CORE_ASSETS);
+    // Cross-origin script/style responses are opaque; Cache API can retain them
+    // for offline reloads after a successful first online visit.
+    await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
+      const request = new Request(asset.url, { mode: asset.mode });
+      const response = await fetch(request);
+      if (response && (response.ok || response.type === 'opaque')) {
+        await cache.put(request, response.clone());
+      }
+    }));
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', (event) => {
-  event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key.startsWith('aura-lifeos-') && key !== CACHE_NAME)
-        .map((key) => caches.delete(key)))
-    )
-  );
-  self.clients.claim();
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter((key) => key.startsWith('aura-lifeos-') && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
-
   const url = new URL(request.url);
-  // Keep API calls and third-party libraries online; never cache private/authenticated data.
-  if (url.origin !== self.location.origin || url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/')) return;
+  const isApi = url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/') || url.pathname.includes('/realtime/');
+  if (isApi) return; // Never cache private/authenticated API traffic.
 
-  if (request.mode === 'navigate') {
-    event.respondWith(
-      fetch(request).then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy)).catch(() => {});
-        }
+  if (url.origin !== self.location.origin) {
+    event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
+      const cached = await cache.match(request);
+      if (cached) return cached;
+      try {
+        const response = await fetch(request);
+        if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone()).catch(() => {});
         return response;
-      }).catch(async () => {
-        return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
-      })
-    );
+      } catch (error) {
+        return cached || Response.error();
+      }
+    })());
     return;
   }
 
-  // Cache-first for same-origin static files, with background refresh on a miss.
-  event.respondWith(
-    caches.match(request).then((cached) => {
-      const network = fetch(request).then((response) => {
-        if (response && response.ok) {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, copy)).catch(() => {});
-        }
+  if (request.mode === 'navigate') {
+    event.respondWith((async () => {
+      try {
+        const response = await fetch(request);
+        if (response && response.ok) (await caches.open(CACHE_NAME)).put('./index.html', response.clone()).catch(() => {});
         return response;
-      });
-      return cached || network.catch(() => Response.error());
-    })
-  );
+      } catch (error) {
+        return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
+      }
+    })());
+    return;
+  }
+
+  event.respondWith((async () => {
+    const cached = await caches.match(request);
+    if (cached) return cached;
+    try {
+      const response = await fetch(request);
+      if (response && response.ok) (await caches.open(CACHE_NAME)).put(request, response.clone()).catch(() => {});
+      return response;
+    } catch (error) {
+      return Response.error();
+    }
+  })());
 });

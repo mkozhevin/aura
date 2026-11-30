@@ -22,7 +22,7 @@
   <meta name="twitter:description" content="Задачи, привычки, финансы, цели и аналитика жизни." />
   <meta name="twitter:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ccircle cx='256' cy='256' r='132' fill='none' stroke='%230A84FF' stroke-width='38'/%3E%3Ccircle cx='256' cy='256' r='44' fill='%23FFFFFF'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.json" />
   <title>AURA — Life OS & Analytics</title>
 
@@ -551,17 +551,12 @@
     html[data-theme="atelier"] #dynamic-focus-island { background: rgba(36,49,42,.94) !important; color: #FFFFFF !important; }
     html[data-theme="atelier"] #toast-stack .text-white,
     html[data-theme="atelier"] #dynamic-focus-island .text-white { color: #FFFFFF !important; }
-    html[data-theme="atelier"] #view-root .ios-card { overflow: hidden; }
-    html[data-theme="atelier"] #view-root h2 { letter-spacing: -.025em; }
     html[data-theme="atelier"] #view-root .stagger-item { animation-duration: .38s; }
     html[data-theme="atelier"] input[type="range"] { background: #DDE5DC; }
     html[data-theme="atelier"] input[type="range"]::-webkit-slider-thumb { background: #287A59; box-shadow: 0 2px 8px rgba(40,122,89,.24); }
     html[data-theme="atelier"] ::-webkit-scrollbar-thumb { background: rgba(40,80,56,.20); }
     @media (min-width: 1024px) {
-      html[data-theme="atelier"] aside { padding: 18px 14px 18px 18px; }
       html[data-theme="atelier"] aside > div { border-radius: 26px; }
-      html[data-theme="atelier"] main { padding-top: 18px; padding-bottom: 36px; }
-      html[data-theme="atelier"] .ios-main-wrap { max-width: 1240px; }
     }
     @media (max-width: 639px) {
       html[data-theme="atelier"] .ios-glass { border-radius: 20px 20px 0 0; }
@@ -573,10 +568,6 @@
 
     /* AURA Atelier — Stage 2: screen-level visual system */
     html[data-theme="atelier"] { --aura-ink:#24352B; --aura-muted:#7B887F; --aura-line:rgba(37,67,48,.10); --aura-accent:#287A59; }
-    html[data-theme="atelier"] .ios-main-wrap { max-width:1320px !important; }
-    html[data-theme="atelier"] header { padding:18px 0 20px; border-bottom:1px solid var(--aura-line); margin-bottom:26px !important; }
-    html[data-theme="atelier"] #header-title { color:#203329 !important; font-size:clamp(28px,3vw,36px) !important; letter-spacing:-.045em; }
-    html[data-theme="atelier"] header button { min-height:40px; }
     html[data-theme="atelier"] aside > div { background:rgba(250,251,247,.86) !important; border:1px solid rgba(37,67,48,.09) !important; box-shadow:0 18px 55px rgba(38,63,45,.06); }
     html[data-theme="atelier"] .desk-nav-btn, html[data-theme="atelier"] .mob-nav-btn { transition:background .2s ease,color .2s ease,transform .2s ease; }
     html[data-theme="atelier"] .desk-nav-btn[aria-current="page"] { background:#E8F1E9; }
@@ -603,13 +594,12 @@
     .aura-hero-progress small { margin-top:4px; font-size:11px; color:rgba(255,255,255,.68); }
     .aura-hero-decoration { position:absolute; z-index:1; width:290px; height:290px; right:17%; top:-190px; border:1px solid rgba(255,255,255,.11); border-radius:50%; box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025); }
     html[data-theme="atelier"] #view-root .grid > .ios-card, html[data-theme="atelier"] #view-root .ios-card { backdrop-filter:saturate(115%); }
-    html[data-theme="atelier"] #view-root input, html[data-theme="atelier"] #view-root select, html[data-theme="atelier"] #view-root textarea { min-height:40px; }
     html[data-theme="atelier"] #view-root .bg-\[\#0A84FF\], html[data-theme="atelier"] #view-root .bg-\[\#30D158\] { background:#287A59 !important; color:white !important; }
     html[data-theme="atelier"] #view-root .text-\[\#0A84FF\] { color:#287A59 !important; }
     html[data-theme="atelier"] #view-root .text-\[\#30D158\] { color:#39845B !important; }
     html[data-theme="atelier"] #view-root .border-white\/\[0\.08\], html[data-theme="atelier"] #view-root .border-white\/\[0\.07\] { border-color:var(--aura-line) !important; }
-    @media(max-width:700px) { .aura-day-hero { align-items:flex-start; flex-direction:column; gap:18px; padding:23px 22px; min-height:0; border-radius:23px; } .aura-hero-progress { padding:9px 13px 9px 9px; } .aura-hero-decoration { right:-80px; top:-210px; } html[data-theme="atelier"] header { padding:10px 0 16px; } }
-    @media(min-width:1024px) { html[data-theme="atelier"] aside { width:278px !important; padding:18px 14px 18px 18px; } html[data-theme="atelier"] main { padding-left:278px !important; } }
+    @media(max-width:700px) { .aura-day-hero { align-items:flex-start; flex-direction:column; gap:18px; padding:23px 22px; min-height:0; border-radius:23px; } .aura-hero-progress { padding:9px 13px 9px 9px; } .aura-hero-decoration { right:-80px; top:-210px; } }
+    
     @media(prefers-reduced-motion:reduce) { .aura-day-hero *, .aura-day-hero { animation:none !important; transition:none !important; } }
 
 
@@ -627,8 +617,8 @@
     html:not([data-theme="atelier"]) .atelier-insight-primary { background:var(--bg-surface-3,#2c2c2e); }
     html:not([data-theme="atelier"]) .atelier-insight-value { color:inherit; }
     html:not([data-theme="atelier"]) .atelier-insight-label, html:not([data-theme="atelier"]) .atelier-insight-foot { color:#92929a; }
-    @media (max-width:640px) { .atelier-insight-grid { gap:8px; margin-bottom:16px; } .atelier-insight { padding:13px 12px; border-radius:16px; } .atelier-insight-value { font-size:24px; } .atelier-insight-value span { font-size:13px; } .atelier-insight-label { font-size:9px; letter-spacing:.045em; } .atelier-insight-foot { font-size:10px; } }
-    @media (max-width:370px) { .atelier-insight-grid { grid-template-columns:1fr 1fr; } .atelier-insight-primary { grid-column:1/-1; } }
+    @media (max-width:640px) { .atelier-insight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:16px; } .atelier-insight-primary { grid-column:1/-1; } .atelier-insight { padding:13px 12px; border-radius:16px; } .atelier-insight-value { font-size:24px; } .atelier-insight-value span { font-size:13px; } .atelier-insight-label { font-size:9px; letter-spacing:.045em; } .atelier-insight-foot { font-size:10px; } }
+    @media (max-width:370px) { .atelier-insight { padding:12px 10px; } .atelier-insight-value { font-size:22px; } }
 
 
     /* AURA Atelier — complete visual polish */
@@ -637,8 +627,6 @@
       --aura-muted:#78857C; --aura-line:rgba(38,68,48,.10); --aura-accent:#287A59;
     }
     html[data-theme="atelier"] body { background:var(--aura-paper) !important; color:var(--aura-ink); }
-    html[data-theme="atelier"] .ios-main-wrap { max-width:1360px !important; }
-    html[data-theme="atelier"] #view-root { padding-bottom:36px; }
     html[data-theme="atelier"] #view-root .ios-card,
     html[data-theme="atelier"] #view-root .ios-card-deep {
       border:1px solid var(--aura-line) !important; border-radius:22px !important;
@@ -646,8 +634,7 @@
       box-shadow:0 2px 4px rgba(35,55,42,.025),0 14px 36px rgba(35,55,42,.045) !important;
     }
     html[data-theme="atelier"] #view-root .ios-card:hover { border-color:rgba(40,122,89,.22) !important; box-shadow:0 8px 26px rgba(35,55,42,.07) !important; }
-    html[data-theme="atelier"] #view-root h2, html[data-theme="atelier"] #view-root h3 { color:#23372B !important; letter-spacing:-.04em; }
-    html[data-theme="atelier"] #view-root h3 { font-size:clamp(21px,2.4vw,27px); font-weight:750; line-height:1.15; }
+    html[data-theme="atelier"] #view-root h2, html[data-theme="atelier"] #view-root h3 { color:#23372B !important; }
     html[data-theme="atelier"] #view-root .text-white { color:#26372D !important; }
     html[data-theme="atelier"] #view-root .text-\[\#8E8E93\], html[data-theme="atelier"] #view-root .text-\[\#AEAEB2\] { color:#78857C !important; }
     html[data-theme="atelier"] #view-root .bg-\[\#1C1C1E\], html[data-theme="atelier"] #view-root .bg-\[\#141416\] { background:#FFFFFF !important; }
@@ -692,6 +679,36 @@
     }
     @media(prefers-reduced-motion:reduce) { .atelier-finance-intro *, .atelier-goals-intro *, .atelier-analytics-intro * { transition:none !important; animation:none !important; } }
 
+
+    /* AURA responsive hardening — shared across every theme. */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { min-width: 320px; width: 100%; }
+    body { overflow-x: hidden; }
+    #view-root, #view-root > *, .ios-main-wrap { min-width: 0; }
+    img, svg, canvas, video { max-width: 100%; }
+    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+    button, [role="button"] { touch-action: manipulation; }
+    @media (max-width: 639px) {
+      .ios-main-wrap { padding-left: 14px !important; padding-right: 14px !important; }
+      #view-root .ios-card { min-width: 0; }
+      #view-root .grid-cols-3 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #view-root .grid-cols-4 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #view-root .atelier-insight-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
+      #view-root .atelier-insight-primary { grid-column: 1 / -1; }
+      #view-root input, #view-root select, #view-root textarea { max-width: 100%; }
+      header { min-width: 0; }
+    }
+    @media (max-width: 370px) {
+      .ios-main-wrap { padding-left: 12px !important; padding-right: 12px !important; }
+      #mobile-nav-grid button { min-width: 0; }
+      #mobile-nav-grid button span { font-size: 9px; }
+    }
+    @media (min-width: 640px) and (max-width: 1023px) {
+      .ios-main-wrap { max-width: 900px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; }
+    }
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
@@ -721,7 +738,7 @@
           <!-- Brand Header -->
           <div class="flex items-center justify-between px-2 pt-1 pb-5 border-b border-white/[0.07]">
             <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-[11px] bg-[#0A84FF] flex items-center justify-center text-white font-bold text-[18px] tracking-tight shadow-sm">
+              <div class="w-9 h-9 rounded-[11px] bg-[#287A59] flex items-center justify-center text-white font-bold text-[18px] tracking-tight shadow-sm">
                 A
               </div>
               <div>
@@ -2060,7 +2077,7 @@
       const lbl = document.getElementById('theme-label');
       if (lbl) lbl.textContent = preset.name;
       const metaTheme = document.getElementById('meta-theme-color');
-      if (metaTheme) metaTheme.setAttribute('content', ['daylight', 'atelier'].includes(preset.id) ? (preset.id === 'atelier' ? '#F4F3EE' : '#F2F2F7') : '#000000');
+      if (metaTheme) metaTheme.setAttribute('content', ['daylight', 'atelier'].includes(preset.id) ? (preset.id === 'atelier' ? '#F5F6F1' : '#F2F2F7') : '#000000');
     }
 
     function cycleThemePreset() {
