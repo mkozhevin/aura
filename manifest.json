@@ -1,7 +1,7 @@
 {
-  "name": "AURA — Personal Life OS",
+  "name": "AURA — Личный планер",
   "short_name": "AURA",
-  "description": "Личная операционная система: задачи, привычки, финансы, цели, фокус-таймер и годовая аналитика.",
+  "description": "Задачи, привычки, финансы, цели, фокус-таймер и аналитика в одном приложении.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

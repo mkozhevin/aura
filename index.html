@@ -28,19 +28,19 @@
   <meta name="description" content="AURA — личная операционная система: задачи, привычки, финансы, цели, фокус-таймер и годовая аналитика." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
-  <meta property="og:title" content="AURA — Personal Life OS" />
+  <meta property="og:title" content="AURA — Личный планер" />
   <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном пространстве." />
   <meta property="og:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="AURA — Personal Life OS" />
+  <meta name="twitter:title" content="AURA — Личный планер" />
   <meta name="twitter:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном пространстве." />
   <meta name="twitter:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <title>AURA — Personal Life OS</title>
+  <title>AURA — Личный планер</title>
 
   <!-- Typography: Plus Jakarta Sans + Inter + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -921,7 +921,7 @@
               </div>
               <div class="sb-hide-collapsed min-w-0">
                 <div class="font-display font-bold text-[15px] tracking-tight text-white leading-tight">AURA</div>
-                <div class="text-[11px] text-[#8E8E93]">Personal OS</div>
+                <div class="text-[11px] text-[#8E8E93]">Личный планер</div>
               </div>
             </div>
             <div class="flex items-center gap-1">
@@ -993,16 +993,19 @@
             <span id="sidebar-focus-dot" class="w-2 h-2 rounded-full bg-[#636366]"></span>
           </div>
 
-          <!-- Cloud Account Pill -->
-          <button onclick="openModal('cloudModal')" class="w-full p-3 rounded-[16px] bg-[#1C1C1E] hover:bg-[#242427] border border-white/[0.06] text-left transition-colors spring-tap">
-            <div class="flex items-center justify-between mb-1">
-              <span id="sidebar-cloud-status" class="text-[12px] font-semibold text-white flex items-center gap-2">
-                <span class="w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
-                Подключение...
-              </span>
-              <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#8E8E93]"></i>
+          <!-- Profile Account Card -->
+          <button onclick="openModal('cloudModal')" aria-label="Открыть профиль и настройки" class="w-full p-2.5 rounded-[16px] bg-[#1C1C1E] hover:bg-[#242427] border border-white/[0.06] text-left transition-colors spring-tap flex items-center gap-2.5">
+            <div class="relative shrink-0">
+              <div id="sidebar-profile-avatar" class="w-8 h-8 rounded-full aura-cta flex items-center justify-center text-[12px] font-bold uppercase">
+                <i data-lucide="user" class="w-4 h-4"></i>
+              </div>
+              <span id="sidebar-sync-badge" class="hidden absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-[#FF9F0A]"></span>
             </div>
-            <p id="sidebar-cloud-email" class="sb-hide-collapsed text-[11px] text-[#8E8E93] truncate">Синхронизация Supabase</p>
+            <div class="sb-hide-collapsed min-w-0 flex-1">
+              <div id="sidebar-cloud-status" class="text-[13px] font-semibold text-white truncate">Профиль</div>
+              <p id="sidebar-cloud-email" class="text-[11px] text-[#8E8E93] truncate">Войти в аккаунт</p>
+            </div>
+            <i data-lucide="chevron-right" class="sb-hide-collapsed w-3.5 h-3.5 text-[#8E8E93] shrink-0"></i>
           </button>
         </div>
       </div>
@@ -1053,10 +1056,15 @@
               <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">⌘K</kbd>
             </button>
 
-            <!-- Cloud Status Button -->
-            <button onclick="openModal('cloudModal')" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-white flex items-center gap-1.5 spring-tap">
-              <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
-              <span id="header-cloud-text" class="max-w-[110px] truncate">Облако</span>
+            <!-- Profile Menu Button -->
+            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="ios-card ios-card-hover pl-1.5 pr-3 py-1.5 rounded-full text-[12px] font-medium text-white flex items-center gap-2 spring-tap">
+              <span class="relative shrink-0">
+                <span id="header-profile-avatar" class="w-6 h-6 rounded-full aura-cta flex items-center justify-center text-[11px] font-bold uppercase">
+                  <i data-lucide="user" class="w-3.5 h-3.5"></i>
+                </span>
+                <span id="header-cloud-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
+              </span>
+              <span id="header-cloud-text" class="max-w-[110px] truncate">Войти</span>
             </button>
 
             <!-- Desktop Primary Action Button -->
@@ -1170,21 +1178,21 @@
     </div>
   </div>
 
-  <!-- ==================== MODAL: SUPABASE CLOUD & BACKUP ==================== -->
+  <!-- ==================== MODAL: PROFILE & SETTINGS ==================== -->
   <div id="cloudModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'cloudModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
         <div class="flex items-center gap-2.5">
-          <div class="w-9 h-9 rounded-[11px] bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center">
-            <i data-lucide="cloud" class="w-4 h-4"></i>
+          <div id="modal-profile-icon" class="w-9 h-9 rounded-full aura-cta flex items-center justify-center font-bold text-[14px] uppercase">
+            <i data-lucide="user" class="w-4 h-4"></i>
           </div>
           <div>
-            <h3 class="text-[17px] font-bold text-white leading-tight">Облако и данные</h3>
-            <p class="text-[12px] text-[#8E8E93]">Supabase Realtime • Автосинхронизация</p>
+            <h3 class="text-[17px] font-bold text-white leading-tight">Профиль и настройки</h3>
+            <p class="text-[12px] text-[#8E8E93]">Аккаунт, оформление и ваши данные</p>
           </div>
         </div>
-        <button type="button" aria-label="Закрыть окно облака и данных" onclick="closeModal('cloudModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+        <button type="button" aria-label="Закрыть профиль" onclick="closeModal('cloudModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1336,7 +1344,7 @@
       saveState();
       closeModal('cloudModal');
       renderCurrentView(false);
-      showToast('Автокопия восстановлена и отправляется в облако', 'green', true);
+      showToast('Автокопия восстановлена', 'green', true);
     }
 
     let isBackgroundFlush = false;
@@ -1486,7 +1494,7 @@
               renderCurrentView(false);
               updateNavBadges();
               isApplyingRemote = false;
-              showToast('Создан чистый облачный профиль', 'blue');
+              showToast('Профиль готов к работе', 'blue');
             } else {
               // User worked offline before signing up -> preserve their offline data and attach to new account
               state.ownerUserId = currentUser.id;
@@ -1641,9 +1649,35 @@
         .subscribe();
     }
 
+    function getProfileDisplayName() {
+      const custom = (state.profileName || '').trim();
+      if (custom) return custom;
+      if (currentUser?.email) {
+        const prefix = currentUser.email.split('@')[0] || 'Профиль';
+        return prefix.charAt(0).toUpperCase() + prefix.slice(1);
+      }
+      return 'Гость';
+    }
+
+    function getProfileInitial() {
+      const name = getProfileDisplayName();
+      return (name && name !== 'Гость') ? name.charAt(0).toUpperCase() : '';
+    }
+
+    function saveProfileName(raw) {
+      state.profileName = String(raw || '').trim().slice(0, 40);
+      saveState();
+      updateCloudUI();
+      showToast('Имя профиля сохранено', 'green');
+    }
+
     function updateCloudUI() {
       const hDot = document.getElementById('header-cloud-dot');
       const hText = document.getElementById('header-cloud-text');
+      const hAvatar = document.getElementById('header-profile-avatar');
+      const sAvatar = document.getElementById('sidebar-profile-avatar');
+      const sBadge = document.getElementById('sidebar-sync-badge');
+      const mIcon = document.getElementById('modal-profile-icon');
       const sStatus = document.getElementById('sidebar-cloud-status');
       const sEmail = document.getElementById('sidebar-cloud-email');
       const demoBadge = document.getElementById('demo-badge');
@@ -1653,24 +1687,45 @@
       }
 
       if (currentUser) {
-        const statusMap = {
-          syncing: { dot: 'bg-[#FF9F0A] animate-pulse', short: 'Сохраняю…', full: 'Синхронизация…' },
-          offline: { dot: 'bg-[#FF9F0A]', short: 'Офлайн', full: 'Офлайн • ждёт сеть' },
-          error: { dot: 'bg-[#FF453A]', short: 'Ошибка', full: 'Ошибка синхронизации' },
-          saved: { dot: 'bg-[#30D158]', short: 'Сохранено', full: 'Облако активно' },
-          idle: { dot: 'bg-[#30D158]', short: 'Синхрон', full: 'Облако активно' }
-        };
-        const st = statusMap[syncStatus] || statusMap.idle;
-        if (hDot) hDot.className = `w-2 h-2 rounded-full ${st.dot}`;
-        if (hText) hText.textContent = st.short;
-        if (sStatus) sStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${st.dot}"></span> ${st.full}`;
+        const displayName = getProfileDisplayName();
+        const initial = getProfileInitial() || 'A';
+        const showAlertDot = syncStatus === 'offline' || syncStatus === 'error' || syncStatus === 'syncing';
+        const dotColor = syncStatus === 'error'
+          ? 'bg-[#FF453A]'
+          : syncStatus === 'syncing'
+            ? 'bg-[#FF9F0A] animate-pulse'
+            : 'bg-[#FF9F0A]';
+
+        if (hAvatar) hAvatar.textContent = initial;
+        if (sAvatar) sAvatar.textContent = initial;
+        if (mIcon) mIcon.textContent = initial;
+
+        if (hDot) {
+          hDot.className = showAlertDot
+            ? `absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full ${dotColor}`
+            : 'hidden';
+        }
+        if (sBadge) {
+          sBadge.className = showAlertDot
+            ? `absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] ${dotColor}`
+            : 'hidden';
+        }
+        if (hText) hText.textContent = displayName;
+        if (sStatus) sStatus.textContent = displayName;
         if (sEmail) sEmail.textContent = currentUser.email || 'Аккаунт подключён';
       } else {
         const isOff = !navigator.onLine;
-        if (hDot) hDot.className = `w-2 h-2 rounded-full ${isOff ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]'}`;
-        if (hText) hText.textContent = isOff ? 'Офлайн' : 'Войти';
-        if (sStatus) sStatus.innerHTML = `<span class="w-2 h-2 rounded-full ${isOff ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]'}"></span> ${isOff ? 'Офлайн-режим' : 'Локальный режим'}`;
-        if (sEmail) sEmail.textContent = 'Войдите для синхронизации';
+        const userIconSm = '<i data-lucide="user" class="w-3.5 h-3.5"></i>';
+        const userIconMd = '<i data-lucide="user" class="w-4 h-4"></i>';
+        if (hAvatar) hAvatar.innerHTML = userIconSm;
+        if (sAvatar) sAvatar.innerHTML = userIconMd;
+        if (mIcon) mIcon.innerHTML = userIconMd;
+        if (hDot) hDot.className = isOff ? 'absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF9F0A]' : 'hidden';
+        if (sBadge) sBadge.className = isOff ? 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-[#FF9F0A]' : 'hidden';
+        if (hText) hText.textContent = 'Войти';
+        if (sStatus) sStatus.textContent = 'Гость';
+        if (sEmail) sEmail.textContent = isOff ? 'Нет сети • локально' : 'Войти в аккаунт';
+        if (window.lucide) lucide.createIcons();
       }
     }
 
@@ -1876,7 +1931,7 @@
             priority: 'low',
             recurrence: 'none',
             completed: false,
-            notes: 'Идея из бэклога — разобрать на выходных.',
+            notes: 'Идея на выходные — разобрать в свободное время.',
             subtasks: []
           },
           {
@@ -2015,6 +2070,7 @@
       return {
         isDemo: Boolean(raw.isDemo),
         ownerUserId: typeof raw.ownerUserId === 'string' ? raw.ownerUserId : '',
+        profileName: typeof raw.profileName === 'string' ? raw.profileName.slice(0, 40) : '',
         lastModified: Number(raw.lastModified) || 0,
         tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
         habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h') })) : [],
@@ -3015,7 +3071,7 @@
               <button onclick="switchTab('tasks')" class="text-[13px] text-[#0A84FF] font-medium hover:underline">Открыть планер</button>
             </div>
             ${todayTasks.length === 0 ? `
-              <div class="py-10 text-center text-[13px] text-[#8E8E93]">На сегодня задач нет — можно отдохнуть или разобрать бэклог</div>
+              <div class="py-10 text-center text-[13px] text-[#8E8E93]">На сегодня задач нет — можно отдохнуть или заглянуть во «Входящие»</div>
             ` : `
               <div class="space-y-2">
                 ${todayTasks.sort(compareTasksForPlanning).map(t => renderSwipeableTaskCard(t)).join('')}
@@ -6119,71 +6175,142 @@
       const body = document.getElementById('cloud-modal-body');
       if (!body) return;
 
+      const curTheme = THEME_PRESETS[currentThemeIdx]?.id || 'carbon';
+
       if (currentUser) {
+        const displayName = getProfileDisplayName();
+        const initial = getProfileInitial() || 'A';
         const lastSyncLabel = lastSyncedAt
-          ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
-          : 'ожидает…';
+          ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+          : '';
+        const statusText = syncStatus === 'syncing'
+          ? 'Сохраняем изменения…'
+          : syncStatus === 'offline'
+            ? 'Нет интернета — сохранится позже'
+            : syncStatus === 'error'
+              ? 'Не удалось обновить — нажмите «Обновить»'
+              : (lastSyncLabel ? `Всё сохранено • ${lastSyncLabel}` : 'Данные синхронизированы');
+        const statusColor = syncStatus === 'error'
+          ? 'text-[#FF453A]'
+          : (syncStatus === 'offline' || syncStatus === 'syncing')
+            ? 'text-[#FF9F0A]'
+            : 'text-[#30D158]';
         const snaps = getRollingSnapshots();
+
         body.innerHTML = `
-          <div class="p-4 rounded-[16px] bg-[#2C2C2E]/75 border border-white/[0.06] mb-4">
-            <div class="flex items-center justify-between gap-2 mb-1">
-              <div class="flex items-center gap-2 text-[13px] font-semibold text-[#30D158]">
-                <span class="w-2 h-2 rounded-full bg-[#30D158]"></span>
-                Облако Supabase подключено
+          <!-- User Profile Header Card -->
+          <div class="p-4 rounded-[18px] bg-[#2C2C2E]/75 border border-white/[0.06] mb-4">
+            <div class="flex items-center gap-3.5 mb-3">
+              <div class="w-12 h-12 rounded-full aura-cta flex items-center justify-center text-[18px] font-bold uppercase shrink-0">
+                ${escapeHTML(initial)}
               </div>
-              <span class="text-[11px] font-mono text-[#8E8E93]">${lastSyncLabel}</span>
+              <div class="min-w-0 flex-1">
+                <input type="text" value="${escapeHTML(displayName)}" maxlength="40" aria-label="Имя профиля"
+                  onchange="saveProfileName(this.value)"
+                  placeholder="Ваше имя"
+                  class="w-full bg-transparent text-[16px] font-bold text-white focus:outline-none focus:bg-black/15 rounded-lg px-1.5 -ml-1.5 py-0.5 transition-colors" />
+                <div class="text-[12px] text-[#8E8E93] truncate">${escapeHTML(currentUser.email)}</div>
+              </div>
             </div>
-            <div class="text-[14px] font-medium text-white">${escapeHTML(currentUser.email)}</div>
-            <p class="text-[12px] text-[#8E8E93] mt-1">
-              Задач: <strong class="text-white">${state.tasks.length}</strong> •
-              Привычек: <strong class="text-white">${state.habits.length}</strong> •
-              Операций: <strong class="text-white">${state.transactions.length}</strong> •
-              Целей: <strong class="text-white">${state.goals.length}</strong>
-            </p>
+
+            <div class="flex items-center justify-between pt-2.5 border-t border-white/[0.06] text-[12px]">
+              <span class="${statusColor} font-medium">${statusText}</span>
+              <button type="button" onclick="manualForceSync()" class="text-[#0A84FF] hover:underline font-medium spring-tap">Обновить</button>
+            </div>
           </div>
 
-          <div class="space-y-2.5">
-            <button onclick="manualForceSync()" class="w-full py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-semibold text-white spring-tap">
-              Синхронизировать сейчас
-            </button>
-            ${snaps.length > 0 ? `
-              <button onclick="restoreRollingSnapshot(0)" class="w-full py-2 rounded-[12px] bg-[#0A84FF]/12 hover:bg-[#0A84FF]/20 text-[12px] font-medium text-[#0A84FF] spring-tap">
-                Восстановить автокопию (${new Date(snaps[0].savedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})
-              </button>
-            ` : ''}
-            <div class="grid grid-cols-2 gap-2">
-              <button onclick="exportJsonFile()" class="py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
-                Скачать JSON-бэкап
-              </button>
-              <label class="py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] text-center cursor-pointer spring-tap">
-                Загрузить JSON
-                <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
-              </label>
+          <!-- Compact Activity Stats -->
+          <div class="grid grid-cols-4 gap-2 mb-4">
+            <div class="p-2.5 rounded-[13px] bg-[#2C2C2E]/65 text-center">
+              <div class="font-mono text-[15px] font-bold text-white">${state.tasks.length}</div>
+              <div class="text-[10px] text-[#8E8E93] mt-0.5">Задач</div>
             </div>
-            ${confirmCleanSlatePending ? `
-              <div class="p-3.5 rounded-[14px] bg-[#FF453A]/12 border border-[#FF453A]/35 space-y-2.5">
-                <p class="text-[12px] text-[#FF453A] font-medium leading-snug">
-                  Удалить все задачи, привычки, финансы и цели? Облачная база тоже очистится.
-                </p>
-                <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="confirmCleanSlateNow()" class="py-2 rounded-[10px] bg-[#FF453A] text-white text-[12px] font-semibold spring-tap">
-                    Да, очистить
-                  </button>
-                  <button type="button" onclick="cancelCleanSlate()" class="py-2 rounded-[10px] bg-[#2C2C2E] text-white text-[12px] font-medium spring-tap">
-                    Отмена
-                  </button>
-                </div>
+            <div class="p-2.5 rounded-[13px] bg-[#2C2C2E]/65 text-center">
+              <div class="font-mono text-[15px] font-bold text-white">${state.habits.length}</div>
+              <div class="text-[10px] text-[#8E8E93] mt-0.5">Привычек</div>
+            </div>
+            <div class="p-2.5 rounded-[13px] bg-[#2C2C2E]/65 text-center">
+              <div class="font-mono text-[15px] font-bold text-white">${state.transactions.length}</div>
+              <div class="text-[10px] text-[#8E8E93] mt-0.5">Операций</div>
+            </div>
+            <div class="p-2.5 rounded-[13px] bg-[#2C2C2E]/65 text-center">
+              <div class="font-mono text-[15px] font-bold text-white">${state.goals.length}</div>
+              <div class="text-[10px] text-[#8E8E93] mt-0.5">Целей</div>
+            </div>
+          </div>
+
+          <!-- Quick Settings: Appearance & Privacy -->
+          <div class="space-y-2.5 mb-4">
+            <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-3">
+              <div>
+                <div class="text-[13px] font-medium text-white">Оформление</div>
+                <div class="text-[11px] text-[#8E8E93]">Тёмная или светлая тема</div>
               </div>
-            ` : `
-              <button onclick="startCleanSlate()" class="w-full py-2.5 rounded-[12px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[13px] font-medium text-[#FF453A] spring-tap">
-                Очистить всё (чистый старт)
-              </button>
-            `}
-            <button onclick="signOutCloud()" class="w-full py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-medium text-[#8E8E93] hover:text-white spring-tap">
-              Выйти из аккаунта
+              <div class="theme-seg w-[156px]">
+                <button type="button" onclick="applyThemePreset('carbon'); renderCloudModalBody();" class="theme-seg-btn ${curTheme === 'carbon' ? 'is-active' : ''}">Тёмная</button>
+                <button type="button" onclick="applyThemePreset('paper'); renderCloudModalBody();" class="theme-seg-btn ${curTheme === 'paper' ? 'is-active' : ''}">Светлая</button>
+              </div>
+            </div>
+
+            <button type="button" onclick="togglePrivacyMode(); renderCloudModalBody();" class="w-full p-3 rounded-[14px] bg-[#2C2C2E]/65 hover:bg-[#3A3A3C] flex items-center justify-between gap-3 text-left spring-tap">
+              <div>
+                <div class="text-[13px] font-medium text-white">Скрывать суммы</div>
+                <div class="text-[11px] text-[#8E8E93]">Маскирует баланс и расходы на экране</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${privacyMode ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+                ${privacyMode ? 'Вкл' : 'Выкл'}
+              </span>
             </button>
           </div>
+
+          <!-- Collapsible Advanced Data & Backups -->
+          <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-4" ${confirmCleanSlatePending ? 'open' : ''}>
+            <summary class="px-3.5 py-2.5 text-[12px] font-medium text-[#AEAEB2] cursor-pointer select-none flex items-center justify-between list-none">
+              <span>Резервные копии и управление данными</span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-[#8E8E93] transition-transform group-open:rotate-180"></i>
+            </summary>
+            <div class="px-3.5 pb-3.5 pt-1 space-y-2">
+              ${snaps.length > 0 ? `
+                <button type="button" onclick="restoreRollingSnapshot(0)" class="w-full py-2 rounded-[11px] bg-[#0A84FF]/12 hover:bg-[#0A84FF]/20 text-[12px] font-medium text-[#0A84FF] spring-tap">
+                  Восстановить автокопию (${new Date(snaps[0].savedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})
+                </button>
+              ` : ''}
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="exportJsonFile()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
+                  Сохранить копию
+                </button>
+                <label class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] text-center cursor-pointer spring-tap">
+                  Загрузить файл
+                  <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
+                </label>
+              </div>
+              ${confirmCleanSlatePending ? `
+                <div class="p-3 rounded-[12px] bg-[#FF453A]/12 border border-[#FF453A]/35 space-y-2.5">
+                  <p class="text-[12px] text-[#FF453A] font-medium leading-snug">
+                    Удалить все задачи, привычки, финансы и цели? Данные в аккаунте тоже очистятся.
+                  </p>
+                  <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="confirmCleanSlateNow()" class="py-2 rounded-[10px] bg-[#FF453A] text-white text-[12px] font-semibold spring-tap">
+                      Да, очистить
+                    </button>
+                    <button type="button" onclick="cancelCleanSlate()" class="py-2 rounded-[10px] bg-[#2C2C2E] text-white text-[12px] font-medium spring-tap">
+                      Отмена
+                    </button>
+                  </div>
+                </div>
+              ` : `
+                <button type="button" onclick="startCleanSlate()" class="w-full py-2 rounded-[11px] bg-[#FF453A]/12 hover:bg-[#FF453A]/20 text-[12px] font-medium text-[#FF453A] spring-tap">
+                  Очистить все данные
+                </button>
+              `}
+            </div>
+          </details>
+
+          <button type="button" onclick="signOutCloud()" class="w-full py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-medium text-[#8E8E93] hover:text-white spring-tap">
+            Выйти из аккаунта
+          </button>
         `;
+        if (window.lucide) lucide.createIcons();
         return;
       }
 
@@ -6208,9 +6335,9 @@
       if (cloudAuthTab === 'reset') {
         body.innerHTML = `
           <form onsubmit="submitPasswordReset(event)" class="space-y-3 mb-4">
-            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Укажите email, на который зарегистрирован аккаунт — мы отправим ссылку для сброса пароля.</p>
+            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Укажите почту, на которую зарегистрирован аккаунт — мы отправим ссылку для сброса пароля.</p>
             <div>
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Email</label>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
               <input id="c-reset-email" required type="email" placeholder="you@example.com"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
             </div>
@@ -6228,6 +6355,10 @@
       }
 
       body.innerHTML = `
+        <p class="text-[13px] text-[#AEAEB2] leading-relaxed mb-4">
+          Войдите в аккаунт, чтобы ваши задачи, привычки и финансы сохранялись и были доступны на телефоне и компьютере.
+        </p>
+
         <div class="grid grid-cols-2 gap-1 p-1 rounded-[11px] bg-[#2C2C2E] mb-4">
           <button type="button" onclick="setCloudAuthTab('signin')" class="py-1.5 rounded-[8px] text-[12px] font-semibold ${cloudAuthTab === 'signin' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Вход</button>
           <button type="button" onclick="setCloudAuthTab('signup')" class="py-1.5 rounded-[8px] text-[12px] font-semibold ${cloudAuthTab === 'signup' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Регистрация</button>
@@ -6235,7 +6366,7 @@
 
         <form onsubmit="submitCloudAuth(event)" class="space-y-3 mb-4">
           <div>
-            <label class="block text-[12px] text-[#8E8E93] mb-1">Email</label>
+            <label class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
             <input id="c-auth-email" required type="email" placeholder="you@example.com"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
@@ -6254,38 +6385,45 @@
           </button>
         </form>
 
-        <div class="pt-3 border-t border-white/[0.08] space-y-2">
-          <div class="grid grid-cols-2 gap-2">
-            <button onclick="exportJsonFile()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
-              Экспорт JSON
-            </button>
-            <label class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] text-center cursor-pointer spring-tap">
-              Импорт JSON
-              <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
-            </label>
-          </div>
-          ${confirmCleanSlatePending ? `
-            <div class="p-3.5 rounded-[14px] bg-[#FF453A]/12 border border-[#FF453A]/35 space-y-2.5 mt-2">
-              <p class="text-[12px] text-[#FF453A] font-medium leading-snug">
-                Точно удалить все локальные задачи, привычки, финансы и цели?
-              </p>
-              <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="confirmCleanSlateNow()" class="py-2 rounded-[10px] bg-[#FF453A] text-white text-[12px] font-semibold spring-tap">
-                  Да, очистить
-                </button>
-                <button type="button" onclick="cancelCleanSlate()" class="py-2 rounded-[10px] bg-[#2C2C2E] text-white text-[12px] font-medium spring-tap">
-                  Отмена
-                </button>
+        <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06]" ${confirmCleanSlatePending ? 'open' : ''}>
+          <summary class="px-3.5 py-2.5 text-[12px] font-medium text-[#AEAEB2] cursor-pointer select-none flex items-center justify-between list-none">
+            <span>Настройки и резервные копии</span>
+            <i data-lucide="chevron-down" class="w-4 h-4 text-[#8E8E93] transition-transform group-open:rotate-180"></i>
+          </summary>
+          <div class="px-3.5 pb-3.5 pt-1 space-y-2.5">
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="exportJsonFile()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
+                Сохранить копию
+              </button>
+              <label class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] text-center cursor-pointer spring-tap">
+                Загрузить файл
+                <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
+              </label>
+            </div>
+            ${confirmCleanSlatePending ? `
+              <div class="p-3 rounded-[12px] bg-[#FF453A]/12 border border-[#FF453A]/35 space-y-2.5">
+                <p class="text-[12px] text-[#FF453A] font-medium leading-snug">
+                  Точно удалить все локальные задачи, привычки, финансы и цели?
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="confirmCleanSlateNow()" class="py-2 rounded-[10px] bg-[#FF453A] text-white text-[12px] font-semibold spring-tap">
+                    Да, очистить
+                  </button>
+                  <button type="button" onclick="cancelCleanSlate()" class="py-2 rounded-[10px] bg-[#2C2C2E] text-white text-[12px] font-medium spring-tap">
+                    Отмена
+                  </button>
+                </div>
               </div>
-            </div>
-          ` : `
-            <div class="flex items-center justify-between pt-1">
-              <button onclick="startCleanSlate()" class="text-[12px] text-[#FF453A] hover:underline">Очистить всё (чистый старт)</button>
-              <button onclick="restoreDemoData()" class="text-[12px] text-[#8E8E93] hover:text-white">Демо-данные</button>
-            </div>
-          `}
-        </div>
+            ` : `
+              <div class="flex items-center justify-between pt-1">
+                <button type="button" onclick="startCleanSlate()" class="text-[12px] text-[#FF453A] hover:underline">Очистить всё</button>
+                <button type="button" onclick="restoreDemoData()" class="text-[12px] text-[#8E8E93] hover:text-white">Показать пример</button>
+              </div>
+            `}
+          </div>
+        </details>
       `;
+      if (window.lucide) lucide.createIcons();
     }
 
     function setCloudAuthTab(tab) {
@@ -6354,7 +6492,7 @@
           subscribeRealtime();
           updateCloudUI();
           closeModal('cloudModal');
-          showToast('Облачная синхронизация активна', 'green');
+          showToast('Вы вошли в аккаунт', 'green');
         }
       } catch (err) {
         errEl.textContent = 'Ошибка соединения с сервером. Проверьте интернет.';
@@ -6466,7 +6604,7 @@
         openModal('cloudModal');
       } else {
         saveState();
-        showToast('Демо-режим открыт. Очистить можно в «Облаке»', 'blue');
+        showToast('Демо-режим открыт. Очистить можно в «Профиле»', 'blue');
       }
     }
 
@@ -6534,12 +6672,12 @@
       updateCloudUI();
       renderCurrentView(false);
       closeModal('cloudModal');
-      showToast('Вы вышли из аккаунта (данные сохранены в облаке)', 'blue');
+      showToast('Вы вышли из аккаунта', 'blue');
     }
 
     async function manualForceSync() {
       await pushToCloudImmediate();
-      showToast('Данные синхронизированы с облаком', 'green');
+      showToast('Данные обновлены', 'green');
     }
 
     function startCleanSlate() {
@@ -6613,7 +6751,7 @@
           showToast('Данные успешно восстановлены', 'green', true);
           renderCurrentView();
         } catch (err) {
-          showToast('Не удалось прочитать файл. Проверьте формат JSON.', 'red');
+          showToast('Не удалось прочитать файл резервной копии', 'red');
         } finally {
           if (input) input.value = '';
         }
