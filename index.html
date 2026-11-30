@@ -3762,6 +3762,166 @@
       });
     }
 
+    // Mobile Horizontal Swipe Between Sections (Обзор <-> Задачи <-> Привычки <-> Финансы <-> Цели <-> Аналитика)
+    const MOBILE_TAB_ORDER = ['overview', 'tasks', 'habits', 'finance', 'goals', 'analytics'];
+
+    function hasHorizontalScrollAncestor(target, boundaryEl) {
+      let el = target && target.nodeType === 1 ? target : target?.parentElement;
+      while (el && el !== boundaryEl && el !== document.body) {
+        if (el.scrollWidth > el.clientWidth + 4) {
+          const ox = window.getComputedStyle(el).overflowX;
+          if (ox === 'auto' || ox === 'scroll') return true;
+        }
+        el = el.parentElement;
+      }
+      return false;
+    }
+
+    function resetViewRootSwipeStyle(root, animated = false) {
+      if (!root) return;
+      if (animated) {
+        root.style.transition = 'transform 0.22s var(--spring), opacity 0.22s ease';
+        root.style.transform = 'translateX(0px)';
+        root.style.opacity = '1';
+        setTimeout(() => {
+          root.style.transition = '';
+          root.style.transform = '';
+          root.style.opacity = '';
+        }, 230);
+      } else {
+        root.style.transition = '';
+        root.style.transform = '';
+        root.style.opacity = '';
+      }
+    }
+
+    function initTabSwipeNavigation() {
+      const mainShell = document.getElementById('main-shell');
+      const mobileDock = document.getElementById('mobile-floating-dock');
+      const targets = [mainShell, mobileDock].filter(Boolean);
+      if (!targets.length) return;
+
+      let startX = 0;
+      let startY = 0;
+      let lastX = 0;
+      let startTime = 0;
+      let tracking = false;
+      let isHorizontal = null;
+
+      function onTouchStart(e) {
+        if (window.innerWidth >= 1024) return;
+        if (!e.touches || e.touches.length !== 1) {
+          tracking = false;
+          return;
+        }
+        if (document.body.classList.contains('aura-app-locked') || getVisibleModal()) {
+          tracking = false;
+          return;
+        }
+        const touch = e.touches[0];
+        // Preserve iOS Safari edge back/forward gestures
+        if (touch.clientX < 22 || touch.clientX > window.innerWidth - 22) {
+          tracking = false;
+          return;
+        }
+        const target = e.target;
+        if (target && target.closest) {
+          if (target.closest('.swipe-wrapper')) {
+            tracking = false;
+            return;
+          }
+          if (target.closest('input, textarea, select, [contenteditable="true"]')) {
+            tracking = false;
+            return;
+          }
+        }
+        if (hasHorizontalScrollAncestor(target, e.currentTarget)) {
+          tracking = false;
+          return;
+        }
+
+        startX = touch.clientX;
+        startY = touch.clientY;
+        lastX = touch.clientX;
+        startTime = Date.now();
+        tracking = true;
+        isHorizontal = null;
+      }
+
+      function onTouchMove(e) {
+        if (!tracking) return;
+        if (!e.touches || e.touches.length !== 1) {
+          tracking = false;
+          resetViewRootSwipeStyle(document.getElementById('view-root'), true);
+          return;
+        }
+        const touch = e.touches[0];
+        lastX = touch.clientX;
+        const dx = touch.clientX - startX;
+        const dy = touch.clientY - startY;
+
+        if (isHorizontal === null) {
+          if (Math.abs(dy) > 10 && Math.abs(dy) >= Math.abs(dx) * 0.85) {
+            tracking = false;
+            return;
+          }
+          if (Math.abs(dx) > 12 && Math.abs(dx) > Math.abs(dy) * 1.35) {
+            isHorizontal = true;
+          } else {
+            return;
+          }
+        }
+
+        const root = document.getElementById('view-root');
+        if (!root) return;
+        const curIdx = MOBILE_TAB_ORDER.indexOf(activeTab);
+        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+        const hasTarget = nextIdx >= 0 && nextIdx < MOBILE_TAB_ORDER.length;
+        const offset = hasTarget
+          ? Math.max(-76, Math.min(76, dx * 0.42))
+          : Math.max(-22, Math.min(22, dx * 0.16));
+
+        root.style.transition = 'none';
+        root.style.transform = `translateX(${offset.toFixed(1)}px)`;
+        root.style.opacity = String(Math.max(0.75, 1 - Math.abs(offset) / 280));
+      }
+
+      function onTouchEnd() {
+        if (!tracking) return;
+        tracking = false;
+        const root = document.getElementById('view-root');
+        if (!isHorizontal) {
+          resetViewRootSwipeStyle(root, false);
+          return;
+        }
+        const dx = lastX - startX;
+        const dt = Date.now() - startTime;
+        const curIdx = MOBILE_TAB_ORDER.indexOf(activeTab);
+        const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
+        const targetTab = (nextIdx >= 0 && nextIdx < MOBILE_TAB_ORDER.length) ? MOBILE_TAB_ORDER[nextIdx] : null;
+        const passed = Math.abs(dx) > 58 || (Math.abs(dx) > 34 && dt < 240);
+
+        if (passed && targetTab) {
+          switchTab(targetTab, { swipeDir: dx < 0 ? 'left' : 'right' });
+        } else {
+          resetViewRootSwipeStyle(root, true);
+        }
+      }
+
+      function onTouchCancel() {
+        if (!tracking) return;
+        tracking = false;
+        resetViewRootSwipeStyle(document.getElementById('view-root'), true);
+      }
+
+      targets.forEach(el => {
+        el.addEventListener('touchstart', onTouchStart, { passive: true });
+        el.addEventListener('touchmove', onTouchMove, { passive: true });
+        el.addEventListener('touchend', onTouchEnd, { passive: true });
+        el.addEventListener('touchcancel', onTouchCancel, { passive: true });
+      });
+    }
+
     // Mobile Swipe Gestures on Task Cards
     function attachSwipeGestures() {
       document.querySelectorAll('.swipe-wrapper').forEach(wrapper => {
@@ -3955,7 +4115,7 @@
 
     function updateAmbientGlow() {}
 
-    function switchTab(tab) {
+    function switchTab(tab, opts = {}) {
       activeTab = tab;
       triggerHaptic(8);
       updateAmbientGlow(tab);
@@ -3980,8 +4140,25 @@
       if (titleEl) titleEl.textContent = TAB_HEADERS[tab] || 'AURA';
 
       positionNavPills();
+      const root = document.getElementById('view-root');
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (document.startViewTransition && !reduceMotion && document.getElementById('view-root')?.innerHTML) {
+      if (opts && opts.swipeDir && root && !reduceMotion) {
+        const enterX = opts.swipeDir === 'left' ? 30 : -30;
+        renderCurrentView(false);
+        root.style.transition = 'none';
+        root.style.opacity = '0.68';
+        root.style.transform = `translateX(${enterX}px)`;
+        requestAnimationFrame(() => {
+          root.style.transition = 'transform 0.24s var(--spring), opacity 0.24s ease';
+          root.style.opacity = '1';
+          root.style.transform = 'translateX(0px)';
+          setTimeout(() => {
+            root.style.transition = '';
+            root.style.transform = '';
+            root.style.opacity = '';
+          }, 250);
+        });
+      } else if (document.startViewTransition && !reduceMotion && root?.innerHTML) {
         document.startViewTransition(() => renderCurrentView(true));
       } else {
         renderCurrentView(true);
@@ -9146,6 +9323,7 @@
         document.addEventListener(evtName, () => resetAppLockIdleTimer(), { passive: true });
       });
       initSheetSwipeDismiss();
+      initTabSwipeNavigation();
       ['gesturestart', 'gesturechange', 'gestureend'].forEach(evtName => {
         document.addEventListener(evtName, (e) => {
           e.preventDefault();

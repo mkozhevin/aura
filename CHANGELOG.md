@@ -1,16 +1,13 @@
 # CHANGELOG — AURA
 
+## [3.0.4] — Mobile Horizontal Swipe Navigation Release
+### Added
+- **Left & Right Swipe Tab Switching on Mobile (`initTabSwipeNavigation`):** swipe left or right across the screen or bottom navigation dock on phones/tablets (`< 1024px`) to move smoothly between **Обзор → Задачи → Привычки → Финансы → Цели → Аналитика** with tactile directional slide feedback and bottom dock pill sync.
+- **Smart Gesture Conflict Protection:** automatically yields to vertical scrolling, task-card swipe actions (`.swipe-wrapper`), range sliders (`input[type="range"]`), horizontal filter strips (`overflow-x-auto`), activity heatmap scrolling, open modals, and iOS Safari edge back/forward gestures.
+- **Service Worker Cache `v45`:** bumped `sw.js` cache version.
+
 ## [3.0.3] — Mobile Viewport Zoom Lock Release
-### Fixed
-- **Prevented Mobile Page Zoom (iOS Safari, PWA & Android):**
-  - Updated `<meta name="viewport">` with `maximum-scale=1.0, user-scalable=no`.
-  - Enforced `16px` font size on `<input>`, `<select>`, and `<textarea>` elements on touch/mobile viewports (`@media (pointer: coarse), (max-width: 767px)`) to prevent iOS Safari from auto-zooming when typing.
-  - Added `touch-action: pan-x pan-y` on `html, body` to disable double-tap zoom while preserving vertical and horizontal scrolling.
-  - Blocked multi-finger `gesturestart` / `gesturechange` / `gestureend` and multi-touch `touchmove` pinch gestures in iOS WebKit.
-- **Service Worker Cache `v44`:** bumped `sw.js` cache version.
+- Disabled manual pinch zoom and iOS Safari input focus auto-zoom (`maximum-scale=1.0, user-scalable=no`, `16px` mobile inputs, `touch-action: pan-x pan-y`).
 
 ## [3.0.2] — Automatic Profile Email Refresh Release
 - Added automatic profile email refresh (`syncCurrentUserProfile`) across tabs and on modal open.
-
-## [3.0.1] — Email Change with 2FA Fix
-- Deferred `updateUser({ email })` until after TOTP AAL2 verification when 2FA is active.
