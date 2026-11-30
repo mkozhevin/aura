@@ -1,10 +1,10 @@
 # CHANGELOG — AURA
 
-## [3.0.7] — Coexisting Task Card Swipes & Mobile Section Swipes Release
+## [3.0.8] — Finance Type Active Highlight & Social Preview Card Fix
 ### Fixed
-- **Restored Priority Task Card Swipes (`attachSwipeGestures`):** swiping right on a task card marks it completed (`toggleTaskDone`), and swiping left reveals the quick action buttons (**Завтра** / **Удалить**) with GPU-accelerated `translate3d` animation and automatic closing of other open cards.
-- **Coexisting Section Swipes (`initTabSwipeNavigation`):** horizontal swipes starting outside task cards (on headers, empty spaces, KPI cards, habits, or the bottom navigation dock) continue to switch sections smoothly between **Обзор ↔ Задачи ↔ Привычки ↔ Финансы ↔ Цели ↔ Аналитика**, while `.swipe-wrapper` gestures are isolated with `activeCardSwipeCount` so the two gestures never conflict.
-- **Service Worker Cache `v48`:** bumped `sw.js` cache version.
+- **Active Highlight on Expense / Income / Transfer Pills:** replaced Tailwind arbitrary `peer-checked:bg-[#...]/20` classes (which were overridden by base surface rules) with explicit CSS checked-state rules (`.tx-type-pill[data-tx-kind]`) featuring colored backgrounds, crisp borders, subtle glow, and directional signs (`− Расход`, `+ Доход`, `⇄ Перевод`) in both Carbon and Paper themes.
+- **Balanced OpenGraph Preview Card (`og-cover.png`):** fixed text alignment in the left column so the subtitle and feature tags fit cleanly with generous spacing and never overlap the right Bento cards.
+- **Service Worker Cache `v49`:** bumped `sw.js` cache version.
 
-## [3.0.6] — Butter-Smooth GPU Mobile Section Transitions Release
-- Two-stage GPU slide transition (`animateSmoothTabSwap`) and scoped icon rendering.
+## [3.0.7] — Coexisting Task Card Swipes & Mobile Section Swipes Release
+- Restored priority task card swipes alongside conflict-free mobile section swipes.
