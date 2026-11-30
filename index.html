@@ -750,6 +750,10 @@
       #mobile-floating-dock {
         touch-action: pan-y;
       }
+      #view-root {
+        backface-visibility: hidden;
+        -webkit-backface-visibility: hidden;
+      }
       #heatmap-scroll-box,
       .overflow-x-auto {
         touch-action: pan-x pan-y;
@@ -3775,9 +3779,10 @@
       });
     }
 
-    // Mobile Horizontal Swipe Between Sections (Обзор <-> Задачи <-> Привычки <-> Финансы <-> Цели <-> Аналитика)
+    // Mobile Horizontal Swipe Between Sections & Priority Task Card Swipes (Coexisting cleanly)
     const MOBILE_TAB_ORDER = ['overview', 'tasks', 'habits', 'finance', 'goals', 'analytics'];
     let tabSwipeInitialized = false;
+    let activeCardSwipeCount = 0;
 
     function hasHorizontalScrollAncestor(target) {
       let el = target && target.nodeType === 1 ? target : target?.parentElement;
@@ -3792,22 +3797,53 @@
       return false;
     }
 
+    let tabTransitionTimer = null;
+    let tabCleanupTimer = null;
+
+    function clearPendingTabTransition() {
+      if (tabTransitionTimer) {
+        clearTimeout(tabTransitionTimer);
+        tabTransitionTimer = null;
+      }
+      if (tabCleanupTimer) {
+        clearTimeout(tabCleanupTimer);
+        tabCleanupTimer = null;
+      }
+    }
+
     function resetViewRootSwipeStyle(root, animated = false) {
       if (!root) return;
+      clearPendingTabTransition();
       if (animated) {
-        root.style.transition = 'transform 0.22s var(--spring), opacity 0.22s ease';
-        root.style.transform = 'translateX(0px)';
+        root.style.willChange = 'transform, opacity';
+        root.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s ease';
+        root.style.transform = 'translate3d(0px, 0, 0)';
         root.style.opacity = '1';
-        setTimeout(() => {
+        tabCleanupTimer = setTimeout(() => {
           root.style.transition = '';
           root.style.transform = '';
           root.style.opacity = '';
-        }, 230);
+          root.style.willChange = '';
+          tabCleanupTimer = null;
+        }, 270);
       } else {
         root.style.transition = '';
         root.style.transform = '';
         root.style.opacity = '';
+        root.style.willChange = '';
       }
+    }
+
+    function closeOtherRevealedTaskCards(exceptWrapper = null) {
+      document.querySelectorAll('.swipe-wrapper').forEach(w => {
+        if (w === exceptWrapper) return;
+        const fg = w.querySelector('.swipe-foreground');
+        if (fg && fg.dataset.revealed === '1') {
+          fg.dataset.revealed = '0';
+          fg.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
+          fg.style.transform = 'translate3d(0px, 0, 0)';
+        }
+      });
     }
 
     function initTabSwipeNavigation() {
@@ -3827,7 +3863,7 @@
           tracking = false;
           return;
         }
-        if (document.body.classList.contains('aura-app-locked') || getVisibleModal()) {
+        if (activeCardSwipeCount > 0 || document.body.classList.contains('aura-app-locked') || getVisibleModal()) {
           tracking = false;
           return;
         }
@@ -3839,6 +3875,11 @@
         }
         const target = e.target;
         if (target && target.closest) {
+          // Priority #1: Task cards own horizontal swipes (complete / reschedule / delete)
+          if (target.closest('.swipe-wrapper')) {
+            tracking = false;
+            return;
+          }
           if (target.closest('input, textarea, select, [contenteditable="true"]')) {
             tracking = false;
             return;
@@ -3849,6 +3890,7 @@
           return;
         }
 
+        closeOtherRevealedTaskCards(null);
         startX = touch.clientX;
         startY = touch.clientY;
         lastX = touch.clientX;
@@ -3859,7 +3901,7 @@
 
       function onTouchMove(e) {
         if (!tracking) return;
-        if (!e.touches || e.touches.length !== 1) {
+        if (activeCardSwipeCount > 0 || !e.touches || e.touches.length !== 1) {
           tracking = false;
           resetViewRootSwipeStyle(document.getElementById('view-root'), true);
           return;
@@ -3870,14 +3912,13 @@
         const dy = touch.clientY - startY;
 
         if (isHorizontal === null) {
-          // Vertical scroll wins only when vertical movement clearly dominates
           if (Math.abs(dy) > 14 && Math.abs(dy) > Math.abs(dx) * 1.15) {
             tracking = false;
             return;
           }
-          // Natural thumb swipe arc detection
           if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy) * 1.05) {
             isHorizontal = true;
+            clearPendingTabTransition();
           } else {
             return;
           }
@@ -3889,12 +3930,13 @@
         const nextIdx = dx < 0 ? curIdx + 1 : curIdx - 1;
         const hasTarget = nextIdx >= 0 && nextIdx < MOBILE_TAB_ORDER.length;
         const offset = hasTarget
-          ? Math.max(-84, Math.min(84, dx * 0.45))
-          : Math.max(-24, Math.min(24, dx * 0.16));
+          ? Math.max(-96, Math.min(96, dx * 0.44))
+          : Math.max(-28, Math.min(28, dx * 0.16));
 
+        root.style.willChange = 'transform, opacity';
         root.style.transition = 'none';
-        root.style.transform = `translateX(${offset.toFixed(1)}px)`;
-        root.style.opacity = String(Math.max(0.76, 1 - Math.abs(offset) / 300));
+        root.style.transform = `translate3d(${offset.toFixed(1)}px, 0, 0)`;
+        root.style.opacity = String(Math.max(0.58, 1 - Math.abs(offset) / 220));
       }
 
       function onTouchEnd() {
@@ -3931,10 +3973,85 @@
       document.addEventListener('touchcancel', onTouchCancel, { passive: true });
     }
 
-    // Keep task cards clean and conflict-free so horizontal swipes always switch sections reliably
+    // Priority Task Card Swipe Gestures: Swipe Right -> Complete, Swipe Left -> Reveal Tomorrow / Delete
     function attachSwipeGestures() {
-      document.querySelectorAll('.swipe-wrapper .swipe-foreground').forEach(fg => {
-        if (fg.style.transform) fg.style.transform = '';
+      activeCardSwipeCount = 0;
+      document.querySelectorAll('.swipe-wrapper').forEach(wrapper => {
+        const fg = wrapper.querySelector('.swipe-foreground');
+        const taskId = wrapper.dataset.taskId;
+        if (!fg || !taskId || fg.dataset.swipeBound === '1') return;
+        fg.dataset.swipeBound = '1';
+
+        let startX = 0;
+        let startY = 0;
+        let baseOffset = 0;
+        let currentX = 0;
+        let isHorizontal = null;
+        let cardDragging = false;
+
+        fg.addEventListener('touchstart', (e) => {
+          if (e.touches.length !== 1) return;
+          closeOtherRevealedTaskCards(wrapper);
+          startX = e.touches[0].clientX;
+          startY = e.touches[0].clientY;
+          baseOffset = fg.dataset.revealed === '1' ? -124 : 0;
+          currentX = baseOffset;
+          isHorizontal = null;
+          cardDragging = true;
+          activeCardSwipeCount++;
+          fg.style.transition = 'none';
+          fg.classList.add('dragging');
+        }, { passive: true });
+
+        fg.addEventListener('touchmove', (e) => {
+          if (!cardDragging || e.touches.length !== 1) return;
+          const dx = e.touches[0].clientX - startX;
+          const dy = e.touches[0].clientY - startY;
+          if (isHorizontal === null) {
+            if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx) * 1.15) {
+              isHorizontal = false;
+              return;
+            }
+            if (Math.abs(dx) > 8 && Math.abs(dx) >= Math.abs(dy)) {
+              isHorizontal = true;
+            } else {
+              return;
+            }
+          }
+          if (!isHorizontal) return;
+          currentX = Math.max(-138, Math.min(112, baseOffset + dx));
+          fg.style.transform = `translate3d(${currentX.toFixed(1)}px, 0, 0)`;
+        }, { passive: true });
+
+        function finishCardSwipe() {
+          if (!cardDragging) return;
+          cardDragging = false;
+          activeCardSwipeCount = Math.max(0, activeCardSwipeCount - 1);
+          fg.classList.remove('dragging');
+          fg.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
+
+          if (!isHorizontal) {
+            fg.style.transform = fg.dataset.revealed === '1' ? 'translate3d(-124px, 0, 0)' : 'translate3d(0px, 0, 0)';
+            return;
+          }
+          if (currentX > 68) {
+            // Swipe Right -> Toggle complete immediately
+            fg.dataset.revealed = '0';
+            fg.style.transform = 'translate3d(0px, 0, 0)';
+            toggleTaskDone(taskId);
+          } else if (currentX < -58) {
+            // Swipe Left -> Reveal Tomorrow & Delete action buttons
+            fg.dataset.revealed = '1';
+            fg.style.transform = 'translate3d(-124px, 0, 0)';
+            triggerHaptic(8);
+          } else {
+            fg.dataset.revealed = '0';
+            fg.style.transform = 'translate3d(0px, 0, 0)';
+          }
+        }
+
+        fg.addEventListener('touchend', finishCardSwipe, { passive: true });
+        fg.addEventListener('touchcancel', finishCardSwipe, { passive: true });
       });
     }
 
@@ -4077,7 +4194,41 @@
 
     function updateAmbientGlow() {}
 
+    function animateSmoothTabSwap(root, dir, { isSwipe = false } = {}) {
+      clearPendingTabTransition();
+      const exitX = dir === 'left' ? (isSwipe ? -48 : -16) : (isSwipe ? 48 : 16);
+      const enterX = dir === 'left' ? (isSwipe ? 44 : 18) : (isSwipe ? -44 : -18);
+      const exitMs = isSwipe ? 115 : 85;
+      const enterMs = isSwipe ? 250 : 210;
+
+      root.style.willChange = 'transform, opacity';
+      root.style.transition = `transform ${exitMs}ms cubic-bezier(0.32, 0, 0.67, 1), opacity ${exitMs}ms ease-out`;
+      root.style.transform = `translate3d(${exitX}px, 0, 0)`;
+      root.style.opacity = '0';
+
+      tabTransitionTimer = setTimeout(() => {
+        tabTransitionTimer = null;
+        renderCurrentView(false);
+        root.style.transition = 'none';
+        root.style.transform = `translate3d(${enterX}px, 0, 0)`;
+        root.style.opacity = '0';
+        void root.offsetWidth;
+        root.style.transition = `transform ${enterMs}ms cubic-bezier(0.22, 1, 0.36, 1), opacity ${Math.round(enterMs * 0.85)}ms ease-out`;
+        root.style.transform = 'translate3d(0px, 0, 0)';
+        root.style.opacity = '1';
+
+        tabCleanupTimer = setTimeout(() => {
+          root.style.transition = '';
+          root.style.transform = '';
+          root.style.opacity = '';
+          root.style.willChange = '';
+          tabCleanupTimer = null;
+        }, enterMs + 20);
+      }, exitMs);
+    }
+
     function switchTab(tab, opts = {}) {
+      const prevTab = activeTab;
       activeTab = tab;
       triggerHaptic(8);
       updateAmbientGlow(tab);
@@ -4104,25 +4255,20 @@
       positionNavPills();
       const root = document.getElementById('view-root');
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const isMobileViewport = window.innerWidth < 1024;
+
       if (opts && opts.swipeDir && root && !reduceMotion) {
-        const enterX = opts.swipeDir === 'left' ? 30 : -30;
-        renderCurrentView(false);
-        root.style.transition = 'none';
-        root.style.opacity = '0.68';
-        root.style.transform = `translateX(${enterX}px)`;
-        requestAnimationFrame(() => {
-          root.style.transition = 'transform 0.24s var(--spring), opacity 0.24s ease';
-          root.style.opacity = '1';
-          root.style.transform = 'translateX(0px)';
-          setTimeout(() => {
-            root.style.transition = '';
-            root.style.transform = '';
-            root.style.opacity = '';
-          }, 250);
-        });
-      } else if (document.startViewTransition && !reduceMotion && root?.innerHTML) {
+        animateSmoothTabSwap(root, opts.swipeDir, { isSwipe: true });
+      } else if (isMobileViewport && root && root.innerHTML && prevTab !== tab && !reduceMotion) {
+        const prevIdx = MOBILE_TAB_ORDER.indexOf(prevTab);
+        const nextIdx = MOBILE_TAB_ORDER.indexOf(tab);
+        const dir = (prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx) ? 'right' : 'left';
+        animateSmoothTabSwap(root, dir, { isSwipe: false });
+      } else if (document.startViewTransition && !reduceMotion && !isMobileViewport && root?.innerHTML) {
+        clearPendingTabTransition();
         document.startViewTransition(() => renderCurrentView(true));
       } else {
+        clearPendingTabTransition();
         renderCurrentView(true);
       }
     }
@@ -4147,7 +4293,9 @@
       else if (activeTab === 'goals') root.innerHTML = renderGoalsView();
       else if (activeTab === 'analytics') root.innerHTML = renderAnalyticsView();
 
-      if (window.lucide) lucide.createIcons();
+      if (window.lucide) {
+        try { lucide.createIcons({ root }); } catch (e) { lucide.createIcons(); }
+      }
       ensureControlNames(root);
       attachTiltPhysics();
       attachSwipeGestures();
