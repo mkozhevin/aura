@@ -2,7 +2,7 @@
 <html lang="ru" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AURA" />
@@ -419,6 +419,23 @@
         top: max(58px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
       }
     }
+
+    /* Accessibility: visible keyboard focus and respect reduced-motion preferences. */
+    :where(button, a, input, select, textarea, [tabindex]):focus-visible {
+      outline: 2px solid var(--ios-blue);
+      outline-offset: 3px;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+    @media (hover: none) {
+      .tilt-card { transform: none !important; }
+    }
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
@@ -607,7 +624,7 @@
     </main>
 
     <!-- ==================== MOBILE BOTTOM TAB BAR (iOS 18 Style) ==================== -->
-    <nav class="lg:hidden fixed bottom-0 inset-x-0 z-40 ios-glass border-t px-1.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+    <nav aria-label="Основная навигация" class="lg:hidden fixed bottom-0 inset-x-0 z-40 ios-glass border-t px-1.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
       <div class="relative grid grid-cols-6 max-w-lg mx-auto" id="mobile-nav-grid">
         <div id="mobile-nav-pill" class="nav-pill-bg absolute top-0.5 bottom-0.5 rounded-[14px] bg-white/[0.1] pointer-events-none"></div>
         <button data-tab="overview" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
@@ -5436,27 +5453,51 @@
     function exportJsonFile() {
       const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
       const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
+      const objectUrl = URL.createObjectURL(blob);
+      a.href = objectUrl;
       a.download = `aura-backup-${getLocalDateStr()}.json`;
       a.click();
+      window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
       showToast('Резервная копия скачана', 'green');
     }
 
     function importJsonFile(e) {
-      const file = e.target.files?.[0];
+      const input = e?.target;
+      const file = input?.files?.[0];
       if (!file) return;
+      if (file.size > 5 * 1024 * 1024) {
+        showToast('Файл слишком большой (максимум 5 МБ)', 'red');
+        input.value = '';
+        return;
+      }
       const reader = new FileReader();
       reader.onload = (ev) => {
         try {
           const parsed = JSON.parse(ev.target.result);
+          const hasExpectedShape = parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+            && Array.isArray(parsed.tasks)
+            && ['habits', 'wallets', 'transactions', 'goals', 'focusLogs'].some(key => Array.isArray(parsed[key]));
+          if (!hasExpectedShape) {
+            showToast('Это не похоже на резервную копию AURA', 'red');
+            return;
+          }
+          if (!window.confirm('Импорт заменит текущие данные AURA. Перед продолжением убедитесь, что у вас есть свежая резервная копия. Продолжить?')) return;
+          captureUndoSnapshot();
           state = normalizeState(parsed);
+          state.isDemo = false;
           saveState();
           closeModal('cloudModal');
-          showToast('Данные успешно восстановлены', 'green');
+          showToast('Данные успешно восстановлены', 'green', true);
           renderCurrentView();
         } catch (err) {
-          showToast('Ошибка чтения JSON-файла', 'red');
+          showToast('Не удалось прочитать файл. Проверьте формат JSON.', 'red');
+        } finally {
+          if (input) input.value = '';
         }
+      };
+      reader.onerror = () => {
+        showToast('Не удалось прочитать выбранный файл', 'red');
+        if (input) input.value = '';
       };
       reader.readAsText(file);
     }
