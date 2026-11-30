@@ -934,7 +934,16 @@
       *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
       .stagger-item { opacity: 1 !important; }
     }
-  </style>
+  
+      /* Visible keyboard focus for keyboard and assistive-technology users. */
+      :where(button, a, input, select, textarea, [role=button], [tabindex]):focus-visible {
+        outline: 2px solid #0A84FF !important;
+        outline-offset: 3px;
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+      }
+</style>
 </head>
 <body class="selection:bg-[#3B82F6]/25">
 
@@ -1342,57 +1351,77 @@
       const hasFocus = Array.isArray(st.focusLogs) && st.focusLogs.length > 0;
       const hasCheckins = st.checkins && typeof st.checkins === 'object' && Object.keys(st.checkins).length > 0;
       const hasSubs = Array.isArray(st.subscriptions) && st.subscriptions.length > 0;
-      const hasWalletBalance = Array.isArray(st.wallets) && st.wallets.some(w => (Number(w.initialBalance) || 0) !== 0);
-      return !(hasTasks || hasHabits || hasTxs || hasGoals || hasFocus || hasCheckins || hasSubs || hasWalletBalance);
+      const hasWalletData = Array.isArray(st.wallets) && st.wallets.some((w, i) =>
+        (Number(w?.initialBalance) || 0) !== 0 || (i >= 2) || (w?.name && !['Основная карта', 'Наличные'].includes(w.name))
+      );
+      const hasProfile = Boolean(String(st.profileName || '').trim());
+      const defaultBudgets = { 'Еда': 25000, 'Транспорт и авто': 15000, 'Дом и связь': 12000, 'Досуг': 12000, 'Здоровье': 8000, 'Подписки': 3000 };
+      const budgetEntries = Object.entries(st.budgets || {});
+      const hasCustomBudgets = budgetEntries.some(([key, value]) => !(key in defaultBudgets) || Number(value) !== defaultBudgets[key]);
+      return !(hasTasks || hasHabits || hasTxs || hasGoals || hasFocus || hasCheckins || hasSubs || hasWalletData || hasProfile || hasCustomBudgets);
+    }
+
+    function getSnapshotOwnerId() {
+      // Never expose a previous account's recovery snapshots while signed out.
+      return String(currentUser?.id || 'local');
+    }
+
+    function getSnapshotStorageKey(ownerId = getSnapshotOwnerId()) {
+      return `${ROLLING_SNAPSHOTS_KEY}:${ownerId || 'local'}`;
     }
 
     function recordRollingSnapshot(force = false) {
       if (!state || isStateEffectivelyEmpty(state)) return;
       try {
-        const rawList = safeStorageGet(ROLLING_SNAPSHOTS_KEY);
-        const list = rawList ? JSON.parse(rawList) : [];
-        const arr = Array.isArray(list) ? list : [];
-        const now = Date.now();
-        if (!force && arr.length > 0 && (now - (Number(arr[0].savedAt) || 0)) < 5 * 60 * 1000) {
-          return;
+        const ownerId = String(state.ownerUserId || currentUser?.id || 'local');
+        const key = getSnapshotStorageKey(ownerId);
+        let rawList = safeStorageGet(key);
+        // One-time safe migration: only copy legacy snapshots belonging to this owner.
+        if (!rawList) {
+          const legacyRaw = safeStorageGet(ROLLING_SNAPSHOTS_KEY);
+          if (legacyRaw) {
+            const legacy = JSON.parse(legacyRaw);
+            const owned = Array.isArray(legacy) ? legacy.filter(x => x && x.payload && String(x.ownerUserId || 'local') === ownerId) : [];
+            if (owned.length) safeStorageSet(key, JSON.stringify(owned.slice(0, 3)));
+            rawList = owned.length ? JSON.stringify(owned) : '[]';
+          }
         }
+        const list = rawList ? JSON.parse(rawList) : [];
+        const arr = Array.isArray(list) ? list.filter(x => x && x.payload && String(x.ownerUserId || 'local') === ownerId) : [];
+        const now = Date.now();
+        if (!force && arr.length > 0 && (now - (Number(arr[0].savedAt) || 0)) < 5 * 60 * 1000) return;
         arr.unshift({
           savedAt: now,
-          email: currentUser?.email || '',
-          ownerUserId: state.ownerUserId || currentUser?.id || '',
-          counts: {
-            tasks: state.tasks.length,
-            habits: state.habits.length,
-            txs: state.transactions.length,
-            goals: state.goals.length
-          },
+          email: ownerId === currentUser?.id ? (currentUser?.email || '') : '',
+          ownerUserId: ownerId === 'local' ? '' : ownerId,
+          counts: { tasks: state.tasks.length, habits: state.habits.length, txs: state.transactions.length, goals: state.goals.length },
           payload: JSON.parse(JSON.stringify(state))
         });
-        safeStorageSet(ROLLING_SNAPSHOTS_KEY, JSON.stringify(arr.slice(0, 3)));
-      } catch (e) {}
+        safeStorageSet(key, JSON.stringify(arr.slice(0, 3)));
+      } catch (e) { console.warn('Rolling backup could not be saved:', e); }
     }
 
     function getRollingSnapshots() {
       try {
-        const raw = safeStorageGet(ROLLING_SNAPSHOTS_KEY);
+        const ownerId = getSnapshotOwnerId();
+        const raw = safeStorageGet(getSnapshotStorageKey(ownerId));
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter(x => x && x.payload) : [];
-      } catch (e) {
-        return [];
-      }
+        return Array.isArray(parsed) ? parsed.filter(x => x && x.payload && String(x.ownerUserId || 'local') === ownerId) : [];
+      } catch (e) { return []; }
     }
 
     function restoreRollingSnapshot(idx = 0) {
       const snaps = getRollingSnapshots();
       const target = snaps[idx];
-      if (!target || !target.payload) {
-        showToast('Резервная автокопия не найдена', 'orange');
+      const activeOwner = String(currentUser?.id || 'local');
+      if (!target || !target.payload || String(target.ownerUserId || 'local') !== activeOwner) {
+        showToast('Эта резервная копия не принадлежит текущему аккаунту', 'red');
         return;
       }
       captureUndoSnapshot();
       state = normalizeState(target.payload);
       state.isDemo = false;
-      if (currentUser?.id) state.ownerUserId = currentUser.id;
+      state.ownerUserId = activeOwner === 'local' ? '' : activeOwner;
       saveState();
       closeModal('cloudModal');
       renderCurrentView(false);
@@ -1452,25 +1481,31 @@
         mfaStatusLoaded = false;
         mfaChallengeRequired = false;
         mfaChallengeFactorId = '';
-        return { requiresMfa: false };
+        return { requiresMfa: false, error: true };
       }
       try {
         const [aalRes, factorsRes] = await Promise.all([
           supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel(),
           supabaseClient.auth.mfa.listFactors()
         ]);
-        const totpList = factorsRes?.data?.totp || [];
+        if (aalRes?.error || factorsRes?.error || !aalRes?.data || !factorsRes?.data) {
+          throw aalRes?.error || factorsRes?.error || new Error('MFA status response is incomplete');
+        }
+        const totpList = factorsRes.data.totp || [];
         mfaFactors = totpList.filter(f => f && f.status === 'verified');
         mfaStatusLoaded = true;
 
-        const aal = aalRes?.data;
+        const aal = aalRes.data;
         const needsAal2 = Boolean(aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' && mfaFactors.length > 0);
         mfaChallengeRequired = needsAal2;
         mfaChallengeFactorId = needsAal2 ? mfaFactors[0].id : '';
-        return { requiresMfa: needsAal2 };
+        return { requiresMfa: needsAal2, error: false };
       } catch (err) {
-        console.warn('MFA status check skipped:', err);
-        return { requiresMfa: false };
+        console.warn('MFA status check failed closed:', err);
+        mfaStatusLoaded = false;
+        mfaChallengeRequired = false;
+        mfaChallengeFactorId = '';
+        return { requiresMfa: false, error: true };
       }
     }
 
@@ -1484,7 +1519,14 @@
         updateCloudUI();
         return;
       }
-      const { requiresMfa } = await refreshMfaStatus();
+      const { requiresMfa, error: mfaCheckError } = await refreshMfaStatus();
+      if (mfaCheckError) {
+        cloudAuthTab = 'mfa_error';
+        openModal('cloudModal');
+        renderCloudModalBody();
+        updateCloudUI();
+        return;
+      }
       if (requiresMfa) {
         cloudAuthTab = 'mfa_verify';
         openModal('cloudModal');
@@ -1538,12 +1580,12 @@
           if (event === 'SIGNED_IN' && session?.user) {
             // The password sign-in flow and MFA verify flow handle their own UI.
             // Avoid a second concurrent MFA status check while either is active.
-            if (cloudAuthTab === 'newpassword' || cloudAuthTab === 'mfa_verify' || mfaLoginVerifyInFlight) return;
+            if (cloudAuthTab === 'newpassword' || cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
             const signedInUser = session.user;
             const isEmailConfirm = Boolean(pendingVerifyEmail);
             pendingVerifyEmail = '';
             Promise.resolve().then(() => {
-              if (cloudAuthTab === 'mfa_verify' || mfaLoginVerifyInFlight) return;
+              if (cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
               return handleAuthenticatedSession(signedInUser, { isEmailConfirm });
             }).catch(err => console.warn('Signed-in session handling failed:', err));
           } else if (event === 'SIGNED_OUT') {
@@ -1571,7 +1613,7 @@
     }
 
     function pullFromCloud() {
-      if (!supabaseClient || !currentUser || mfaChallengeRequired) return Promise.resolve();
+      if (!supabaseClient || !currentUser || !mfaStatusLoaded || mfaChallengeRequired) return Promise.resolve();
       if (!navigator.onLine) {
         syncStatus = 'offline';
         updateCloudUI();
@@ -1592,6 +1634,7 @@
             isApplyingRemote = false;
           }
 
+          const localVersionAtRequest = Number(state.lastModified) || 0;
           const { data, error } = await supabaseClient
             .from('user_planner_data')
             .select('payload, updated_at')
@@ -1602,6 +1645,14 @@
             console.error('Pull error:', error);
             syncStatus = 'error';
             updateCloudUI();
+            return;
+          }
+
+          if ((Number(state.lastModified) || 0) > localVersionAtRequest) {
+            // Local edits made while the network read was pending always win this pull.
+            state.ownerUserId = currentUser.id;
+            safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+            await pushToCloudImmediate();
             return;
           }
 
@@ -1677,7 +1728,7 @@
     let cloudRetryCount = 0;
 
     async function pushToCloudImmediate() {
-      if (!supabaseClient || !currentUser || isApplyingRemote || mfaChallengeRequired) return;
+      if (!supabaseClient || !currentUser || !mfaStatusLoaded || isApplyingRemote || mfaChallengeRequired) return;
       if (!navigator.onLine) {
         syncStatus = 'offline';
         updateCloudUI();
@@ -1958,7 +2009,9 @@
       }
       if (rule === 'weekly') return { date: offsetLocalDateStr(7, baseStr), nextStep: 0 };
       if (rule === 'monthly') {
-        const d = new Date(base.getFullYear(), base.getMonth() + 1, base.getDate(), 12, 0, 0);
+        const targetMonth = new Date(base.getFullYear(), base.getMonth() + 1, 1, 12, 0, 0);
+        const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
+        const d = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(base.getDate(), lastDay), 12, 0, 0);
         return { date: getLocalDateStr(d), nextStep: 0 };
       }
       return null;
@@ -2386,6 +2439,7 @@
           gain.connect(ctx.destination);
           osc.start(ctx.currentTime + idx * 0.14);
           osc.stop(ctx.currentTime + idx * 0.14 + 0.45);
+          if (idx === notes.length - 1) osc.addEventListener('ended', () => { if (ctx.state !== 'closed') ctx.close().catch(() => {}); }, { once: true });
         });
       } catch (e) {}
     }
@@ -5269,7 +5323,10 @@
         ? sub.walletId
         : (state.wallets[0]?.id || 'w_card');
       const today = getLocalDateStr();
-      const txDate = today.startsWith(targetMonth) ? today : `${targetMonth}-${String(Math.min(28, sub.nextDay || 1)).padStart(2, '0')}`;
+      const [targetYear, targetMonthNumber] = targetMonth.split('-').map(Number);
+      const daysInTargetMonth = new Date(targetYear, targetMonthNumber, 0).getDate();
+      const paymentDay = Math.min(daysInTargetMonth, Math.max(1, Number(sub.nextDay) || 1));
+      const txDate = today.startsWith(targetMonth) ? today : `${targetMonth}-${String(paymentDay).padStart(2, '0')}`;
       state.transactions.unshift({
         id: makeId('tx'),
         type: 'expense',
@@ -6425,6 +6482,20 @@
         return;
       }
 
+      if (cloudAuthTab === 'mfa_error') {
+        body.innerHTML = `
+          <div class="space-y-3">
+            <div class="p-3.5 rounded-[16px] bg-[#FF453A]/10 border border-[#FF453A]/20">
+              <div class="flex items-center gap-2 text-[13px] font-semibold text-white mb-1"><i data-lucide="shield-alert" class="w-4 h-4 text-[#FF453A]"></i><span>Не удалось проверить защиту аккаунта</span></div>
+              <p class="text-[12px] text-[#AEAEB2] leading-relaxed">AURA не может безопасно завершить вход, пока не получит статус двухфакторной защиты от Supabase. Проверьте соединение и повторите попытку.</p>
+            </div>
+            <button type="button" onclick="retryMfaStatusCheck()" class="w-full bg-[#0A84FF] text-white font-semibold py-3 rounded-[14px] text-[14px]">Повторить проверку</button>
+            <button type="button" onclick="signOutCloud()" class="w-full py-2 text-[12px] text-[#8E8E93]">Выйти из аккаунта</button>
+          </div>`;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
       if (cloudAuthTab === 'mfa_verify' || mfaChallengeRequired) {
         body.innerHTML = `
           <form onsubmit="submitMfaLoginVerify(event)" class="space-y-3.5">
@@ -6964,7 +7035,13 @@
 
         if (res.data?.user) {
           currentUser = res.data.user;
-          const { requiresMfa } = await refreshMfaStatus();
+          const { requiresMfa, error: mfaCheckError } = await refreshMfaStatus();
+          if (mfaCheckError) {
+            cloudAuthTab = 'mfa_error';
+            renderCloudModalBody();
+            updateCloudUI();
+            return;
+          }
           if (requiresMfa) {
             cloudAuthTab = 'mfa_verify';
             renderCloudModalBody();
@@ -7363,6 +7440,28 @@
       } catch (err) {
         showToast('Не удалось отключить 2FA. Попробуйте перезайти в аккаунт.', 'red');
       }
+    }
+
+    async function retryMfaStatusCheck() {
+      if (!currentUser) return;
+      const btn = document.querySelector('#cloudModal button[onclick="retryMfaStatusCheck()"]');
+      if (btn) { btn.disabled = true; btn.textContent = 'Проверка…'; }
+      const result = await refreshMfaStatus();
+      if (result.error) {
+        if (btn) { btn.disabled = false; btn.textContent = 'Повторить проверку'; }
+        showToast('Supabase пока не отвечает. Вход оставлен заблокированным.', 'orange');
+        return;
+      }
+      if (result.requiresMfa) cloudAuthTab = 'mfa_verify';
+      else {
+        await pullFromCloud();
+        subscribeRealtime();
+        cloudAuthTab = 'profile';
+        closeModal('cloudModal');
+        showToast('Защита аккаунта проверена', 'green');
+      }
+      renderCloudModalBody();
+      updateCloudUI();
     }
 
     async function submitMfaLoginVerify(e) {

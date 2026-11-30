@@ -1,4 +1,4 @@
-# AURA Security Center — 2.7.0
+# AURA Security Center — 2.7.3 (current release)
 
 ## Added
 - Account security overview in the profile: email confirmation, TOTP MFA, and current-session status.
@@ -38,3 +38,19 @@
 
 ## Verification limits
 - Inline JavaScript syntax was checked locally. Live Supabase MFA authentication and real-device browser testing were not available in this build environment.
+
+
+## 2.7.3 — Reliability and safety hardening
+- Rolling recovery snapshots are now stored in per-account keys and filtered by owner ID; restore refuses a snapshot that does not belong to the active account. Legacy snapshots are migrated only when their recorded owner matches.
+- MFA status lookup now fails closed: if Supabase cannot return a complete MFA/AAL status, AURA blocks cloud hydration and shows a retry/sign-out screen instead of treating the account as MFA-disabled. Cloud pull/push are gated until the status check succeeds.
+- Cloud hydration now detects local edits made while the remote read was in flight and preserves/pushes the newer local state rather than applying an older response. This does not provide a full multi-device merge or atomic conflict resolution.
+- Monthly task recurrence clamps dates to the last valid day of the target month (including February and year boundaries).
+- Historical subscription payment dates now use the actual last day of the selected month rather than always clamping to day 28.
+- Focus timer audio contexts are closed after the chime completes.
+- Added visible keyboard focus and reduced-motion support.
+- Service Worker cache bumped to v38.
+
+## Verification limits for 2.7.3
+- Inline JavaScript syntax and Service Worker syntax checked with Node.js; manifest JSON and ZIP integrity checked.
+- Date edge cases and account-owner filtering logic reviewed with targeted tests.
+- Live Supabase RLS, multi-device race behavior, email delivery, and physical mobile-browser testing still require the configured backend and real devices.
