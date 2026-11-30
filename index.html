@@ -12,6 +12,13 @@
         var mode = (raw === 'paper' || raw === 'atelier' || raw === 'daylight' || raw === 'light') ? 'paper' : 'carbon';
         document.documentElement.setAttribute('data-theme', mode);
         document.documentElement.classList.toggle('dark', mode === 'carbon');
+        var lockRaw = window.localStorage.getItem('aura_app_lock_v1');
+        if (lockRaw) {
+          var lockCfg = JSON.parse(lockRaw);
+          if (lockCfg && lockCfg.enabled && lockCfg.hash && lockCfg.salt) {
+            document.documentElement.classList.add('aura-locked-boot');
+          }
+        }
       } catch (e) {
         document.documentElement.setAttribute('data-theme', 'carbon');
         document.documentElement.classList.add('dark');
@@ -186,6 +193,13 @@
       clip: rect(0, 0, 0, 0);
       white-space: nowrap;
       border: 0;
+    }
+
+    html.aura-locked-boot #app-shell,
+    body.aura-app-locked #app-shell {
+      visibility: hidden !important;
+      pointer-events: none !important;
+      user-select: none !important;
     }
 
     /* Native View Transitions API */
@@ -959,7 +973,7 @@
     <button onclick="finishFocusSession()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#30D158] text-black spring-tap">Готово</button>
   </div>
 
-  <div class="relative z-10 flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
+  <div id="app-shell" class="relative z-10 flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
 
     <!-- ==================== DESKTOP SIDEBAR (macOS / Notion Style) ==================== -->
     <aside id="desktop-sidebar" class="hidden lg:flex lg:w-[268px] lg:flex-col lg:fixed lg:inset-y-0 p-3.5 z-30">
@@ -1247,6 +1261,34 @@
     </div>
   </div>
 
+  <!-- ==================== OVERLAY: LOCAL APP PIN LOCK (STAGE 3) ==================== -->
+  <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title"
+    class="hidden fixed inset-0 z-[95] flex items-center justify-center bg-black/90 backdrop-blur-xl p-4">
+    <div class="ios-card w-full max-w-sm rounded-[26px] p-6 sm:p-7 border border-white/[0.12] text-center space-y-4">
+      <div class="w-12 h-12 rounded-2xl aura-cta flex items-center justify-center mx-auto shadow-md">
+        <i data-lucide="lock" class="w-5 h-5"></i>
+      </div>
+      <div>
+        <h2 id="app-lock-title" class="text-[20px] font-bold text-white tracking-tight">AURA заблокирована</h2>
+        <p id="app-lock-subtitle" class="text-[12.5px] text-[#8E8E93] mt-1">Введите 4–6-значный PIN-код для доступа к данным</p>
+      </div>
+      <form onsubmit="submitAppUnlock(event)" class="space-y-3">
+        <input id="app-lock-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"
+          placeholder="••••" aria-label="PIN-код разблокировки"
+          class="w-full bg-[#2C2C2E] rounded-[14px] px-4 py-3 text-center font-mono text-[24px] tracking-[0.4em] text-white focus:outline-none" />
+        <div id="app-lock-err" class="hidden text-[12px] text-[#FF453A]"></div>
+        <button type="submit" id="app-lock-submit-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          Разблокировать
+        </button>
+      </form>
+      <div class="pt-2 border-t border-white/[0.06]">
+        <button type="button" onclick="resetForgottenAppLock()" class="text-[11.5px] text-[#8E8E93] hover:text-white underline">
+          Забыли PIN-код? Сбросить и выйти
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== MODAL: FIRST-LAUNCH ONBOARDING ==================== -->
   <div id="onboardingModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[26px] p-6 sm:p-7 border border-white/[0.14]">
@@ -1345,6 +1387,217 @@
     }
 
     const CURRENT_DEVICE_ID = getOrCreateDeviceId();
+    const APP_LOCK_KEY = 'aura_app_lock_v1';
+
+    let appLockSetupOpen = false;
+    let confirmPurgeTracesPending = false;
+    let sessionExpiredNoticeShown = false;
+    let currentSessionAal = 'aal1';
+    let appLockIdleTimer = null;
+    let appLockFailedAttempts = 0;
+    let appLockCooldownUntil = 0;
+
+    function getAppLockConfig() {
+      try {
+        const raw = safeStorageGet(APP_LOCK_KEY);
+        if (!raw) return null;
+        const cfg = JSON.parse(raw);
+        if (cfg && cfg.enabled && typeof cfg.hash === 'string' && typeof cfg.salt === 'string') {
+          return {
+            enabled: true,
+            hash: cfg.hash,
+            salt: cfg.salt,
+            timeoutMins: Number.isFinite(Number(cfg.timeoutMins)) ? Number(cfg.timeoutMins) : 5
+          };
+        }
+      } catch (e) {}
+      return null;
+    }
+
+    async function computeSaltedPinHash(pin, salt) {
+      const payload = `aura-pin-v1:${salt}:${String(pin || '')}`;
+      if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+        const data = new TextEncoder().encode(payload);
+        const digest = await window.crypto.subtle.digest('SHA-256', data);
+        return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+      }
+      let h1 = 0x811c9dc5;
+      let h2 = 0x01000193;
+      for (let i = 0; i < payload.length; i++) {
+        const ch = payload.charCodeAt(i);
+        h1 ^= ch;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= (ch + i);
+        h2 = Math.imul(h2, 0x85ebca6b);
+      }
+      return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    function lockAppNow(reason = 'manual') {
+      const cfg = getAppLockConfig();
+      if (!cfg) return;
+      document.documentElement.classList.add('aura-locked-boot');
+      document.body.classList.add('aura-app-locked');
+      const overlay = document.getElementById('app-lock-overlay');
+      const errEl = document.getElementById('app-lock-err');
+      const inp = document.getElementById('app-lock-pin-input');
+      const sub = document.getElementById('app-lock-subtitle');
+      if (sub) {
+        sub.textContent = reason === 'idle'
+          ? 'Сеанс заблокирован после бездействия. Введите PIN-код.'
+          : 'Введите 4–6-значный PIN-код для доступа к данным';
+      }
+      if (errEl) errEl.classList.add('hidden');
+      if (inp) inp.value = '';
+      if (overlay) overlay.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons();
+      setTimeout(() => inp?.focus(), 60);
+    }
+
+    function resetAppLockIdleTimer() {
+      clearTimeout(appLockIdleTimer);
+      appLockIdleTimer = null;
+      const cfg = getAppLockConfig();
+      if (!cfg || document.body.classList.contains('aura-app-locked')) return;
+      if (cfg.timeoutMins > 0) {
+        appLockIdleTimer = setTimeout(() => {
+          lockAppNow('idle');
+        }, cfg.timeoutMins * 60 * 1000);
+      }
+    }
+
+    async function enableAppLock(e) {
+      e.preventDefault();
+      const pin = (document.getElementById('c-applock-pin')?.value || '').trim();
+      const confirm = (document.getElementById('c-applock-pin-confirm')?.value || '').trim();
+      const timeoutMins = Number(document.getElementById('c-applock-timeout')?.value ?? 5);
+      const errEl = document.getElementById('c-applock-err');
+      if (errEl) errEl.classList.add('hidden');
+      if (!/^\d{4,6}$/.test(pin)) {
+        if (errEl) { errEl.textContent = 'PIN-код должен состоять из 4–6 цифр.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      if (pin !== confirm) {
+        if (errEl) { errEl.textContent = 'PIN-коды не совпадают.'; errEl.classList.remove('hidden'); }
+        return;
+      }
+      const salt = makeId('salt');
+      const hash = await computeSaltedPinHash(pin, salt);
+      safeStorageSet(APP_LOCK_KEY, JSON.stringify({
+        enabled: true,
+        salt,
+        hash,
+        timeoutMins: Number.isFinite(timeoutMins) ? timeoutMins : 5,
+        updatedAt: Date.now()
+      }));
+      appLockSetupOpen = false;
+      resetAppLockIdleTimer();
+      renderCloudModalBody();
+      showToast('Защита PIN-кодом включена', 'green');
+    }
+
+    function updateAppLockTimeout(val) {
+      const cfg = getAppLockConfig();
+      if (!cfg) return;
+      cfg.timeoutMins = Number(val);
+      safeStorageSet(APP_LOCK_KEY, JSON.stringify(cfg));
+      resetAppLockIdleTimer();
+      showToast('Таймер автоблокировки обновлён', 'green');
+    }
+
+    function disableAppLock() {
+      safeStorageRemove(APP_LOCK_KEY);
+      clearTimeout(appLockIdleTimer);
+      appLockIdleTimer = null;
+      appLockSetupOpen = false;
+      document.documentElement.classList.remove('aura-locked-boot');
+      document.body.classList.remove('aura-app-locked');
+      renderCloudModalBody();
+      showToast('PIN-блокировка отключена', 'orange');
+    }
+
+    async function submitAppUnlock(e) {
+      e.preventDefault();
+      const cfg = getAppLockConfig();
+      if (!cfg) {
+        document.documentElement.classList.remove('aura-locked-boot');
+        document.body.classList.remove('aura-app-locked');
+        document.getElementById('app-lock-overlay')?.classList.add('hidden');
+        return;
+      }
+      const errEl = document.getElementById('app-lock-err');
+      const inp = document.getElementById('app-lock-pin-input');
+      const now = Date.now();
+      if (now < appLockCooldownUntil) {
+        const secs = Math.ceil((appLockCooldownUntil - now) / 1000);
+        if (errEl) { errEl.textContent = `Слишком много попыток. Повторите через ${secs} с.`; errEl.classList.remove('hidden'); }
+        return;
+      }
+      const pin = (inp?.value || '').trim();
+      const candidateHash = await computeSaltedPinHash(pin, cfg.salt);
+      if (candidateHash === cfg.hash) {
+        appLockFailedAttempts = 0;
+        appLockCooldownUntil = 0;
+        if (errEl) errEl.classList.add('hidden');
+        if (inp) inp.value = '';
+        document.documentElement.classList.remove('aura-locked-boot');
+        document.body.classList.remove('aura-app-locked');
+        document.getElementById('app-lock-overlay')?.classList.add('hidden');
+        resetAppLockIdleTimer();
+        triggerHaptic(10);
+      } else {
+        appLockFailedAttempts += 1;
+        if (appLockFailedAttempts >= 5) {
+          appLockCooldownUntil = Date.now() + 30000;
+          appLockFailedAttempts = 0;
+        }
+        if (inp) { inp.value = ''; inp.focus(); }
+        if (errEl) {
+          errEl.textContent = appLockCooldownUntil > Date.now()
+            ? '5 неверных попыток. Повторите через 30 секунд.'
+            : 'Неверный PIN-код.';
+          errEl.classList.remove('hidden');
+        }
+        triggerHaptic(20);
+      }
+    }
+
+    async function resetForgottenAppLock() {
+      const msg = currentUser
+        ? 'Сбросить PIN-код и выйти из аккаунта на этом устройстве? Ваши облачные данные сохранятся в аккаунте, но локальный кэш будет очищен.'
+        : 'Сбросить PIN-код и очистить локальные данные на этом устройстве? Без резервной копии локальные данные восстановить не удастся.';
+      if (!window.confirm(msg)) return;
+      safeStorageRemove(APP_LOCK_KEY);
+      clearTimeout(appLockIdleTimer);
+      document.documentElement.classList.remove('aura-locked-boot');
+      document.body.classList.remove('aura-app-locked');
+      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      if (currentUser) {
+        await signOutCloud();
+      } else {
+        state = normalizeState({ isDemo: false, lastModified: 0, revision: 0 });
+        safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        syncTrackerCaptureBaseline(state);
+        updateNavBadges();
+        renderCurrentView(false);
+        showToast('PIN сброшен, локальные данные очищены', 'blue');
+      }
+    }
+
+    function purgeDeviceTraces() {
+      const uid = currentUser?.id;
+      if (uid) {
+        safeStorageRemove(getSnapshotStorageKey(uid));
+        safeStorageRemove(getUserCursorKey(uid));
+      }
+      safeStorageRemove(getSnapshotStorageKey('local'));
+      safeStorageRemove(ROLLING_SNAPSHOTS_KEY);
+      safeStorageRemove('aura_recovery_backup_v1');
+      safeStorageRemove('aura_last_synced_at');
+      confirmPurgeTracesPending = false;
+      renderCloudModalBody();
+      showToast('Локальные копии и следы на этом устройстве удалены', 'green');
+    }
     let supabaseClient = null;
     let currentUser = null;
     let realtimeChannel = null;
@@ -1843,6 +2096,7 @@
         mfaStatusLoaded = true;
 
         const aal = aalRes.data;
+        currentSessionAal = String(aal?.currentLevel || 'aal1');
         const needsAal2 = Boolean(aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' && mfaFactors.length > 0);
         mfaChallengeRequired = needsAal2;
         mfaChallengeFactorId = needsAal2 ? mfaFactors[0].id : '';
@@ -1907,6 +2161,9 @@
             isRecovery: isRecoveryUrl,
             isEmailConfirm: isConfirmUrl
           });
+        } else if (state.ownerUserId && !state.isDemo) {
+          syncStatus = 'session_expired';
+          updateCloudUI();
         }
 
         // IMPORTANT: Supabase auth callbacks must stay synchronous. Calling auth
@@ -1936,22 +2193,34 @@
               if (cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
               return handleAuthenticatedSession(signedInUser, { isEmailConfirm });
             }).catch(err => console.warn('Signed-in session handling failed:', err));
+          } else if (event === 'TOKEN_REFRESHED' && session?.user) {
+            currentUser = session.user;
+            sessionExpiredNoticeShown = false;
+            if (hasPendingSyncForUser(currentUser.id) && navigator.onLine) {
+              Promise.resolve().then(() => pullFromCloud()).catch(() => {});
+            }
           } else if (event === 'SIGNED_OUT') {
+            const wasSignedIn = Boolean(currentUser);
             passwordChangeCurrentPassword = '';
             passwordChangeStage = 'credentials';
             currentUser = null;
+            currentSessionAal = 'aal1';
             mfaFactors = [];
             mfaStatusLoaded = false;
             mfaPendingEnroll = null;
             mfaChallengeRequired = false;
             mfaChallengeFactorId = '';
             confirmDisableMfaPending = false;
-            syncStatus = navigator.onLine ? 'idle' : 'offline';
+            syncStatus = wasSignedIn ? 'session_expired' : (navigator.onLine ? 'idle' : 'offline');
             if (realtimeChannel) {
               supabaseClient.removeChannel(realtimeChannel);
               realtimeChannel = null;
             }
             updateCloudUI();
+            if (wasSignedIn && !sessionExpiredNoticeShown) {
+              sessionExpiredNoticeShown = true;
+              showToast('Сессия завершена. Войдите снова для синхронизации', 'orange');
+            }
           }
         });
       } catch (err) {
@@ -1997,7 +2266,16 @@
 
           if (error) {
             console.error('Pull error:', error);
-            syncStatus = 'error';
+            const errMsg = String(error.message || '').toLowerCase();
+            if (error.status === 401 || errMsg.includes('jwt') || errMsg.includes('expired')) {
+              syncStatus = 'session_expired';
+              if (!sessionExpiredNoticeShown) {
+                sessionExpiredNoticeShown = true;
+                showToast('Срок сессии истёк — войдите в профиль заново', 'orange');
+              }
+            } else {
+              syncStatus = 'error';
+            }
             updateCloudUI();
             return;
           }
@@ -2206,8 +2484,17 @@
           if (error) {
             failed = true;
             console.error('Cloud upsert error:', error);
+            const errMsg = String(error.message || '').toLowerCase();
             updateSyncOutboxError(currentUser.id, error.message || 'Ошибка сохранения', cloudRetryCount + 1);
-            syncStatus = 'error';
+            if (error.status === 401 || errMsg.includes('jwt') || errMsg.includes('expired')) {
+              syncStatus = 'session_expired';
+              if (!sessionExpiredNoticeShown) {
+                sessionExpiredNoticeShown = true;
+                showToast('Сессия истекла — локальные изменения в очереди, войдите снова', 'orange');
+              }
+            } else {
+              syncStatus = 'error';
+            }
           } else {
             cloudRetryCount = 0;
             const committedUpdatedAt = (Array.isArray(upsertedRows) && upsertedRows[0]?.updated_at) || nextUpdatedAt;
@@ -2380,8 +2667,8 @@
       if (currentUser) {
         const displayName = getProfileDisplayName();
         const initial = getProfileInitial() || 'A';
-        const showAlertDot = syncStatus === 'offline' || syncStatus === 'error' || syncStatus === 'syncing' || syncStatus === 'merging' || syncStatus === 'pending';
-        const dotColor = syncStatus === 'error'
+        const showAlertDot = syncStatus === 'offline' || syncStatus === 'error' || syncStatus === 'session_expired' || syncStatus === 'syncing' || syncStatus === 'merging' || syncStatus === 'pending';
+        const dotColor = (syncStatus === 'error' || syncStatus === 'session_expired')
           ? 'bg-[#FF453A]'
           : syncStatus === 'merging'
             ? 'bg-[#0A84FF] animate-pulse'
@@ -6406,17 +6693,72 @@
     // =========================================================================
     // 16. MODALS: CREATE, TASK DETAIL DRAWER, COMMAND PALETTE, CLOUD
     // =========================================================================
+    let lastFocusedBeforeModal = null;
+
+    function getVisibleModal() {
+      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'cloudModal'];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && !el.classList.contains('hidden')) return el;
+      }
+      return null;
+    }
+
+    function trapModalTabKey(e) {
+      if (e.key !== 'Tab') return;
+      const modal = getVisibleModal();
+      if (!modal) return;
+      const focusable = Array.from(modal.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'))
+        .filter(el => el.offsetParent !== null);
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+
     function openModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
+      if (document.activeElement && document.activeElement !== document.body && !el.contains(document.activeElement)) {
+        lastFocusedBeforeModal = document.activeElement;
+      }
       el.classList.remove('hidden');
-      if (id === 'cloudModal') { confirmCleanSlatePending = false; confirmDisableMfaPending = false; renderCloudModalBody(); if (currentUser && !mfaChallengeRequired && !mfaStatusLoaded) { refreshMfaStatus().then(() => renderCloudModalBody()); } }
+      if (id === 'cloudModal') {
+        confirmCleanSlatePending = false;
+        confirmDisableMfaPending = false;
+        confirmPurgeTracesPending = false;
+        appLockSetupOpen = false;
+        renderCloudModalBody();
+        if (currentUser && !mfaChallengeRequired && !mfaStatusLoaded) {
+          refreshMfaStatus().then(() => renderCloudModalBody());
+        }
+      }
       if (window.lucide) lucide.createIcons();
+      requestAnimationFrame(() => {
+        if (!el.contains(document.activeElement)) {
+          const firstInput = el.querySelector('input:not([type="hidden"]):not([disabled]), button:not([disabled])');
+          if (firstInput) firstInput.focus({ preventScroll: true });
+        }
+      });
     }
 
     function closeModal(id) {
       const el = document.getElementById(id);
-      if (el) el.classList.add('hidden');
+      if (!el || el.classList.contains('hidden')) return;
+      el.classList.add('hidden');
+      if (!getVisibleModal() && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+        const target = lastFocusedBeforeModal;
+        lastFocusedBeforeModal = null;
+        requestAnimationFrame(() => {
+          try { target.focus({ preventScroll: true }); } catch (e) {}
+        });
+      }
     }
 
     function closeOnBackdrop(e, id) {
@@ -7267,7 +7609,8 @@
             <div class="space-y-1.5 text-[11px]">
               <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Почта</span><span class="${isEmailConfirmed ? 'text-[#30D158]' : 'text-[#FF9F0A]'}">${isEmailConfirmed ? 'Подтверждена' : 'Не подтверждена'}</span></div>
               <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Двухфакторная защита</span><span class="${has2FA ? 'text-[#30D158]' : 'text-[#FF9F0A]'}">${has2FA ? 'Включена' : 'Выключена'}</span></div>
-              <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Текущая сессия</span><span class="text-[#30D158]">Активна</span></div>
+              <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Текущая сессия</span><span class="text-[#30D158]">${currentSessionAal === 'aal2' ? 'Подтверждена (2FA)' : 'Активна'}</span></div>
+              <div class="flex items-center justify-between"><span class="text-[#AEAEB2]">Устройство</span><span class="font-mono text-[#8E8E93]">${escapeHTML(CURRENT_DEVICE_ID.slice(0, 12))}</span></div>
             </div>
             <button type="button" onclick="cloudAuthTab='change_email'; renderCloudModalBody();" class="mt-3 w-full py-2 rounded-[10px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white">Изменить адрес электронной почты</button>
           </div>
@@ -7386,6 +7729,64 @@
                 `}
               </div>
 
+              <!-- Local PIN Lock Block (Stage 3) -->
+              ${(() => {
+                const lockCfg = getAppLockConfig();
+                return `
+                  <div class="p-3 rounded-[12px] bg-[#2C2C2E]/70 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                      <div>
+                        <div class="text-[12.5px] font-semibold text-white">Блокировка экрана (PIN)</div>
+                        <div class="text-[11px] text-[#8E8E93]">Защита данных на общем устройстве</div>
+                      </div>
+                      <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${lockCfg ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+                        ${lockCfg ? 'Вкл' : 'Выкл'}
+                      </span>
+                    </div>
+                    ${lockCfg ? `
+                      <div class="flex items-center justify-between gap-2 pt-1">
+                        <label for="c-applock-active-timeout" class="text-[11.5px] text-[#AEAEB2]">Автоблокировка:</label>
+                        <select id="c-applock-active-timeout" onchange="updateAppLockTimeout(this.value)" class="bg-[#1C1C1E] rounded-[9px] px-2.5 py-1 text-[11.5px] text-white focus:outline-none">
+                          <option value="1" ${lockCfg.timeoutMins === 1 ? 'selected' : ''}>Через 1 мин</option>
+                          <option value="5" ${lockCfg.timeoutMins === 5 ? 'selected' : ''}>Через 5 мин</option>
+                          <option value="15" ${lockCfg.timeoutMins === 15 ? 'selected' : ''}>Через 15 мин</option>
+                          <option value="30" ${lockCfg.timeoutMins === 30 ? 'selected' : ''}>Через 30 мин</option>
+                          <option value="0" ${lockCfg.timeoutMins === 0 ? 'selected' : ''}>Только вручную</option>
+                        </select>
+                      </div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="closeModal('cloudModal'); lockAppNow('manual');" class="py-1.5 rounded-[9px] bg-[#0A84FF] text-white text-[11.5px] font-semibold spring-tap">Заблокировать</button>
+                        <button type="button" onclick="disableAppLock()" class="py-1.5 rounded-[9px] bg-[#FF453A]/15 text-[#FF453A] text-[11.5px] font-medium spring-tap">Отключить PIN</button>
+                      </div>
+                    ` : appLockSetupOpen ? `
+                      <form onsubmit="enableAppLock(event)" class="space-y-2 pt-1 border-t border-white/[0.06]">
+                        <div class="grid grid-cols-2 gap-2">
+                          <input id="c-applock-pin" required type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" placeholder="PIN (4–6 цифр)"
+                            class="w-full bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-center font-mono text-[13px] text-white focus:outline-none" />
+                          <input id="c-applock-pin-confirm" required type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" placeholder="Повтор PIN"
+                            class="w-full bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-center font-mono text-[13px] text-white focus:outline-none" />
+                        </div>
+                        <select id="c-applock-timeout" class="w-full bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-[11.5px] text-white focus:outline-none">
+                          <option value="1">Автоблокировка через 1 минуту</option>
+                          <option value="5" selected>Автоблокировка через 5 минут</option>
+                          <option value="15">Автоблокировка через 15 минут</option>
+                          <option value="0">Блокировать только при входе / вручную</option>
+                        </select>
+                        <div id="c-applock-err" class="hidden text-[11px] text-[#FF453A]"></div>
+                        <div class="grid grid-cols-2 gap-2">
+                          <button type="submit" class="py-1.5 rounded-[9px] bg-[#30D158] text-black text-[11.5px] font-semibold spring-tap">Сохранить PIN</button>
+                          <button type="button" onclick="appLockSetupOpen=false; renderCloudModalBody();" class="py-1.5 rounded-[9px] bg-[#1C1C1E] text-[#AEAEB2] text-[11.5px] spring-tap">Отмена</button>
+                        </div>
+                      </form>
+                    ` : `
+                      <button type="button" onclick="appLockSetupOpen=true; renderCloudModalBody();" class="w-full py-1.5 rounded-[9px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">
+                        Установить PIN-код
+                      </button>
+                    `}
+                  </div>
+                `;
+              })()}
+
               <!-- Change Password & Sessions -->
               <div class="grid grid-cols-2 gap-2">
                 <button type="button" onclick="beginPasswordChange()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
@@ -7395,6 +7796,10 @@
                   Сбросить сессии
                 </button>
               </div>
+
+              <p class="text-[11px] text-[#8E8E93] leading-snug">
+                Совет: при подключении 2FA сохраните резервный ключ или включите облачную синхронизацию в Google Authenticator, чтобы не потерять доступ при смене телефона.
+              </p>
             </div>
           </details>
 
@@ -7434,6 +7839,19 @@
                   </div>
                 </div>
               ` : `
+                ${confirmPurgeTracesPending ? `
+                  <div class="p-3 rounded-[12px] bg-[#FF9F0A]/12 border border-[#FF9F0A]/35 space-y-2">
+                    <p class="text-[11.5px] text-[#FF9F0A] leading-snug">Удалить локальные автокопии с этого браузера? Данные в облаке не пострадают.</p>
+                    <div class="grid grid-cols-2 gap-2">
+                      <button type="button" onclick="purgeDeviceTraces()" class="py-1.5 rounded-[9px] bg-[#FF9F0A] text-black text-[11.5px] font-semibold spring-tap">Очистить следы</button>
+                      <button type="button" onclick="confirmPurgeTracesPending=false; renderCloudModalBody();" class="py-1.5 rounded-[9px] bg-[#2C2C2E] text-white text-[11.5px] spring-tap">Отмена</button>
+                    </div>
+                  </div>
+                ` : `
+                  <button type="button" onclick="confirmPurgeTracesPending=true; renderCloudModalBody();" class="w-full py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#AEAEB2] spring-tap">
+                    Удалить локальные копии устройства
+                  </button>
+                `}
                 <button type="button" onclick="startCleanSlate()" class="w-full py-2 rounded-[11px] bg-[#FF453A]/12 hover:bg-[#FF453A]/20 text-[12px] font-medium text-[#FF453A] spring-tap">
                   Очистить все данные
                 </button>
@@ -8135,6 +8553,7 @@
         if (ver?.data?.user) currentUser = ver.data.user;
         else if (ver?.data?.session?.user) currentUser = ver.data.session.user;
 
+        currentSessionAal = 'aal2';
         mfaChallengeRequired = false;
         mfaChallengeFactorId = '';
         cloudAuthTab = 'signin';
@@ -8267,6 +8686,14 @@
         supabaseClient.removeChannel(realtimeChannel);
         realtimeChannel = null;
       }
+      // Sanitize transient local caches and timer task links on sign-out
+      safeStorageRemove('aura_last_synced_at');
+      safeStorageRemove('aura_recovery_backup_v1');
+      safeStorageRemove(ROLLING_SNAPSHOTS_KEY);
+      if (focusState && focusState.linkedTaskId) {
+        focusState.linkedTaskId = '';
+        persistFocusState();
+      }
       // Reset local view to clean empty shell so another account on this device cannot inherit this user's data
       lastKnownCloudUpdatedAt = '';
       lastKnownCloudRevision = 0;
@@ -8397,13 +8824,29 @@
     }
 
     window.addEventListener('keydown', (e) => {
+      if (document.body.classList.contains('aura-app-locked')) {
+        trapModalTabKey(e);
+        return;
+      }
+      if (e.key === 'Tab' && getVisibleModal()) {
+        trapModalTabKey(e);
+        return;
+      }
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
         openCommandPalette();
         return;
       }
+      if (e.altKey && e.key.toLowerCase() === 'l' && getAppLockConfig()) {
+        e.preventDefault();
+        lockAppNow('manual');
+        return;
+      }
       if (e.key === 'Escape') {
-        ['cmdModal', 'createModal', 'taskDetailModal', 'cloudModal'].forEach(closeModal);
+        ['cmdModal', 'createModal', 'taskDetailModal'].forEach(closeModal);
+        if (!mfaChallengeRequired && cloudAuthTab !== 'mfa_verify' && cloudAuthTab !== 'mfa_error') {
+          closeModal('cloudModal');
+        }
         return;
       }
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
@@ -8446,6 +8889,12 @@
       if (safeStorageGet('aura_sidebar_collapsed') === '1') {
         document.body.classList.add('sidebar-collapsed');
       }
+      if (getAppLockConfig()) {
+        lockAppNow('startup');
+      }
+      ['pointerdown', 'keydown', 'touchstart'].forEach(evtName => {
+        document.addEventListener(evtName, () => resetAppLockIdleTimer(), { passive: true });
+      });
       initSheetSwipeDismiss();
       ensureControlNames(document);
       updatePrivacyIconUI();

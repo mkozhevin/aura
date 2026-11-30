@@ -1,18 +1,16 @@
 # CHANGELOG — AURA
 
-## [2.8.0] — Multi-Device Sync, Conflict Resolution & Supabase RLS Hardening
+## [2.9.0] — Privacy, Session Hardening & Accessibility Release (Stages 3–6)
 ### Added
-- **Multi-Device Three-Way / Entity-Level Merge (`mergePlannerStates`):** concurrent edits across desktop and mobile are merged per entity ID (`tasks`, `habits`, `wallets`, `transactions`, `goals`, `subscriptions`, `checkins`, `budgets`, `focusLogs`) instead of overwriting the whole JSON blob.
-- **Deletion Tombstones (`deletedIds`, `deletedBudgets`, `clearedAt`):** items deleted on one device stay deleted after merging with another offline device, while newly added items on the other device are preserved.
-- **Persistent Offline Sync Outbox (`aura_sync_outbox_v1:<userId>`):** pending local changes survive page reloads and offline sessions, automatically merging with cloud state upon reconnect.
-- **Optimistic Concurrency Control (Atomic CAS):** conditional updates matching `updated_at` detect simultaneous writes from another device, trigger an automatic pull-merge-push cycle, and prevent silent overwrites.
-- **Supabase SQL Hardening Script (Stage 1):** revokes `anon` table privileges, restricts `authenticated` to `SELECT/INSERT/UPDATE`, and enforces `AAL2` (`auth.jwt()->>'aal' = 'aal2'`) in RLS policies when a verified TOTP factor exists.
-- **Service Worker Cache `v39`:** updated `sw.js` cache version.
+- **Local App PIN Lock & Auto-Lock (`aura_app_lock_v1`):** optional 4–6 digit PIN lock hashed via Web Crypto SHA-256 with per-device salt (`crypto.subtle.digest`), immediate pre-render boot cover (`aura-locked-boot`) to protect shared devices on startup, configurable inactivity timeout (1 / 5 / 15 / 30 min / manual), instant lock shortcut (`Alt+L`), brute-force cooldown (5 failed attempts -> 30s), and safe reset-with-signout recovery.
+- **Sign-Out Local Hygiene & Shared-Device Trace Purge:** `signOutCloud()` clears `aura_last_synced_at`, `aura_recovery_backup_v1`, legacy shared snapshot keys, and active timer task links; added **"Удалить локальные копии устройства"** in Profile for shared computers.
+- **Session Expiration & Refresh Resilience:** handles `TOKEN_REFRESHED` and expired JWT / `401` responses cleanly (`session_expired` status) without discarding unsynced local changes in `aura_sync_outbox_v1:<userId>`.
+- **Account Security Overview Enhancements:** displays current session assurance level (`AAL2` vs `AAL1`), device identifier, and authenticator backup guidance.
+- **Modal Keyboard Focus Trap & Restoration:** `openModal()` / `closeModal()` trap `Tab` / `Shift+Tab` inside active dialogs, restore focus on close, and prevent accidental `Escape` dismissal during mandatory MFA verification.
+- **Service Worker Cache `v40`:** updated `sw.js`.
+
+## [2.8.0] — Multi-Device Sync, Conflict Resolution & Supabase RLS Hardening
+- Entity-level three-way merge (`mergePlannerStates`), deletion tombstones (`deletedIds`, `deletedBudgets`, `clearedAt`), persistent offline outbox, atomic CAS updates, and Supabase SQL `AAL2` RLS policies.
 
 ## [2.7.3] — Reliability Release
-- Per-account recovery snapshot isolation (`aura_rolling_snapshots_v1:<ownerId>`).
-- Fail-closed MFA/AAL status check (`mfa_error` retry screen).
-- In-flight pull race protection, leap-year/month-end recurrence clamping, Web Audio context cleanup, and `sw.js` `v38`.
-
-## [2.7.2] — MFA Auth-Lock Deadlock Fix
-- Synchronous `onAuthStateChange` callback with deferred async session handling to eliminate TOTP sign-in hangs.
+- Per-account recovery snapshots, fail-closed MFA/AAL status check, month-end recurrence clamping, and Web Audio context cleanup.
