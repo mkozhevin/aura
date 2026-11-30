@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v45';
+const CACHE_NAME = 'aura-lifeos-v46';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
@@ -13,10 +13,14 @@ const EXTERNAL_ASSETS = [
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE_NAME);
-    // Core same-origin assets are required for a successful install.
-    await cache.addAll(CORE_ASSETS);
-    // Cross-origin script/style responses are opaque; Cache API can retain them
-    // for offline reloads after a successful first online visit.
+    // Bypass HTTP browser cache on SW install so mobile PWAs immediately get the latest HTML/assets
+    await Promise.all(CORE_ASSETS.map(async (assetUrl) => {
+      const req = new Request(assetUrl, { cache: 'reload' });
+      const res = await fetch(req);
+      if (res && res.ok) {
+        await cache.put(assetUrl, res.clone());
+      }
+    }));
     await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
       const request = new Request(asset.url, { mode: asset.mode });
       const response = await fetch(request);
@@ -41,11 +45,9 @@ self.addEventListener('fetch', (event) => {
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
   const isApi = url.hostname.endsWith('.supabase.co') || url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/') || url.pathname.includes('/realtime/');
-  if (isApi) return; // Never cache private/authenticated API traffic.
+  if (isApi) return;
 
   if (url.origin !== self.location.origin) {
-    // Network-first for CDN assets: online clients receive current versions,
-    // while previously cached opaque/CORS responses remain available offline.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
@@ -64,12 +66,16 @@ self.addEventListener('fetch', (event) => {
 
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
+      const cache = await caches.open(CACHE_NAME);
       try {
-        const response = await fetch(request);
-        if (response && response.ok) (await caches.open(CACHE_NAME)).put('./index.html', response.clone()).catch(() => {});
+        const response = await fetch(new Request(request.url, { cache: 'no-store' }));
+        if (response && response.ok) {
+          await cache.put('./index.html', response.clone()).catch(() => {});
+          await cache.put('./', response.clone()).catch(() => {});
+        }
         return response;
       } catch (error) {
-        return (await caches.match(request)) || (await caches.match('./index.html')) || Response.error();
+        return (await cache.match(request)) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
       }
     })());
     return;
