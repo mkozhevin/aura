@@ -1080,13 +1080,92 @@
     const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1uYnZkb2lxcXJ0YWFicm1mc2ZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Nzc2MjQsImV4cCI6MjExMTU1MzYyNH0.Ezs_gqOEYDUtkQMoIh7eNdrRwkhV2vkcRSX_x8RoWK0';
     const STORAGE_KEY = 'aura_lifeos_v3_state';
 
+    const ROLLING_SNAPSHOTS_KEY = 'aura_rolling_snapshots_v1';
     let supabaseClient = null;
     let currentUser = null;
     let realtimeChannel = null;
     let cloudSyncTimer = null;
+    let cloudPullPromise = null;
     let isApplyingRemote = false;
     let syncStatus = navigator.onLine ? 'idle' : 'offline'; // 'idle' | 'syncing' | 'saved' | 'offline' | 'error'
+    let lastSyncedAt = Number(safeStorageGet('aura_last_synced_at')) || 0;
     let deferredInstallPrompt = null;
+
+    function isStateEffectivelyEmpty(st) {
+      if (!st || typeof st !== 'object') return true;
+      if (st.isDemo) return true;
+      const hasTasks = Array.isArray(st.tasks) && st.tasks.length > 0;
+      const hasHabits = Array.isArray(st.habits) && st.habits.length > 0;
+      const hasTxs = Array.isArray(st.transactions) && st.transactions.length > 0;
+      const hasGoals = Array.isArray(st.goals) && st.goals.length > 0;
+      const hasFocus = Array.isArray(st.focusLogs) && st.focusLogs.length > 0;
+      const hasCheckins = st.checkins && typeof st.checkins === 'object' && Object.keys(st.checkins).length > 0;
+      const hasSubs = Array.isArray(st.subscriptions) && st.subscriptions.length > 0;
+      const hasWalletBalance = Array.isArray(st.wallets) && st.wallets.some(w => (Number(w.initialBalance) || 0) !== 0);
+      return !(hasTasks || hasHabits || hasTxs || hasGoals || hasFocus || hasCheckins || hasSubs || hasWalletBalance);
+    }
+
+    function recordRollingSnapshot(force = false) {
+      if (!state || isStateEffectivelyEmpty(state)) return;
+      try {
+        const rawList = safeStorageGet(ROLLING_SNAPSHOTS_KEY);
+        const list = rawList ? JSON.parse(rawList) : [];
+        const arr = Array.isArray(list) ? list : [];
+        const now = Date.now();
+        if (!force && arr.length > 0 && (now - (Number(arr[0].savedAt) || 0)) < 5 * 60 * 1000) {
+          return;
+        }
+        arr.unshift({
+          savedAt: now,
+          email: currentUser?.email || '',
+          ownerUserId: state.ownerUserId || currentUser?.id || '',
+          counts: {
+            tasks: state.tasks.length,
+            habits: state.habits.length,
+            txs: state.transactions.length,
+            goals: state.goals.length
+          },
+          payload: JSON.parse(JSON.stringify(state))
+        });
+        safeStorageSet(ROLLING_SNAPSHOTS_KEY, JSON.stringify(arr.slice(0, 3)));
+      } catch (e) {}
+    }
+
+    function getRollingSnapshots() {
+      try {
+        const raw = safeStorageGet(ROLLING_SNAPSHOTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter(x => x && x.payload) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function restoreRollingSnapshot(idx = 0) {
+      const snaps = getRollingSnapshots();
+      const target = snaps[idx];
+      if (!target || !target.payload) {
+        showToast('Резервная автокопия не найдена', 'orange');
+        return;
+      }
+      captureUndoSnapshot();
+      state = normalizeState(target.payload);
+      state.isDemo = false;
+      if (currentUser?.id) state.ownerUserId = currentUser.id;
+      saveState();
+      closeModal('cloudModal');
+      renderCurrentView(false);
+      showToast('Автокопия восстановлена и отправляется в облако', 'green', true);
+    }
+
+    function auraKeepaliveFetch(input, init = {}) {
+      const method = String(init?.method || 'GET').toUpperCase();
+      const nextInit = { ...init };
+      if ((method === 'POST' || method === 'PATCH' || method === 'PUT') && typeof nextInit.body === 'string' && nextInit.body.length < 60000) {
+        nextInit.keepalive = true;
+      }
+      return window.fetch(input, nextInit);
+    }
 
     async function initSupabase() {
       if (!window.supabase) {
@@ -1094,7 +1173,9 @@
         return;
       }
       try {
-        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+          global: { fetch: auraKeepaliveFetch }
+        });
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session?.user) {
           currentUser = session.user;
@@ -1131,69 +1212,105 @@
       updateCloudUI();
     }
 
-    async function pullFromCloud() {
-      if (!supabaseClient || !currentUser) return;
+    function pullFromCloud() {
+      if (!supabaseClient || !currentUser) return Promise.resolve();
       if (!navigator.onLine) {
         syncStatus = 'offline';
         updateCloudUI();
-        return;
+        return Promise.resolve();
       }
-      syncStatus = 'syncing';
-      updateCloudUI();
-      try {
-        const { data, error } = await supabaseClient
-          .from('user_planner_data')
-          .select('payload, updated_at')
-          .eq('user_id', currentUser.id)
-          .maybeSingle();
+      if (cloudPullPromise) return cloudPullPromise;
 
-        if (error) {
-          console.error('Pull error:', error);
-          syncStatus = 'error';
-          updateCloudUI();
-          return;
-        }
-
-        if (data && data.payload && Array.isArray(data.payload.tasks)) {
-          const remoteTs = Number(data.payload.lastModified) || (data.updated_at ? Date.parse(data.updated_at) : 0) || 0;
-          const localTs = Number(state.lastModified) || 0;
-
-          // Prefer remote if local is untouched demo or remote is strictly newer/equal
-          if ((state.isDemo && !data.payload.isDemo) || remoteTs >= localTs) {
+      cloudPullPromise = (async () => {
+        syncStatus = 'syncing';
+        updateCloudUI();
+        try {
+          // Account isolation: if local storage contains another user's data, back it up and isolate before syncing
+          if (state.ownerUserId && state.ownerUserId !== currentUser.id) {
+            recordRollingSnapshot(true);
             isApplyingRemote = true;
-            try {
-              state = normalizeState(data.payload);
-              if (!state.lastModified) state.lastModified = remoteTs || Date.now();
+            state = normalizeState({ isDemo: false, ownerUserId: currentUser.id, lastModified: 0 });
+            safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+            isApplyingRemote = false;
+          }
+
+          const { data, error } = await supabaseClient
+            .from('user_planner_data')
+            .select('payload, updated_at')
+            .eq('user_id', currentUser.id)
+            .maybeSingle();
+
+          if (error) {
+            console.error('Pull error:', error);
+            syncStatus = 'error';
+            updateCloudUI();
+            return;
+          }
+
+          if (data && data.payload && Array.isArray(data.payload.tasks)) {
+            const remoteState = normalizeState(data.payload);
+            const remoteTs = Number(remoteState.lastModified) || (data.updated_at ? Date.parse(data.updated_at) : 0) || 0;
+            const localTs = Number(state.lastModified) || 0;
+            const localIsEmpty = isStateEffectivelyEmpty(state);
+            const remoteIsEmpty = isStateEffectivelyEmpty(remoteState);
+
+            // Never let an empty local shell or demo state overwrite real cloud data!
+            const shouldPreferRemote =
+              (localIsEmpty && !remoteIsEmpty) ||
+              (state.isDemo && !remoteState.isDemo) ||
+              remoteTs >= localTs;
+
+            if (shouldPreferRemote) {
+              isApplyingRemote = true;
+              try {
+                state = remoteState;
+                state.ownerUserId = currentUser.id;
+                if (!state.lastModified) state.lastModified = remoteTs || Date.now();
+                safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                recordRollingSnapshot(false);
+                lastSyncedAt = Date.now();
+                safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
+                syncStatus = 'saved';
+                renderCurrentView(false);
+                updateNavBadges();
+                updateCloudUI();
+              } finally {
+                isApplyingRemote = false;
+              }
+            } else {
+              // Local has genuine newer offline edits for this account -> push up without overwriting
+              state.ownerUserId = currentUser.id;
               safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-              syncStatus = 'saved';
-              renderCurrentView(false);
-              updateNavBadges();
-              updateCloudUI();
-            } finally {
-              isApplyingRemote = false;
+              await pushToCloudImmediate();
             }
           } else {
-            // Local has newer offline edits -> push up without overwriting
+            // New cloud account: never upload demo template data into a fresh user's cloud DB
+            if (state.isDemo || isStateEffectivelyEmpty(state)) {
+              isApplyingRemote = true;
+              state = normalizeState({ isDemo: false, ownerUserId: currentUser.id, lastModified: Date.now() });
+              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+              renderCurrentView(false);
+              updateNavBadges();
+              isApplyingRemote = false;
+              showToast('Создан чистый облачный профиль', 'blue');
+            } else {
+              // User worked offline before signing up -> preserve their offline data and attach to new account
+              state.ownerUserId = currentUser.id;
+              if (!state.lastModified) state.lastModified = Date.now();
+              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+            }
             await pushToCloudImmediate();
           }
-        } else {
-          // New cloud account: never upload demo template data into a fresh user's cloud DB
-          if (state.isDemo) {
-            isApplyingRemote = true;
-            state = normalizeState({ isDemo: false, lastModified: Date.now() });
-            safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-            renderCurrentView(false);
-            updateNavBadges();
-            isApplyingRemote = false;
-            showToast('Создан чистый облачный профиль', 'blue');
-          }
-          await pushToCloudImmediate();
+        } catch (e) {
+          console.error(e);
+          syncStatus = navigator.onLine ? 'error' : 'offline';
+          updateCloudUI();
+        } finally {
+          cloudPullPromise = null;
         }
-      } catch (e) {
-        console.error(e);
-        syncStatus = navigator.onLine ? 'error' : 'offline';
-        updateCloudUI();
-      }
+      })();
+
+      return cloudPullPromise;
     }
 
     let cloudPushInFlight = false;
@@ -1235,6 +1352,9 @@
           syncStatus = 'error';
         } else {
           cloudRetryCount = 0;
+          lastSyncedAt = Date.now();
+          safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
+          recordRollingSnapshot(false);
           // A user may have edited again while this request was in flight.
           // Never mark the newer local version as fully synced.
           const hasNewerLocalChanges = (Number(state.lastModified) || 0) > snapshotVersion;
@@ -1269,7 +1389,21 @@
       if (!supabaseClient || !currentUser || isApplyingRemote) return;
       cloudRetryCount = 0;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(() => pushToCloudImmediate(), 500);
+      cloudSyncTimer = setTimeout(() => {
+        cloudSyncTimer = null;
+        pushToCloudImmediate();
+      }, 350);
+    }
+
+    function flushCloudSyncNow() {
+      if (!supabaseClient || !currentUser || isApplyingRemote) return;
+      if (cloudSyncTimer) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = null;
+        pushToCloudImmediate();
+      } else if (cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
+        pushToCloudImmediate();
+      }
     }
 
     function subscribeRealtime() {
@@ -1681,6 +1815,7 @@
       if (!raw || typeof raw !== 'object') return def;
       return {
         isDemo: Boolean(raw.isDemo),
+        ownerUserId: typeof raw.ownerUserId === 'string' ? raw.ownerUserId : '',
         lastModified: Number(raw.lastModified) || 0,
         tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
         habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h') })) : [],
@@ -1713,6 +1848,7 @@
 
     function saveState() {
       state.lastModified = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
+      if (currentUser?.id) state.ownerUserId = currentUser.id;
       // Auto-dismiss demo flag once all demo items are removed
       if (state.isDemo) {
         const hasDemoIds =
@@ -1721,6 +1857,7 @@
         if (!hasDemoIds) state.isDemo = false;
       }
       const persisted = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      recordRollingSnapshot(false);
       if (persisted) {
         storageWarningShown = false;
       } else if (!storageWarningShown) {
@@ -5625,20 +5762,37 @@
       if (!body) return;
 
       if (currentUser) {
+        const lastSyncLabel = lastSyncedAt
+          ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+          : 'ожидает…';
+        const snaps = getRollingSnapshots();
         body.innerHTML = `
           <div class="p-4 rounded-[16px] bg-[#2C2C2E]/75 border border-white/[0.06] mb-4">
-            <div class="flex items-center gap-2 text-[13px] font-semibold text-[#30D158] mb-1">
-              <span class="w-2 h-2 rounded-full bg-[#30D158]"></span>
-              Облако Supabase подключено
+            <div class="flex items-center justify-between gap-2 mb-1">
+              <div class="flex items-center gap-2 text-[13px] font-semibold text-[#30D158]">
+                <span class="w-2 h-2 rounded-full bg-[#30D158]"></span>
+                Облако Supabase подключено
+              </div>
+              <span class="text-[11px] font-mono text-[#8E8E93]">${lastSyncLabel}</span>
             </div>
             <div class="text-[14px] font-medium text-white">${escapeHTML(currentUser.email)}</div>
-            <p class="text-[12px] text-[#8E8E93] mt-1">Все изменения автоматически синхронизируются между компьютером и телефоном в реальном времени.</p>
+            <p class="text-[12px] text-[#8E8E93] mt-1">
+              Задач: <strong class="text-white">${state.tasks.length}</strong> •
+              Привычек: <strong class="text-white">${state.habits.length}</strong> •
+              Операций: <strong class="text-white">${state.transactions.length}</strong> •
+              Целей: <strong class="text-white">${state.goals.length}</strong>
+            </p>
           </div>
 
           <div class="space-y-2.5">
             <button onclick="manualForceSync()" class="w-full py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-semibold text-white spring-tap">
               Синхронизировать сейчас
             </button>
+            ${snaps.length > 0 ? `
+              <button onclick="restoreRollingSnapshot(0)" class="w-full py-2 rounded-[12px] bg-[#0A84FF]/12 hover:bg-[#0A84FF]/20 text-[12px] font-medium text-[#0A84FF] spring-tap">
+                Восстановить автокопию (${new Date(snaps[0].savedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})
+              </button>
+            ` : ''}
             <div class="grid grid-cols-2 gap-2">
               <button onclick="exportJsonFile()" class="py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
                 Скачать JSON-бэкап
@@ -5921,13 +6075,17 @@
       safeStorageSet('aura_onboarded_v1', '1');
       closeModal('onboardingModal');
       if (choice === 'clean') {
-        state = normalizeState({ isDemo: false });
-        saveState();
+        state = normalizeState({ isDemo: false, lastModified: 0 });
+        safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        updateNavBadges();
+        updateCloudUI();
         renderCurrentView(true);
         showToast('Готово! Чистый профиль создан', 'green');
       } else if (choice === 'signin') {
-        state = normalizeState({ isDemo: false });
-        saveState();
+        state = normalizeState({ isDemo: false, lastModified: 0 });
+        safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        updateNavBadges();
+        updateCloudUI();
         renderCurrentView(false);
         openModal('cloudModal');
       } else {
@@ -5981,11 +6139,26 @@
     }
 
     async function signOutCloud() {
+      if (currentUser && navigator.onLine) {
+        clearTimeout(cloudSyncTimer);
+        cloudSyncTimer = null;
+        await pushToCloudImmediate();
+      }
+      recordRollingSnapshot(true);
       if (supabaseClient) await supabaseClient.auth.signOut();
       currentUser = null;
+      if (realtimeChannel && supabaseClient) {
+        supabaseClient.removeChannel(realtimeChannel);
+        realtimeChannel = null;
+      }
+      // Reset local view to clean empty shell so another account on this device cannot inherit this user's data
+      state = normalizeState({ isDemo: false, lastModified: 0 });
+      safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      updateNavBadges();
       updateCloudUI();
+      renderCurrentView(false);
       closeModal('cloudModal');
-      showToast('Вы вышли из облачного аккаунта', 'blue');
+      showToast('Вы вышли из аккаунта (данные сохранены в облаке)', 'blue');
     }
 
     async function manualForceSync() {
@@ -6005,6 +6178,7 @@
     }
 
     function confirmCleanSlateNow() {
+      recordRollingSnapshot(true);
       captureUndoSnapshot();
       confirmCleanSlatePending = false;
       state = normalizeState({ isDemo: false });
@@ -6144,8 +6318,36 @@
       updatePrivacyIconUI();
       restoreFocusTimer();
       document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && focusState.running) syncFocusTimerUI();
+        if (document.hidden) {
+          flushCloudSyncNow();
+        } else {
+          if (focusState.running) syncFocusTimerUI();
+          if (currentUser && navigator.onLine) {
+            if (cloudSyncTimer || cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
+              flushCloudSyncNow();
+            } else {
+              pullFromCloud();
+              if (!realtimeChannel) subscribeRealtime();
+            }
+          }
+        }
       });
+      window.addEventListener('pagehide', () => flushCloudSyncNow());
+      window.addEventListener('beforeunload', () => flushCloudSyncNow());
+      window.addEventListener('focus', () => {
+        if (currentUser && navigator.onLine) {
+          if (cloudSyncTimer || cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
+            flushCloudSyncNow();
+          } else {
+            pullFromCloud();
+          }
+        }
+      });
+      setInterval(() => {
+        if (currentUser && navigator.onLine && !document.hidden && (cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline')) {
+          pushToCloudImmediate();
+        }
+      }, 45000);
       window.addEventListener('online', () => {
         syncStatus = currentUser ? 'syncing' : 'idle';
         updateCloudUI();
