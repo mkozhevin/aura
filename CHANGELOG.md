@@ -1,10 +1,10 @@
 # CHANGELOG — AURA
 
-## [3.0.11] — Dedicated Income Categories & Automatic Dot-Separated Money Inputs
+## [3.1.1] — Evening Uncompleted Habits Reminder (21:00)
 ### Added
-- **Separate Income vs. Expense Categories (`getIncomeFinanceCategories` / `handleTxTypeChange`):** switching between **− Расход**, **+ Доход**, and **⇄ Перевод** when creating or editing a transaction now dynamically updates the category dropdown and comment placeholder. Income operations display dedicated income categories (**Зарплата**, **Подработка**, **Фриланс**, **Стипендия**, **Подарки**, **Кэшбэк и проценты**, **Продажи**, **Возврат**, **Другой доход**) instead of expense categories.
-- **Automatic Dot Thousand-Separator Formatting (`formatMoneyInput`):** all money input fields across AURA (transaction amount, wallet balance, subscription amount, monthly budget limits, and goal target amounts) automatically group thousands with dots as you type (`1500` → `1.500`, `15000` → `15.000`, `500000` → `500.000`) while preserving cursor position and mobile numeric keypad ergonomics.
-- **Service Worker Cache `v52`:** bumped `sw.js` cache version.
+- **Daily Evening Habit Check (`21:00` by default):** automatically checks today's habits at `21:00` (customizable time or toggleable in the Reminders modal) and fires a reminder banner, soft chime, and system push notification if any habits remain uncompleted for today — listing the remaining habits so you don't break your streak.
+- **One-Tap Actions from the Evening Reminder:** jump directly to **Открыть привычки** or mark all remaining habits done for today with **Отметить все**.
+- **Service Worker Cache `v54`:** bumped `sw.js` cache version.
 
-## [3.0.10] — Light Theme (Paper) Security Card Surface Fix
-- Fixed Account Security card background in light theme (`Paper`).
+## [3.1.0] — Reminders & Notifications Center (Timed Tasks & Upcoming Subscriptions)
+- Added top-bar bell notification center, timed task reminders, and upcoming subscription alerts.

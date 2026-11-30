@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v52';
+const CACHE_NAME = 'aura-lifeos-v54';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
@@ -90,6 +90,21 @@ self.addEventListener('fetch', (event) => {
       return response;
     } catch (error) {
       return Response.error();
+    }
+  })());
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil((async () => {
+    const allClients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const client of allClients) {
+      if ('focus' in client) {
+        return client.focus();
+      }
+    }
+    if (self.clients.openWindow) {
+      return self.clients.openWindow('./');
     }
   })());
 });

@@ -1191,6 +1191,12 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-0.5">
+            <!-- Reminders & Notifications Center -->
+            <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
+              <i data-lucide="bell" class="w-3.5 h-3.5"></i>
+              <span id="notif-bell-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF453A] text-white text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm">0</span>
+            </button>
+
             <!-- Privacy Mode Toggle (Hide Money) -->
             <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
@@ -1352,6 +1358,31 @@
       <div id="cloud-modal-body"></div>
     </div>
   </div>
+
+  <!-- ==================== MODAL: REMINDERS & NOTIFICATIONS CENTER ==================== -->
+  <div id="notificationsModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'notificationsModal')">
+    <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center shrink-0">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          </div>
+          <div>
+            <h3 class="text-[17px] font-bold text-white leading-tight">Напоминания</h3>
+            <p class="text-[12px] text-[#8E8E93]">Задачи со временем и скорые подписки</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Закрыть напоминания" onclick="closeModal('notificationsModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="notifications-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Floating Interactive Reminder Banner -->
+  <div id="aura-reminder-banner" class="hidden fixed top-3 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 sm:w-[380px] z-[88] ios-card rounded-[20px] p-4 border border-white/[0.14] shadow-2xl"></div>
 
   <!-- ==================== OVERLAY: LOCAL APP PIN LOCK (STAGE 3) ==================== -->
   <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title"
@@ -3364,6 +3395,7 @@
         if (!hasDemoIds) state.isDemo = false;
       }
       const persisted = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      try { setTimeout(runNotificationCheck, 80); } catch (e) {}
       recordRollingSnapshot(false);
       if (currentUser?.id && !state.isDemo) {
         markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
@@ -3491,6 +3523,728 @@
           if (idx === notes.length - 1) osc.addEventListener('ended', () => { if (ctx.state !== 'closed') ctx.close().catch(() => {}); }, { once: true });
         });
       } catch (e) {}
+    }
+
+    // =========================================================================
+    // REMINDERS & NOTIFICATIONS ENGINE (Tasks with Time & Upcoming Subscriptions)
+    // =========================================================================
+    const NOTIF_PREFS_KEY = 'aura_notif_prefs_v1';
+    const NOTIF_INBOX_KEY = 'aura_notif_inbox_v1';
+    const NOTIF_FIRED_KEY = 'aura_notif_fired_v1';
+    let reminderBannerTimer = null;
+
+    function getNotificationPrefs() {
+      const def = {
+        enabled: true,
+        soundEnabled: true,
+        defaultTaskOffsetMins: 15,
+        subRemindDaysBefore: 1,
+        eveningHabitReminderEnabled: true,
+        eveningHabitReminderTime: '21:00'
+      };
+      try {
+        const raw = safeStorageGet(NOTIF_PREFS_KEY);
+        if (!raw) return def;
+        const parsed = JSON.parse(raw);
+        if (!parsed || typeof parsed !== 'object') return def;
+        const rawEveningTime = String(parsed.eveningHabitReminderTime || '21:00').trim();
+        const validEveningTime = /^\d{2}:\d{2}$/.test(rawEveningTime) ? rawEveningTime : '21:00';
+        return {
+          enabled: parsed.enabled !== false,
+          soundEnabled: parsed.soundEnabled !== false,
+          defaultTaskOffsetMins: Number.isFinite(Number(parsed.defaultTaskOffsetMins)) ? Number(parsed.defaultTaskOffsetMins) : 15,
+          subRemindDaysBefore: Number.isFinite(Number(parsed.subRemindDaysBefore)) ? Number(parsed.subRemindDaysBefore) : 1,
+          eveningHabitReminderEnabled: parsed.eveningHabitReminderEnabled !== false,
+          eveningHabitReminderTime: validEveningTime
+        };
+      } catch (e) {
+        return def;
+      }
+    }
+
+    function saveNotificationPrefs(next) {
+      const merged = { ...getNotificationPrefs(), ...next };
+      safeStorageSet(NOTIF_PREFS_KEY, JSON.stringify(merged));
+      updateNotificationBadgeUI();
+      if (merged.enabled) {
+        runNotificationCheck();
+      }
+    }
+
+    function getNotificationInbox() {
+      try {
+        const raw = safeStorageGet(NOTIF_INBOX_KEY);
+        if (!raw) return [];
+        const list = JSON.parse(raw);
+        return Array.isArray(list) ? list : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveNotificationInbox(list) {
+      const trimmed = (Array.isArray(list) ? list : []).slice(0, 40);
+      safeStorageSet(NOTIF_INBOX_KEY, JSON.stringify(trimmed));
+      updateNotificationBadgeUI();
+    }
+
+    function getFiredRemindersMap() {
+      try {
+        const raw = safeStorageGet(NOTIF_FIRED_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+      } catch (e) {
+        return {};
+      }
+    }
+
+    function saveFiredRemindersMap(map) {
+      const entries = Object.entries(map || {});
+      const pruned = entries.length > 250
+        ? Object.fromEntries(entries.sort((a, b) => Number(b[1]) - Number(a[1])).slice(0, 200))
+        : map;
+      safeStorageSet(NOTIF_FIRED_KEY, JSON.stringify(pruned));
+    }
+
+    function updateNotificationBadgeUI() {
+      const badge = document.getElementById('notif-bell-badge');
+      if (!badge) return;
+      const inbox = getNotificationInbox();
+      const unread = inbox.filter(x => !x.read).length;
+      if (unread > 0) {
+        badge.textContent = unread > 9 ? '9+' : String(unread);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function playReminderChime() {
+      const prefs = getNotificationPrefs();
+      if (!prefs.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [659.25, 880];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.13);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.13);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.13 + 0.025);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.13 + 0.34);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.13);
+          osc.stop(ctx.currentTime + idx * 0.13 + 0.36);
+          if (idx === notes.length - 1) {
+            osc.addEventListener('ended', () => {
+              if (ctx.state !== 'closed') ctx.close().catch(() => {});
+            }, { once: true });
+          }
+        });
+      } catch (e) {}
+    }
+
+    function getSystemNotificationStatus() {
+      if (typeof window === 'undefined' || !('Notification' in window)) return 'unsupported';
+      return Notification.permission;
+    }
+
+    async function requestSystemNotificationPermission() {
+      if (!('Notification' in window)) {
+        showToast('Системные уведомления не поддерживаются этим браузером — работают сигналы внутри AURA', 'orange');
+        renderNotificationsModalBody();
+        return;
+      }
+      try {
+        const perm = await Notification.requestPermission();
+        if (perm === 'granted') {
+          saveNotificationPrefs({ enabled: true });
+          showToast('Системные уведомления включены', 'green');
+        } else if (perm === 'denied') {
+          showToast('Разрешение отклонено в настройках браузера', 'orange');
+        }
+      } catch (e) {}
+      renderNotificationsModalBody();
+      const cloudModalEl = document.getElementById('cloudModal');
+      if (cloudModalEl && !cloudModalEl.classList.contains('hidden')) {
+        renderCloudModalBody();
+      }
+    }
+
+    async function dispatchSystemPush(title, body, tag = 'aura-reminder') {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const options = {
+        body,
+        icon: './icon-192.png',
+        badge: './icon-192.png',
+        tag,
+        renotify: true,
+        vibrate: [120, 60, 120]
+      };
+      try {
+        if ('serviceWorker' in navigator) {
+          const reg = await navigator.serviceWorker.getRegistration();
+          if (reg && typeof reg.showNotification === 'function') {
+            await reg.showNotification(title, options);
+            return;
+          }
+        }
+      } catch (e) {}
+      try {
+        new Notification(title, options);
+      } catch (e) {}
+    }
+
+    function dismissReminderBanner() {
+      const el = document.getElementById('aura-reminder-banner');
+      if (el) el.classList.add('hidden');
+      if (reminderBannerTimer) {
+        clearTimeout(reminderBannerTimer);
+        reminderBannerTimer = null;
+      }
+    }
+
+    function showReminderBanner(item) {
+      const el = document.getElementById('aura-reminder-banner');
+      if (!el || document.body.classList.contains('aura-app-locked')) return;
+
+      const isTask = item.kind === 'task';
+      const isSub = item.kind === 'sub';
+      const isHabitEvening = item.kind === 'habits_evening';
+      const iconName = isTask ? 'clock' : isSub ? 'credit-card' : isHabitEvening ? 'flame' : 'bell-ring';
+      const badgeColor = isTask
+        ? 'bg-[#0A84FF]/15 text-[#0A84FF]'
+        : isSub
+          ? 'bg-[#FF9F0A]/15 text-[#FF9F0A]'
+          : isHabitEvening
+            ? 'bg-[#BF5AF2]/15 text-[#BF5AF2]'
+            : 'bg-[#30D158]/15 text-[#30D158]';
+      const kindLabel = isTask
+        ? 'Напоминание о задаче'
+        : isSub
+          ? 'Скорое списание'
+          : isHabitEvening
+            ? 'Вечерняя сводка привычек'
+            : 'Уведомление AURA';
+
+      el.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-[12px] ${badgeColor} flex items-center justify-center shrink-0 mt-0.5">
+            <i data-lucide="${iconName}" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93]">${kindLabel}</span>
+              <button type="button" onclick="dismissReminderBanner()" aria-label="Скрыть" class="text-[#8E8E93] hover:text-white p-0.5">
+                <i data-lucide="x" class="w-3.5 h-3.5"></i>
+              </button>
+            </div>
+            <div class="text-[14px] font-semibold text-white truncate mt-0.5">${escapeHTML(item.title)}</div>
+            <div class="text-[12px] text-[#AEAEB2] leading-snug mt-0.5">${escapeHTML(item.body)}</div>
+            <div class="flex items-center gap-2 mt-2.5">
+              ${isTask && item.refId ? `
+                <button type="button" onclick="completeTaskFromReminder('${item.refId}', '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#30D158] text-black text-[11px] font-semibold spring-tap">Готово</button>
+                <button type="button" onclick="snoozeTaskReminder('${item.refId}', 15, '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">+15 мин</button>
+              ` : ''}
+              ${isSub && item.refId ? `
+                <button type="button" onclick="paySubFromReminder('${item.refId}', '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#0A84FF] text-white text-[11px] font-semibold spring-tap">Оплатить</button>
+                <button type="button" onclick="dismissReminderBanner(); switchTab('finance');" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">Финансы</button>
+              ` : ''}
+              ${isHabitEvening ? `
+                <button type="button" onclick="openHabitsFromReminder('${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#0A84FF] text-white text-[11px] font-semibold spring-tap">Открыть привычки</button>
+                <button type="button" onclick="completeAllHabitsFromReminder('${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#30D158] text-black text-[11px] font-semibold spring-tap">Отметить все</button>
+              ` : ''}
+              ${!isTask && !isSub && !isHabitEvening ? `
+                <button type="button" onclick="dismissReminderBanner()" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] text-[11px] font-medium text-white spring-tap">Понятно</button>
+              ` : ''}
+            </div>
+          </div>
+        </div>
+      `;
+      el.classList.remove('hidden');
+      if (window.lucide) {
+        try { lucide.createIcons({ root: el }); } catch (e) {}
+      }
+      if (reminderBannerTimer) clearTimeout(reminderBannerTimer);
+      reminderBannerTimer = setTimeout(() => {
+        el.classList.add('hidden');
+        reminderBannerTimer = null;
+      }, 9500);
+    }
+
+    function triggerReminderDelivery(item) {
+      const inbox = getNotificationInbox();
+      inbox.unshift(item);
+      saveNotificationInbox(inbox);
+      playReminderChime();
+      triggerHaptic(18);
+      showReminderBanner(item);
+      dispatchSystemPush(item.title, item.body, item.id);
+    }
+
+    function getEffectiveTaskOffsetMins(task, prefs = getNotificationPrefs()) {
+      if (task && task.reminderOffsetMins !== undefined && task.reminderOffsetMins !== null && task.reminderOffsetMins !== '') {
+        return Number(task.reminderOffsetMins);
+      }
+      return Number(prefs.defaultTaskOffsetMins);
+    }
+
+    function getEffectiveSubDaysBefore(sub, prefs = getNotificationPrefs()) {
+      if (sub && sub.remindDaysBefore !== undefined && sub.remindDaysBefore !== null && sub.remindDaysBefore !== '') {
+        return Number(sub.remindDaysBefore);
+      }
+      return Number(prefs.subRemindDaysBefore);
+    }
+
+    function formatReminderLeadLabel(mins) {
+      const m = Number(mins);
+      if (m < 0) return 'Без напоминания';
+      if (m === 0) return 'В момент события';
+      if (m < 60) return `За ${m} мин`;
+      return `За ${Math.round(m / 60)} ч`;
+    }
+
+    function getNextSubscriptionOccurrence(sub, now = new Date()) {
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const paidList = Array.isArray(sub.paidMonths) ? sub.paidMonths : [];
+      const dueDayRaw = Math.min(31, Math.max(1, Number(sub.nextDay) || 1));
+
+      for (let monthShift = 0; monthShift <= 1; monthShift++) {
+        const y = now.getFullYear();
+        const m = now.getMonth() + monthShift;
+        const probe = new Date(y, m, 1);
+        const ym = `${probe.getFullYear()}-${String(probe.getMonth() + 1).padStart(2, '0')}`;
+        if (paidList.includes(ym)) continue;
+        const maxDays = new Date(probe.getFullYear(), probe.getMonth() + 1, 0).getDate();
+        const actualDay = Math.min(maxDays, dueDayRaw);
+        const dueDate = new Date(probe.getFullYear(), probe.getMonth(), actualDay);
+        const diffDays = Math.round((dueDate - todayMidnight) / 86400000);
+        if (diffDays >= 0) {
+          return { targetMonth: ym, dueDay: actualDay, dueDate, diffDays };
+        }
+      }
+      return null;
+    }
+
+    function runNotificationCheck() {
+      const prefs = getNotificationPrefs();
+      if (!prefs.enabled) return;
+
+      const now = new Date();
+      const nowMs = now.getTime();
+      const firedMap = getFiredRemindersMap();
+      let firedChanged = false;
+
+      // 1. Check Tasks with Date & Time
+      (state.tasks || []).forEach(t => {
+        if (!t || t.completed || !t.date || !t.time) return;
+        const offsetMins = getEffectiveTaskOffsetMins(t, prefs);
+        if (!Number.isFinite(offsetMins) || offsetMins < 0) return;
+
+        const [y, mo, d] = String(t.date).split('-').map(Number);
+        const [hh, mm] = String(t.time).split(':').map(Number);
+        if (!y || !mo || !d || !Number.isFinite(hh) || !Number.isFinite(mm)) return;
+
+        const eventMs = new Date(y, mo - 1, d, hh, mm, 0, 0).getTime();
+        const triggerMs = eventMs - offsetMins * 60000;
+        if (nowMs >= triggerMs && nowMs <= eventMs + 15 * 60000) {
+          const key = `task_${t.id}_${t.date}_${t.time}_${offsetMins}`;
+          if (!firedMap[key]) {
+            firedMap[key] = nowMs;
+            firedChanged = true;
+            const whenText = offsetMins === 0 ? `Сейчас в ${t.time}` : `Через ${offsetMins} мин (в ${t.time})`;
+            triggerReminderDelivery({
+              id: makeId('ntf'),
+              kind: 'task',
+              refId: t.id,
+              title: t.title || 'Задача по расписанию',
+              body: `${whenText} • ${t.category || 'Личное'}`,
+              createdAt: nowMs,
+              read: false
+            });
+          }
+        }
+      });
+
+      // 2. Check Upcoming Subscriptions
+      (state.subscriptions || []).forEach(sub => {
+        if (!sub || !sub.name) return;
+        const daysBefore = getEffectiveSubDaysBefore(sub, prefs);
+        if (!Number.isFinite(daysBefore) || daysBefore < 0) return;
+
+        const occ = getNextSubscriptionOccurrence(sub, now);
+        if (!occ) return;
+        if (occ.diffDays <= daysBefore) {
+          const key = `sub_${sub.id}_${occ.targetMonth}_${occ.dueDay}_${daysBefore}`;
+          if (!firedMap[key]) {
+            firedMap[key] = nowMs;
+            firedChanged = true;
+            const whenStr = occ.diffDays === 0
+              ? 'Сегодня день списания'
+              : occ.diffDays === 1
+                ? 'Списание завтра'
+                : `Списание через ${occ.diffDays} дн. (${occ.dueDay}-го числа)`;
+            triggerReminderDelivery({
+              id: makeId('ntf'),
+              kind: 'sub',
+              refId: sub.id,
+              title: `Подписка: ${sub.name}`,
+              body: `${whenStr} • ${formatRub(sub.amount)}`,
+              createdAt: nowMs,
+              read: false
+            });
+          }
+        }
+      });
+
+      // 3. Evening Habit Check (default 21:00 if any habits remain uncompleted today)
+      if (prefs.eveningHabitReminderEnabled && Array.isArray(state.habits) && state.habits.length > 0) {
+        const todayStr = getLocalDateStr();
+        const pendingHabits = state.habits.filter(h => h && !(Array.isArray(h.history) && h.history.includes(todayStr)));
+        if (pendingHabits.length > 0) {
+          const [eh, em] = String(prefs.eveningHabitReminderTime || '21:00').split(':').map(Number);
+          if (Number.isFinite(eh) && Number.isFinite(em)) {
+            const eveningTriggerMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), eh, em, 0, 0).getTime();
+            const endOfDayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+            if (nowMs >= eveningTriggerMs && nowMs <= endOfDayMs) {
+              const key = `habits_evening_${todayStr}_${prefs.eveningHabitReminderTime}`;
+              if (!firedMap[key]) {
+                firedMap[key] = nowMs;
+                firedChanged = true;
+                const namesPreview = pendingHabits.slice(0, 3).map(h => h.name).join(', ');
+                const extraCount = pendingHabits.length > 3 ? ` и ещё ${pendingHabits.length - 3}` : '';
+                const countWord = pendingHabits.length === 1
+                  ? 'Осталась 1 привычка на сегодня'
+                  : `Осталось привычек на сегодня: ${pendingHabits.length}`;
+                triggerReminderDelivery({
+                  id: makeId('ntf'),
+                  kind: 'habits_evening',
+                  refId: todayStr,
+                  title: countWord,
+                  body: `${namesPreview}${extraCount} — не потеряй серию!`,
+                  createdAt: nowMs,
+                  read: false
+                });
+              }
+            }
+          }
+        }
+      }
+
+      if (firedChanged) {
+        saveFiredRemindersMap(firedMap);
+        const modalEl = document.getElementById('notificationsModal');
+        if (modalEl && !modalEl.classList.contains('hidden')) {
+          renderNotificationsModalBody();
+        }
+      }
+    }
+
+    function openHabitsFromReminder(notifId = '') {
+      if (notifId) markNotificationRead(notifId);
+      dismissReminderBanner();
+      switchTab('habits');
+    }
+
+    function completeAllHabitsFromReminder(notifId = '') {
+      if (notifId) markNotificationRead(notifId);
+      dismissReminderBanner();
+      const todayStr = getLocalDateStr();
+      let updated = 0;
+      (state.habits || []).forEach(h => {
+        if (!h) return;
+        if (!Array.isArray(h.history)) h.history = [];
+        if (!h.history.includes(todayStr)) {
+          h.history.push(todayStr);
+          updated++;
+        }
+      });
+      if (updated > 0) {
+        saveState();
+        triggerHaptic(14);
+        showToast(`Выполнено привычек: ${updated}`, 'green');
+        renderCurrentView(false);
+      }
+    }
+
+    function markNotificationRead(notifId) {
+      const inbox = getNotificationInbox();
+      const item = inbox.find(x => x.id === notifId);
+      if (item) item.read = true;
+      saveNotificationInbox(inbox);
+    }
+
+    function markAllNotificationsRead() {
+      const inbox = getNotificationInbox().map(x => ({ ...x, read: true }));
+      saveNotificationInbox(inbox);
+      renderNotificationsModalBody();
+    }
+
+    function clearNotificationInbox() {
+      saveNotificationInbox([]);
+      renderNotificationsModalBody();
+      showToast('История уведомлений очищена', 'blue');
+    }
+
+    function completeTaskFromReminder(taskId, notifId = '') {
+      if (notifId) markNotificationRead(notifId);
+      dismissReminderBanner();
+      const t = state.tasks.find(x => x.id === taskId);
+      if (t && !t.completed) {
+        toggleTaskDone(taskId);
+      }
+      const modalEl = document.getElementById('notificationsModal');
+      if (modalEl && !modalEl.classList.contains('hidden')) renderNotificationsModalBody();
+    }
+
+    function snoozeTaskReminder(taskId, addMins = 15, notifId = '') {
+      if (notifId) markNotificationRead(notifId);
+      dismissReminderBanner();
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t) return;
+      const base = new Date();
+      base.setMinutes(base.getMinutes() + addMins);
+      t.date = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+      t.time = `${String(base.getHours()).padStart(2, '0')}:${String(base.getMinutes()).padStart(2, '0')}`;
+      t.reminderOffsetMins = 0;
+      saveState();
+      renderCurrentView(false);
+      showToast(`Напоминание перенесено на ${t.time}`, 'blue');
+      const modalEl = document.getElementById('notificationsModal');
+      if (modalEl && !modalEl.classList.contains('hidden')) renderNotificationsModalBody();
+    }
+
+    function paySubFromReminder(subId, notifId = '') {
+      if (notifId) markNotificationRead(notifId);
+      dismissReminderBanner();
+      paySubscriptionNow(subId);
+      const modalEl = document.getElementById('notificationsModal');
+      if (modalEl && !modalEl.classList.contains('hidden')) renderNotificationsModalBody();
+    }
+
+    function sendTestNotification() {
+      const item = {
+        id: makeId('ntf'),
+        kind: 'test',
+        refId: '',
+        title: 'Проверка уведомлений AURA',
+        body: 'Звук, баннер и системные уведомления работают исправно.',
+        createdAt: Date.now(),
+        read: false
+      };
+      triggerReminderDelivery(item);
+      const modalEl = document.getElementById('notificationsModal');
+      if (modalEl && !modalEl.classList.contains('hidden')) renderNotificationsModalBody();
+    }
+
+    function openNotificationsModal() {
+      openModal('notificationsModal');
+      renderNotificationsModalBody();
+      setTimeout(() => {
+        const inbox = getNotificationInbox();
+        if (inbox.some(x => !x.read)) {
+          saveNotificationInbox(inbox.map(x => ({ ...x, read: true })));
+        }
+      }, 900);
+    }
+
+    function renderNotificationsModalBody() {
+      const box = document.getElementById('notifications-modal-body');
+      if (!box) return;
+      const prefs = getNotificationPrefs();
+      const sysPerm = getSystemNotificationStatus();
+      const inbox = getNotificationInbox();
+      const today = getLocalDateStr();
+      const tomorrow = offsetLocalDateStr(1);
+
+      const upcomingTasks = (state.tasks || [])
+        .filter(t => !t.completed && t.date && t.time && (t.date === today || t.date === tomorrow) && getEffectiveTaskOffsetMins(t, prefs) >= 0)
+        .sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))
+        .slice(0, 4);
+
+      const now = new Date();
+      const upcomingSubs = (state.subscriptions || [])
+        .map(sub => ({ sub, occ: getNextSubscriptionOccurrence(sub, now) }))
+        .filter(x => x.occ && x.occ.diffDays <= 3 && getEffectiveSubDaysBefore(x.sub, prefs) >= 0)
+        .sort((a, b) => a.occ.diffDays - b.occ.diffDays)
+        .slice(0, 3);
+
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+      box.innerHTML = `
+        <!-- System Notification Permission Status -->
+        <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/65 border border-white/[0.06] mb-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[13px] font-semibold text-white">Уведомления устройства</div>
+              <div class="text-[11px] text-[#8E8E93]">
+                ${sysPerm === 'granted'
+                  ? 'Разрешены — приходят в шторку и центр уведомлений'
+                  : sysPerm === 'denied'
+                    ? 'Заблокированы в браузере — работают внутри AURA'
+                    : 'Включите, чтобы получать системные оповещения'}
+              </div>
+            </div>
+            <button type="button" onclick="sendTestNotification()" class="px-2.5 py-1.5 rounded-[10px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11px] font-semibold text-white shrink-0 spring-tap">
+              Тест
+            </button>
+          </div>
+
+          ${sysPerm === 'default' ? `
+            <button type="button" onclick="requestSystemNotificationPermission()" class="w-full py-2 rounded-[11px] bg-[#0A84FF] text-white text-[12px] font-semibold spring-tap">
+              Разрешить системные уведомления
+            </button>
+          ` : ''}
+
+          ${isIOS && !isStandalone ? `
+            <div class="text-[11px] text-[#FF9F0A] leading-snug">
+              На iPhone системные push-уведомления работают после добавления AURA на экран «Домой» (Поделиться → На экран «Домой»).
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- Reminder Preferences -->
+        <div class="space-y-2 mb-4">
+          <button type="button" onclick="saveNotificationPrefs({ soundEnabled: !getNotificationPrefs().soundEnabled }); renderNotificationsModalBody();"
+            class="w-full p-3 rounded-[14px] bg-[#2C2C2E]/65 hover:bg-[#3A3A3C] flex items-center justify-between gap-3 text-left spring-tap">
+            <div>
+              <div class="text-[13px] font-medium text-white">Звуковой сигнал</div>
+              <div class="text-[11px] text-[#8E8E93]">Мягкий колокольчик при срабатывании</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${prefs.soundEnabled ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+              ${prefs.soundEnabled ? 'Вкл' : 'Выкл'}
+            </span>
+          </button>
+
+          <div class="grid grid-cols-2 gap-2">
+            <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65">
+              <label class="block text-[11px] text-[#8E8E93] mb-1">Задачи со временем</label>
+              <select onchange="saveNotificationPrefs({ defaultTaskOffsetMins: Number(this.value) }); renderNotificationsModalBody();"
+                class="w-full bg-[#1C1C1E] rounded-[10px] px-2.5 py-1.5 text-[12px] text-white focus:outline-none">
+                <option value="0" ${prefs.defaultTaskOffsetMins === 0 ? 'selected' : ''}>В момент события</option>
+                <option value="5" ${prefs.defaultTaskOffsetMins === 5 ? 'selected' : ''}>За 5 минут</option>
+                <option value="15" ${prefs.defaultTaskOffsetMins === 15 ? 'selected' : ''}>За 15 минут</option>
+                <option value="30" ${prefs.defaultTaskOffsetMins === 30 ? 'selected' : ''}>За 30 минут</option>
+                <option value="60" ${prefs.defaultTaskOffsetMins === 60 ? 'selected' : ''}>За 1 час</option>
+                <option value="-1" ${prefs.defaultTaskOffsetMins === -1 ? 'selected' : ''}>Выкл</option>
+              </select>
+            </div>
+            <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65">
+              <label class="block text-[11px] text-[#8E8E93] mb-1">Скорые подписки</label>
+              <select onchange="saveNotificationPrefs({ subRemindDaysBefore: Number(this.value) }); renderNotificationsModalBody();"
+                class="w-full bg-[#1C1C1E] rounded-[10px] px-2.5 py-1.5 text-[12px] text-white focus:outline-none">
+                <option value="0" ${prefs.subRemindDaysBefore === 0 ? 'selected' : ''}>В день списания</option>
+                <option value="1" ${prefs.subRemindDaysBefore === 1 ? 'selected' : ''}>За 1 день</option>
+                <option value="2" ${prefs.subRemindDaysBefore === 2 ? 'selected' : ''}>За 2 дня</option>
+                <option value="3" ${prefs.subRemindDaysBefore === 3 ? 'selected' : ''}>За 3 дня</option>
+                <option value="-1" ${prefs.subRemindDaysBefore === -1 ? 'selected' : ''}>Выкл</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="text-[13px] font-medium text-white">Вечерняя проверка привычек</div>
+              <div class="text-[11px] text-[#8E8E93]">Напомнит, если остались невыполненные на сегодня</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input type="time" value="${escapeHTML(prefs.eveningHabitReminderTime || '21:00')}"
+                onchange="saveNotificationPrefs({ eveningHabitReminderTime: this.value || '21:00', eveningHabitReminderEnabled: true }); renderNotificationsModalBody();"
+                aria-label="Время вечернего напоминания о привычках"
+                class="bg-[#1C1C1E] rounded-[10px] px-2 py-1 text-[12px] font-mono text-white focus:outline-none" />
+              <button type="button"
+                onclick="saveNotificationPrefs({ eveningHabitReminderEnabled: !getNotificationPrefs().eveningHabitReminderEnabled }); renderNotificationsModalBody();"
+                class="px-2.5 py-1 rounded-full text-[11px] font-semibold spring-tap ${prefs.eveningHabitReminderEnabled ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+                ${prefs.eveningHabitReminderEnabled ? 'Вкл' : 'Выкл'}
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upcoming Schedule -->
+        ${(() => {
+          const pendingTodayHabits = prefs.eveningHabitReminderEnabled
+            ? (state.habits || []).filter(h => h && !(Array.isArray(h.history) && h.history.includes(today)))
+            : [];
+          if (!upcomingTasks.length && !upcomingSubs.length && !pendingTodayHabits.length) return '';
+          return `
+          <div class="mb-4">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93] mb-2">Ближайшие напоминания</div>
+            <div class="space-y-1.5">
+              ${pendingTodayHabits.length > 0 ? `
+                <div onclick="closeModal('notificationsModal'); switchTab('habits');" class="p-2.5 rounded-[12px] bg-[#2C2C2E]/55 hover:bg-[#3A3A3C] flex items-center justify-between gap-2 cursor-pointer spring-tap">
+                  <div class="min-w-0">
+                    <div class="text-[12.5px] font-medium text-white truncate">Невыполненные привычки (${pendingTodayHabits.length})</div>
+                    <div class="text-[10.5px] text-[#BF5AF2] truncate">Сегодня в ${escapeHTML(prefs.eveningHabitReminderTime || '21:00')} • ${escapeHTML(pendingTodayHabits.slice(0, 2).map(h => h.name).join(', '))}${pendingTodayHabits.length > 2 ? '…' : ''}</div>
+                  </div>
+                  <i data-lucide="flame" class="w-3.5 h-3.5 text-[#BF5AF2] shrink-0"></i>
+                </div>
+              ` : ''}
+              ${upcomingTasks.map(t => `
+                <div onclick="closeModal('notificationsModal'); openTaskDetail('${t.id}')" class="p-2.5 rounded-[12px] bg-[#2C2C2E]/55 hover:bg-[#3A3A3C] flex items-center justify-between gap-2 cursor-pointer spring-tap">
+                  <div class="min-w-0">
+                    <div class="text-[12.5px] font-medium text-white truncate">${escapeHTML(t.title)}</div>
+                    <div class="text-[10.5px] text-[#8E8E93]">${t.date === today ? 'Сегодня' : 'Завтра'} в ${escapeHTML(t.time)} • ${formatReminderLeadLabel(getEffectiveTaskOffsetMins(t, prefs))}</div>
+                  </div>
+                  <i data-lucide="clock" class="w-3.5 h-3.5 text-[#0A84FF] shrink-0"></i>
+                </div>
+              `).join('')}
+              ${upcomingSubs.map(({ sub, occ }) => `
+                <div onclick="closeModal('notificationsModal'); switchTab('finance');" class="p-2.5 rounded-[12px] bg-[#2C2C2E]/55 hover:bg-[#3A3A3C] flex items-center justify-between gap-2 cursor-pointer spring-tap">
+                  <div class="min-w-0">
+                    <div class="text-[12.5px] font-medium text-white truncate">${escapeHTML(sub.name)}</div>
+                    <div class="text-[10.5px] text-[#FF9F0A]">${occ.diffDays === 0 ? 'Сегодня' : occ.diffDays === 1 ? 'Завтра' : `Через ${occ.diffDays} дн.`} • ${formatRub(sub.amount)}</div>
+                  </div>
+                  <i data-lucide="credit-card" class="w-3.5 h-3.5 text-[#FF9F0A] shrink-0"></i>
+                </div>
+              `).join('')}
+            </div>
+          </div>`;
+        })()}
+
+        <!-- Triggered Notifications Feed -->
+        <div>
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93]">История уведомлений</span>
+            ${inbox.length > 0 ? `
+              <button type="button" onclick="clearNotificationInbox()" class="text-[11px] text-[#8E8E93] hover:text-[#FF453A] spring-tap">Очистить</button>
+            ` : ''}
+          </div>
+          ${inbox.length === 0 ? `
+            <div class="p-5 rounded-[16px] bg-[#2C2C2E]/40 border border-white/[0.06] text-center text-[12px] text-[#8E8E93]">
+              Пока нет сработавших уведомлений. Укажите время у задачи или добавьте подписку с датой списания.
+            </div>
+          ` : `
+            <div class="space-y-2 max-h-[240px] overflow-y-auto pr-0.5">
+              ${inbox.map(item => {
+                const dt = new Date(item.createdAt || Date.now());
+                const timeLabel = dt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                return `
+                  <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 border border-white/[0.06] flex items-start justify-between gap-2.5">
+                    <div class="min-w-0 flex-1">
+                      <div class="flex items-center gap-1.5">
+                        ${!item.read ? '<span class="w-1.5 h-1.5 rounded-full bg-[#0A84FF] shrink-0"></span>' : ''}
+                        <span class="text-[12.5px] font-semibold text-white truncate">${escapeHTML(item.title)}</span>
+                      </div>
+                      <div class="text-[11px] text-[#AEAEB2] mt-0.5">${escapeHTML(item.body)}</div>
+                    </div>
+                    <span class="text-[10px] font-mono text-[#8E8E93] shrink-0">${timeLabel}</span>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+      if (window.lucide) {
+        try { lucide.createIcons({ root: box }); } catch (e) {}
+      }
     }
 
     const DEFAULT_EXPENSE_CATEGORIES = ['Еда', 'Транспорт и авто', 'Дом и связь', 'Досуг', 'Здоровье', 'Подписки', 'Другое'];
@@ -3888,7 +4642,7 @@
 
     // Mobile Bottom-Sheet Swipe-Down-to-Close Physics
     function initSheetSwipeDismiss() {
-      ['createModal', 'taskDetailModal', 'cloudModal'].forEach(modalId => {
+      ['createModal', 'taskDetailModal', 'notificationsModal', 'cloudModal'].forEach(modalId => {
         const overlay = document.getElementById(modalId);
         if (!overlay) return;
         const sheet = overlay.firstElementChild;
@@ -4989,7 +5743,7 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
                   ${showDateBadge && t.date ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${formatShortDate(t.date)}</span>` : ''}
-                  ${t.time ? `<span class="text-[11px] font-mono text-[#8E8E93]">${escapeHTML(t.time)}</span>` : ''}
+                  ${t.time ? `<span class="text-[11px] font-mono text-[#8E8E93] inline-flex items-center gap-1">${escapeHTML(t.time)}${getEffectiveTaskOffsetMins(t) >= 0 && !t.completed ? '<i data-lucide="bell" class="w-3 h-3 text-[#0A84FF]"></i>' : ''}</span>` : ''}
                   <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${escapeHTML(t.category || 'Личное')}</span>
                   <span class="text-[11px] px-2 py-0.5 rounded-md font-medium ${prioStyles[t.priority] || prioStyles.low}">${prioNames[t.priority] || 'Обычный'}</span>
                   ${t.recurrence && t.recurrence !== 'none' ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#0A84FF]/15 text-[#0A84FF] flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>Повтор</span>` : ''}
@@ -6715,6 +7469,17 @@
               </select>
             </div>
           </div>
+          <div>
+            <label class="block text-[12px] text-[#8E8E93] mb-1">Напоминание о списании</label>
+            <select id="f-sub-remind" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+              <option value="" ${existing?.remindDaysBefore === undefined || existing?.remindDaysBefore === null || existing?.remindDaysBefore === '' ? 'selected' : ''}>По умолчанию (как в настройках)</option>
+              <option value="0" ${Number(existing?.remindDaysBefore) === 0 ? 'selected' : ''}>В день списания</option>
+              <option value="1" ${Number(existing?.remindDaysBefore) === 1 ? 'selected' : ''}>За 1 день</option>
+              <option value="2" ${Number(existing?.remindDaysBefore) === 2 ? 'selected' : ''}>За 2 дня</option>
+              <option value="3" ${Number(existing?.remindDaysBefore) === 3 ? 'selected' : ''}>За 3 дня</option>
+              <option value="-1" ${Number(existing?.remindDaysBefore) === -1 ? 'selected' : ''}>Не напоминать</option>
+            </select>
+          </div>
           <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${existing ? 'Сохранить изменения' : 'Добавить регулярный платёж'}
           </button>
@@ -6729,6 +7494,8 @@
       const nextDay = Math.min(31, Math.max(1, parseInt(document.getElementById('f-sub-day').value, 10) || 1));
       const category = document.getElementById('f-sub-cat').value;
       const walletId = document.getElementById('f-sub-wallet')?.value || state.wallets[0]?.id || 'w_card';
+      const remindRaw = document.getElementById('f-sub-remind')?.value ?? '';
+      const remindDaysBefore = remindRaw === '' ? null : Number(remindRaw);
       if (!name || !amount) return;
       if (!Array.isArray(state.subscriptions)) state.subscriptions = [];
 
@@ -6740,10 +7507,11 @@
           sub.nextDay = nextDay;
           sub.category = category;
           sub.walletId = walletId;
+          sub.remindDaysBefore = remindDaysBefore;
         }
         showToast('Подписка обновлена', 'green');
       } else {
-        state.subscriptions.push({ id: makeId('sub'), name, amount, cycle: 'monthly', category, walletId, nextDay, paidMonths: [] });
+        state.subscriptions.push({ id: makeId('sub'), name, amount, cycle: 'monthly', category, walletId, nextDay, remindDaysBefore, paidMonths: [] });
         showToast('Регулярный платёж добавлен', 'blue');
       }
       saveState();
@@ -7233,7 +8001,7 @@
     let lastFocusedBeforeModal = null;
 
     function getVisibleModal() {
-      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'cloudModal'];
+      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'notificationsModal', 'cloudModal'];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return el;
@@ -7404,16 +8172,30 @@
                 </select>
               </div>
             </div>
-            <div>
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Повторение</label>
-              <select id="f-task-rec" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                <option value="none">Без повтора</option>
-                <option value="daily">Каждый день</option>
-                <option value="weekdays">По будням (Пн–Пт)</option>
-                <option value="2on2off">График 2/2 (2 раб. / 2 вых.)</option>
-                <option value="weekly">Каждую неделю</option>
-                <option value="monthly">Каждый месяц</option>
-              </select>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">Повторение</label>
+                <select id="f-task-rec" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                  <option value="none">Без повтора</option>
+                  <option value="daily">Каждый день</option>
+                  <option value="weekdays">По будням (Пн–Пт)</option>
+                  <option value="2on2off">График 2/2 (2 раб. / 2 вых.)</option>
+                  <option value="weekly">Каждую неделю</option>
+                  <option value="monthly">Каждый месяц</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">Напоминание</label>
+                <select id="f-task-remind" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                  <option value="">По умолчанию</option>
+                  <option value="0">В момент события</option>
+                  <option value="5">За 5 минут</option>
+                  <option value="15">За 15 минут</option>
+                  <option value="30">За 30 минут</option>
+                  <option value="60">За 1 час</option>
+                  <option value="-1">Без напоминания</option>
+                </select>
+              </div>
             </div>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Заметка (необязательно)</label>
@@ -7622,6 +8404,8 @@
       const category = document.getElementById('f-task-cat').value;
       const priority = document.getElementById('f-task-prio').value;
       const recurrence = document.getElementById('f-task-rec').value;
+      const remindRaw = document.getElementById('f-task-remind')?.value ?? '';
+      const reminderOffsetMins = remindRaw === '' ? null : Number(remindRaw);
       const notes = document.getElementById('f-task-notes').value.trim();
       if (!title) return;
 
@@ -7633,6 +8417,7 @@
         category,
         priority,
         recurrence,
+        reminderOffsetMins,
         completed: false,
         notes,
         subtasks: []
@@ -7789,6 +8574,19 @@
                 <option value="low" ${t.priority === 'low' ? 'selected' : ''}>Обычный</option>
               </select>
             </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-[#8E8E93] mb-1">Напоминание (работает при указанном времени)</label>
+            <select onchange="updateTaskField('${t.id}', 'reminderOffsetMins', this.value === '' ? null : Number(this.value))" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+              <option value="" ${t.reminderOffsetMins === undefined || t.reminderOffsetMins === null || t.reminderOffsetMins === '' ? 'selected' : ''}>По умолчанию (как в настройках)</option>
+              <option value="0" ${Number(t.reminderOffsetMins) === 0 ? 'selected' : ''}>В момент события</option>
+              <option value="5" ${Number(t.reminderOffsetMins) === 5 ? 'selected' : ''}>За 5 минут</option>
+              <option value="15" ${Number(t.reminderOffsetMins) === 15 ? 'selected' : ''}>За 15 минут</option>
+              <option value="30" ${Number(t.reminderOffsetMins) === 30 ? 'selected' : ''}>За 30 минут</option>
+              <option value="60" ${Number(t.reminderOffsetMins) === 60 ? 'selected' : ''}>За 1 час</option>
+              <option value="-1" ${Number(t.reminderOffsetMins) === -1 ? 'selected' : ''}>Без напоминания</option>
+            </select>
           </div>
 
           <div>
@@ -8311,6 +9109,16 @@
               </div>
               <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${privacyMode ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
                 ${privacyMode ? 'Вкл' : 'Выкл'}
+              </span>
+            </button>
+
+            <button type="button" onclick="closeModal('cloudModal'); openNotificationsModal();" class="w-full p-3 rounded-[14px] bg-[#2C2C2E]/65 hover:bg-[#3A3A3C] flex items-center justify-between gap-3 text-left spring-tap">
+              <div>
+                <div class="text-[13px] font-medium text-white">Напоминания и уведомления</div>
+                <div class="text-[11px] text-[#8E8E93]">Задачи по времени и скорые подписки</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${getNotificationPrefs().enabled ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+                ${getNotificationPrefs().enabled ? 'Активны' : 'Выкл'}
               </span>
             </button>
           </div>
@@ -9712,6 +10520,15 @@
       }
       try { switchTab('overview'); } catch (err) { console.error('Initial view render error:', err); }
       requestAnimationFrame(positionNavPills);
+      try {
+        updateNotificationBadgeUI();
+        runNotificationCheck();
+        setInterval(runNotificationCheck, 15000);
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) runNotificationCheck();
+        });
+        window.addEventListener('focus', () => runNotificationCheck());
+      } catch (e) {}
       try { initPWAInstallHint(); } catch (e) {}
       try { maybeShowOnboarding(); } catch (e) {}
       await initSupabase();
