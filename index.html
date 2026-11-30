@@ -3493,11 +3493,101 @@
       } catch (e) {}
     }
 
+    const DEFAULT_EXPENSE_CATEGORIES = ['Еда', 'Транспорт и авто', 'Дом и связь', 'Досуг', 'Здоровье', 'Подписки', 'Другое'];
+    const DEFAULT_INCOME_CATEGORIES = ['Зарплата', 'Подработка', 'Фриланс', 'Стипендия', 'Подарки', 'Кэшбэк и проценты', 'Продажи', 'Возврат', 'Другой доход'];
+
+    function getExpenseFinanceCategories() {
+      const budgetKeys = Object.keys(state.budgets || {}).filter(k => k && k !== 'Доход');
+      return Array.from(new Set([...budgetKeys, ...DEFAULT_EXPENSE_CATEGORIES]));
+    }
+
+    function getIncomeFinanceCategories() {
+      const customIncome = (state.transactions || [])
+        .filter(t => t && t.type === 'income' && typeof t.category === 'string' && t.category.trim() && t.category.trim() !== 'Доход')
+        .map(t => t.category.trim());
+      return Array.from(new Set([...DEFAULT_INCOME_CATEGORIES, ...customIncome]));
+    }
+
+    function getFinanceCategoriesForType(txType, currentSelected = '') {
+      const baseList = txType === 'income' ? getIncomeFinanceCategories() : getExpenseFinanceCategories();
+      const cur = String(currentSelected || '').trim();
+      if (cur && cur !== 'Перевод' && !baseList.includes(cur)) {
+        return [cur, ...baseList];
+      }
+      return baseList;
+    }
+
     function getAllFinanceCategories() {
-      const base = ['Еда', 'Транспорт и авто', 'Дом и связь', 'Досуг', 'Здоровье', 'Подписки', 'Доход', 'Другое'];
-      const budgetKeys = Object.keys(state.budgets || {});
-      const set = new Set([...budgetKeys, ...base]);
-      return Array.from(set);
+      return Array.from(new Set([...getExpenseFinanceCategories(), ...getIncomeFinanceCategories()]));
+    }
+
+    function formatDotNumberValue(rawValue, { allowNegative = false, allowDecimal = true } = {}) {
+      let str = String(rawValue ?? '').trim();
+      if (!str) return '';
+      let sign = '';
+      if (allowNegative && str.startsWith('-')) {
+        sign = '-';
+      }
+      str = str.replace(/[\s .]/g, '');
+      let intPart = '';
+      let decPart = '';
+      let hasComma = false;
+
+      if (allowDecimal && str.includes(',')) {
+        const commaIdx = str.indexOf(',');
+        intPart = str.slice(0, commaIdx).replace(/\D/g, '');
+        decPart = str.slice(commaIdx + 1).replace(/\D/g, '').slice(0, 2);
+        hasComma = true;
+      } else {
+        intPart = str.replace(/\D/g, '');
+      }
+
+      if (!intPart && !hasComma) return sign;
+      if (!intPart && hasComma) intPart = '0';
+      if (intPart.length > 1) {
+        intPart = intPart.replace(/^0+/, '') || '0';
+      }
+      intPart = intPart.slice(0, 12);
+      const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+      return sign + groupedInt + (hasComma ? ',' + decPart : '');
+    }
+
+    function formatMoneyInput(el, opts = {}) {
+      if (!el) return;
+      const raw = String(el.value || '');
+      const selStart = typeof el.selectionStart === 'number' ? el.selectionStart : raw.length;
+      const isSignificant = (ch) => /\d/.test(ch) || ch === ',' || (Boolean(opts.allowNegative) && ch === '-');
+
+      let sigBeforeCursor = 0;
+      for (let i = 0; i < selStart; i++) {
+        if (isSignificant(raw[i])) sigBeforeCursor++;
+      }
+
+      const formatted = formatDotNumberValue(raw, opts);
+      el.value = formatted;
+
+      if (typeof el.setSelectionRange === 'function' && document.activeElement === el) {
+        let seen = 0;
+        let newPos = formatted.length;
+        for (let i = 0; i < formatted.length; i++) {
+          if (seen >= sigBeforeCursor) {
+            newPos = i;
+            break;
+          }
+          if (isSignificant(formatted[i])) seen++;
+        }
+        try { el.setSelectionRange(newPos, newPos); } catch (e) {}
+      }
+    }
+
+    function parseFormattedMoney(rawValue) {
+      const cleaned = String(rawValue ?? '')
+        .trim()
+        .replace(/[\s .]/g, '')
+        .replace(',', '.');
+      if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
+      const num = parseFloat(cleaned);
+      return Number.isFinite(num) ? num : NaN;
     }
 
     function getAllTaskCategories() {
@@ -6511,7 +6601,9 @@
           </div>
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">${existing ? 'Текущий фактический баланс (₽)' : 'Начальный баланс (₽)'}</label>
-            <input id="f-wal-balance" required type="number" step="any" value="${currentBal}"
+            <input id="f-wal-balance" required type="text" inputmode="decimal" autocomplete="off"
+              value="${escapeHTML(formatDotNumberValue(currentBal, { allowNegative: true }))}"
+              oninput="formatMoneyInput(this, { allowNegative: true })"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
           <div>
@@ -6542,7 +6634,7 @@
     function submitWalletForm(e, walletId) {
       e.preventDefault();
       const name = document.getElementById('f-wal-name').value.trim();
-      const targetBal = parseFloat(document.getElementById('f-wal-balance').value) || 0;
+      const targetBal = parseFormattedMoney(document.getElementById('f-wal-balance').value) || 0;
       const icon = document.querySelector('input[name="fWalIcon"]:checked')?.value || '💳';
       if (!name) return;
 
@@ -6583,7 +6675,7 @@
     // Subscription Add / Edit / Wallet Choice / Anti-double-pay
     function openSubscriptionModal(subId = null) {
       const existing = subId ? (state.subscriptions || []).find(x => x.id === subId) : null;
-      const cats = getAllFinanceCategories().filter(c => c !== 'Доход');
+      const cats = getExpenseFinanceCategories();
       const selectedWalletId = existing?.walletId || state.wallets[0]?.id || '';
       openModal('createModal');
       document.getElementById('create-modal-heading').textContent = existing ? 'Редактировать подписку' : 'Новая подписка / регулярный платёж';
@@ -6598,7 +6690,9 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма в месяц (₽)</label>
-              <input id="f-sub-amount" required type="number" min="1" step="any" value="${existing ? existing.amount : ''}" placeholder="990"
+              <input id="f-sub-amount" required type="text" inputmode="decimal" autocomplete="off"
+                value="${existing ? escapeHTML(formatDotNumberValue(existing.amount)) : ''}"
+                oninput="formatMoneyInput(this)" placeholder="1.490"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[15px] font-mono text-white focus:outline-none" />
             </div>
             <div>
@@ -6631,7 +6725,7 @@
     function submitSubscriptionForm(e, subId) {
       e.preventDefault();
       const name = document.getElementById('f-sub-name').value.trim();
-      const amount = parseFloat(document.getElementById('f-sub-amount').value);
+      const amount = parseFormattedMoney(document.getElementById('f-sub-amount').value);
       const nextDay = Math.min(31, Math.max(1, parseInt(document.getElementById('f-sub-day').value, 10) || 1));
       const category = document.getElementById('f-sub-cat').value;
       const walletId = document.getElementById('f-sub-wallet')?.value || state.wallets[0]?.id || 'w_card';
@@ -6709,26 +6803,29 @@
       document.getElementById('create-modal-heading').textContent = 'Редактировать операцию';
       document.getElementById('create-segments').classList.add('hidden');
       const isTr = tx.type === 'transfer';
+      const initialCats = getFinanceCategoriesForType(tx.type === 'income' ? 'income' : 'expense', tx.category);
       document.getElementById('create-form-body').innerHTML = `
         <form onsubmit="saveEditedTx(event, '${tx.id}')" class="space-y-3.5">
           <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Тип операции">
             <label class="cursor-pointer">
-              <input type="radio" name="eTxType" value="expense" ${tx.type === 'expense' ? 'checked' : ''} onchange="toggleTransferField(false)" class="peer hidden" />
+              <input type="radio" name="eTxType" value="expense" ${tx.type === 'expense' ? 'checked' : ''} onchange="handleTxTypeChange('expense', 'edit')" class="peer hidden" />
               <div data-tx-kind="expense" class="tx-type-pill py-2 text-center rounded-[11px] bg-[#2C2C2E] text-[12px] text-[#8E8E93] font-semibold">− Расход</div>
             </label>
             <label class="cursor-pointer">
-              <input type="radio" name="eTxType" value="income" ${tx.type === 'income' ? 'checked' : ''} onchange="toggleTransferField(false)" class="peer hidden" />
+              <input type="radio" name="eTxType" value="income" ${tx.type === 'income' ? 'checked' : ''} onchange="handleTxTypeChange('income', 'edit')" class="peer hidden" />
               <div data-tx-kind="income" class="tx-type-pill py-2 text-center rounded-[11px] bg-[#2C2C2E] text-[12px] text-[#8E8E93] font-semibold">+ Доход</div>
             </label>
             <label class="cursor-pointer">
-              <input type="radio" name="eTxType" value="transfer" ${isTr ? 'checked' : ''} onchange="toggleTransferField(true)" class="peer hidden" />
+              <input type="radio" name="eTxType" value="transfer" ${isTr ? 'checked' : ''} onchange="handleTxTypeChange('transfer', 'edit')" class="peer hidden" />
               <div data-tx-kind="transfer" class="tx-type-pill py-2 text-center rounded-[11px] bg-[#2C2C2E] text-[12px] text-[#8E8E93] font-semibold">⇄ Перевод</div>
             </label>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма (₽)</label>
-              <input id="e-tx-amount" required type="number" min="1" step="any" value="${tx.amount}"
+              <input id="e-tx-amount" required type="text" inputmode="decimal" autocomplete="off"
+                value="${escapeHTML(formatDotNumberValue(tx.amount))}"
+                oninput="formatMoneyInput(this)" placeholder="1.500"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
             </div>
             <div>
@@ -6747,7 +6844,7 @@
             <div id="f-tx-cat-wrap" class="${isTr ? 'hidden' : ''}">
               <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
               <select id="e-tx-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                ${getAllFinanceCategories().map(c => `<option value="${escapeHTML(c)}" ${tx.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+                ${initialCats.map(c => `<option value="${escapeHTML(c)}" ${tx.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
               </select>
             </div>
             <div id="f-tx-towallet-wrap" class="${isTr ? '' : 'hidden'}">
@@ -6774,7 +6871,7 @@
       const tx = state.transactions.find(x => x.id === txId);
       if (!tx) return;
       const type = document.querySelector('input[name="eTxType"]:checked').value;
-      const amount = parseFloat(document.getElementById('e-tx-amount').value);
+      const amount = parseFormattedMoney(document.getElementById('e-tx-amount').value);
       if (!amount || amount <= 0) return;
 
       tx.type = type;
@@ -6893,7 +6990,9 @@
             </div>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
-              <input id="e-goal-target" type="number" min="0" step="any" value="${g.targetAmount || ''}" placeholder="500000"
+              <input id="e-goal-target" type="text" inputmode="decimal" autocomplete="off"
+                value="${g.targetAmount ? escapeHTML(formatDotNumberValue(g.targetAmount)) : ''}"
+                oninput="formatMoneyInput(this)" placeholder="500.000"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
             </div>
           </div>
@@ -6914,7 +7013,7 @@
       g.category = document.getElementById('e-goal-cat').value;
       g.deadline = document.getElementById('e-goal-dead').value.trim() || 'Без срока';
       const wId = document.getElementById('e-goal-wallet')?.value || '';
-      const tAmt = parseFloat(document.getElementById('e-goal-target')?.value) || 0;
+      const tAmt = parseFormattedMoney(document.getElementById('e-goal-target')?.value) || 0;
       g.linkedWalletId = (wId && tAmt > 0) ? wId : '';
       g.targetAmount = (wId && tAmt > 0) ? tAmt : 0;
       saveState();
@@ -7003,7 +7102,8 @@
           </div>
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">Месячный лимит расходов (₽)</label>
-            <input id="new-cat-limit" type="number" min="0" step="500" required value="5000"
+            <input id="new-cat-limit" type="text" inputmode="numeric" autocomplete="off" required value="5.000"
+              oninput="formatMoneyInput(this, { allowDecimal: false })"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
           <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
@@ -7016,7 +7116,7 @@
     function submitNewCategoryBudget(e) {
       e.preventDefault();
       const name = document.getElementById('new-cat-name').value.trim();
-      const limit = Number(document.getElementById('new-cat-limit').value) || 0;
+      const limit = Math.max(0, Math.round(parseFormattedMoney(document.getElementById('new-cat-limit').value) || 0));
       if (!name) return;
       state.budgets[name] = limit;
       saveState();
@@ -7043,7 +7143,9 @@
         <form onsubmit="saveCategoryBudget(event, '${escapeHTML(cat)}')" class="space-y-4">
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">Месячный лимит расходов (₽)</label>
-            <input id="budget-limit-input" type="number" min="0" step="500" required value="${currentLimit}"
+            <input id="budget-limit-input" type="text" inputmode="numeric" autocomplete="off" required
+              value="${escapeHTML(formatDotNumberValue(currentLimit, { allowDecimal: false }))}"
+              oninput="formatMoneyInput(this, { allowDecimal: false })"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
           <div class="flex items-center gap-2">
@@ -7060,7 +7162,7 @@
 
     function saveCategoryBudget(e, cat) {
       e.preventDefault();
-      const val = Number(document.getElementById('budget-limit-input').value) || 0;
+      const val = Math.max(0, Math.round(parseFormattedMoney(document.getElementById('budget-limit-input').value) || 0));
       state.budgets[cat] = val;
       saveState();
       closeModal('createModal');
@@ -7328,22 +7430,23 @@
           <form onsubmit="submitNewTx(event)" class="space-y-3.5">
             <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Тип операции">
               <label class="cursor-pointer">
-                <input type="radio" name="fTxType" value="expense" checked onchange="toggleTransferField(false)" class="peer hidden" />
+                <input type="radio" name="fTxType" value="expense" checked onchange="handleTxTypeChange('expense', 'create')" class="peer hidden" />
                 <div data-tx-kind="expense" class="tx-type-pill py-2 text-center rounded-[11px] bg-[#2C2C2E] text-[12px] text-[#8E8E93] font-semibold">− Расход</div>
               </label>
               <label class="cursor-pointer">
-                <input type="radio" name="fTxType" value="income" onchange="toggleTransferField(false)" class="peer hidden" />
+                <input type="radio" name="fTxType" value="income" onchange="handleTxTypeChange('income', 'create')" class="peer hidden" />
                 <div data-tx-kind="income" class="tx-type-pill py-2 text-center rounded-[11px] bg-[#2C2C2E] text-[12px] text-[#8E8E93] font-semibold">+ Доход</div>
               </label>
               <label class="cursor-pointer">
-                <input type="radio" name="fTxType" value="transfer" onchange="toggleTransferField(true)" class="peer hidden" />
+                <input type="radio" name="fTxType" value="transfer" onchange="handleTxTypeChange('transfer', 'create')" class="peer hidden" />
                 <div data-tx-kind="transfer" class="tx-type-pill py-2 text-center rounded-[11px] bg-[#2C2C2E] text-[12px] text-[#8E8E93] font-semibold">⇄ Перевод</div>
               </label>
             </div>
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма (₽)</label>
-                <input id="f-tx-amount" required type="number" min="1" step="any" placeholder="1500"
+                <input id="f-tx-amount" required type="text" inputmode="decimal" autocomplete="off"
+                  oninput="formatMoneyInput(this)" placeholder="1.500"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
               </div>
               <div>
@@ -7362,7 +7465,7 @@
               <div id="f-tx-cat-wrap">
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
                 <select id="f-tx-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                  ${getAllFinanceCategories().map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')}
+                  ${getExpenseFinanceCategories().map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')}
                 </select>
               </div>
               <div id="f-tx-towallet-wrap" class="hidden">
@@ -7461,7 +7564,8 @@
               </div>
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
-                <input id="f-goal-target" type="number" min="0" step="any" placeholder="500000"
+                <input id="f-goal-target" type="text" inputmode="decimal" autocomplete="off"
+                  oninput="formatMoneyInput(this)" placeholder="500.000"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
               </div>
             </div>
@@ -7484,6 +7588,30 @@
       const toWrap = document.getElementById('f-tx-towallet-wrap');
       if (catWrap) catWrap.classList.toggle('hidden', isTransfer);
       if (toWrap) toWrap.classList.toggle('hidden', !isTransfer);
+    }
+
+    function handleTxTypeChange(txType, mode = 'create') {
+      const isTransfer = txType === 'transfer';
+      toggleTransferField(isTransfer);
+
+      const catSelect = document.getElementById(mode === 'edit' ? 'e-tx-cat' : 'f-tx-cat');
+      if (catSelect && !isTransfer) {
+        const currentVal = catSelect.value;
+        const list = txType === 'income' ? getIncomeFinanceCategories() : getExpenseFinanceCategories();
+        const nextSelected = list.includes(currentVal) ? currentVal : list[0];
+        catSelect.innerHTML = list
+          .map(c => `<option value="${escapeHTML(c)}" ${c === nextSelected ? 'selected' : ''}>${escapeHTML(c)}</option>`)
+          .join('');
+      }
+
+      const noteInput = document.getElementById(mode === 'edit' ? 'e-tx-note' : 'f-tx-note');
+      if (noteInput) {
+        noteInput.placeholder = txType === 'income'
+          ? 'Например: Зарплата, аванс или подработка'
+          : txType === 'transfer'
+            ? 'Например: Перевод на накопительный'
+            : 'Например: Кофе и обед';
+      }
     }
 
     function submitNewTask(e) {
@@ -7525,7 +7653,7 @@
     function submitNewTx(e) {
       e.preventDefault();
       const type = document.querySelector('input[name="fTxType"]:checked').value;
-      const amount = parseFloat(document.getElementById('f-tx-amount').value);
+      const amount = parseFormattedMoney(document.getElementById('f-tx-amount').value);
       const date = document.getElementById('f-tx-date').value || getLocalDateStr();
       const walletId = document.getElementById('f-tx-wallet').value;
       const toWalletId = document.getElementById('f-tx-towallet')?.value || '';
@@ -7587,7 +7715,7 @@
         : [];
 
       const linkedWalletId = document.getElementById('f-goal-wallet')?.value || '';
-      const targetAmount = parseFloat(document.getElementById('f-goal-target')?.value) || 0;
+      const targetAmount = parseFormattedMoney(document.getElementById('f-goal-target')?.value) || 0;
       state.goals.push({
         id: makeId('g'),
         title,
