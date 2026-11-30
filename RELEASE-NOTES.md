@@ -1,9 +1,20 @@
-# AURA Security 2.6.1 — password change hotfix
+# AURA Security Center — 2.7.0
 
-- Corrected Supabase reauthentication OTP length to 8 digits (the standard reauthentication template uses an 8-digit token).
-- Added explicit diagnostics for reauthentication email delivery failures, including SMTP and Reauthentication template guidance.
-- Added targeted handling for email rate limits, unconfirmed email, invalid nonce, incorrect current password, and same-password errors.
-- Added safe console diagnostics (error code/status/message only; never logs password or OTP).
-- Service Worker cache bumped to v34.
+## Added
+- Account security overview in the profile: email confirmation, TOTP MFA, and current-session status.
+- Email address change flow with password reauthentication and Supabase confirmation email.
+- Password change and recovery enforce a 12-character minimum in the client UI.
+- Client-side 60-second cooldown for reauthentication email requests.
+- Confirmation before signing out other sessions.
+- Service Worker cache bumped to v35 so deployed clients fetch the updated app.
 
-The server-side SMTP provider and Supabase Dashboard settings cannot be changed from a static frontend build. No user data or database schema is changed.
+## Existing security flows retained
+- Supabase email reauthentication nonce + current password for password changes.
+- TOTP enrollment, challenge, verification, and unenrollment.
+- Sign out other sessions via Supabase Auth.
+- Email confirmation and password recovery flows.
+
+## Important boundaries
+- The frontend cannot change Supabase SMTP, Auth security notification toggles, password policy settings, MFA policy, or RLS policies. Configure and verify these in the Supabase Dashboard.
+- Supabase client APIs do not expose a reliable list of all active devices/sessions for this static app. The app can revoke other sessions, but cannot show a complete device inventory.
+- Phone number management and linked OAuth provider unlinking are not enabled because the current app flow is email/password + TOTP; adding them requires deliberate provider and recovery design.
