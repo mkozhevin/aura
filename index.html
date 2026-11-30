@@ -8,11 +8,11 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AURA" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta id="meta-theme-color" name="theme-color" content="#000000" />
+  <meta id="meta-theme-color" name="theme-color" content="#F5F6F1" />
   <meta name="description" content="AURA — простой личный планер: задачи, привычки, финансы, цели и фокус в одном пространстве." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
-  <meta property="og:title" content="AURA — Personal Life OS & Analytics" />
+  <meta property="og:title" content="AURA — Atelier Edition & Personal Planner" />
   <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
   <meta property="og:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <meta property="og:image:width" content="1200" />
@@ -570,6 +570,128 @@
     @media (prefers-reduced-motion: reduce) {
       html[data-theme="atelier"] .ios-card, html[data-theme="atelier"] .spring-tap { transition: none !important; }
     }
+
+    /* AURA Atelier — Stage 2: screen-level visual system */
+    html[data-theme="atelier"] { --aura-ink:#24352B; --aura-muted:#7B887F; --aura-line:rgba(37,67,48,.10); --aura-accent:#287A59; }
+    html[data-theme="atelier"] .ios-main-wrap { max-width:1320px !important; }
+    html[data-theme="atelier"] header { padding:18px 0 20px; border-bottom:1px solid var(--aura-line); margin-bottom:26px !important; }
+    html[data-theme="atelier"] #header-title { color:#203329 !important; font-size:clamp(28px,3vw,36px) !important; letter-spacing:-.045em; }
+    html[data-theme="atelier"] header button { min-height:40px; }
+    html[data-theme="atelier"] aside > div { background:rgba(250,251,247,.86) !important; border:1px solid rgba(37,67,48,.09) !important; box-shadow:0 18px 55px rgba(38,63,45,.06); }
+    html[data-theme="atelier"] .desk-nav-btn, html[data-theme="atelier"] .mob-nav-btn { transition:background .2s ease,color .2s ease,transform .2s ease; }
+    html[data-theme="atelier"] .desk-nav-btn[aria-current="page"] { background:#E8F1E9; }
+    html[data-theme="atelier"] .desk-nav-btn:hover { background:#F0F4EF; }
+    html[data-theme="atelier"] #view-root { color:#26372D; }
+    html[data-theme="atelier"] #view-root .ios-card { box-shadow:0 2px 3px rgba(32,54,39,.025),0 12px 30px rgba(32,54,39,.045); }
+    html[data-theme="atelier"] #view-root .ios-card:hover { border-color:rgba(40,122,89,.18) !important; }
+    html[data-theme="atelier"] #view-root h2 { color:#23372B !important; }
+    html[data-theme="atelier"] #view-root button:not(.bg-\[\#287A59\]) { transition:transform .18s ease,background-color .18s ease,border-color .18s ease; }
+    html[data-theme="atelier"] #view-root button:focus-visible, html[data-theme="atelier"] header button:focus-visible { outline:3px solid rgba(40,122,89,.35); outline-offset:2px; }
+    .aura-day-hero { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:176px; padding:28px 32px; margin:0 0 22px; border-radius:28px; color:#F7FBF6; background:linear-gradient(112deg,#244C39 0%,#326B4D 55%,#5A8865 100%); box-shadow:0 18px 44px rgba(37,83,55,.16); }
+    .aura-day-copy,.aura-hero-progress { position:relative; z-index:2; }
+    .aura-eyebrow { display:flex; align-items:center; gap:9px; color:rgba(247,251,246,.72); font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:capitalize; }
+    .aura-live-dot { width:7px; height:7px; border-radius:50%; background:#C5E6B9; box-shadow:0 0 0 4px rgba(197,230,185,.13); }
+    .aura-day-copy h2 { margin:12px 0 5px; color:#fff !important; font-size:clamp(27px,3.2vw,38px); line-height:1.08; letter-spacing:-.045em; font-weight:750; }
+    .aura-day-copy p { margin:0; color:rgba(247,251,246,.76); font-size:14px; }
+    .aura-hero-progress { display:flex; align-items:center; gap:14px; padding:12px 16px 12px 12px; border:1px solid rgba(255,255,255,.17); background:rgba(255,255,255,.10); border-radius:20px; backdrop-filter:blur(14px); }
+    .aura-progress-ring { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(#D8EBCB var(--progress),rgba(255,255,255,.18) 0); position:relative; }
+    .aura-progress-ring:before { content:""; position:absolute; inset:5px; border-radius:50%; background:#326B4D; }
+    .aura-progress-ring span { position:relative; z-index:1; color:#fff; font-size:17px; font-weight:750; }
+    .aura-progress-ring small { font-size:10px; margin-left:1px; }
+    .aura-hero-progress strong,.aura-hero-progress small { display:block; white-space:nowrap; }
+    .aura-hero-progress strong { font-size:13px; color:#fff; }
+    .aura-hero-progress small { margin-top:4px; font-size:11px; color:rgba(255,255,255,.68); }
+    .aura-hero-decoration { position:absolute; z-index:1; width:290px; height:290px; right:17%; top:-190px; border:1px solid rgba(255,255,255,.11); border-radius:50%; box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025); }
+    html[data-theme="atelier"] #view-root .grid > .ios-card, html[data-theme="atelier"] #view-root .ios-card { backdrop-filter:saturate(115%); }
+    html[data-theme="atelier"] #view-root input, html[data-theme="atelier"] #view-root select, html[data-theme="atelier"] #view-root textarea { min-height:40px; }
+    html[data-theme="atelier"] #view-root .bg-\[\#0A84FF\], html[data-theme="atelier"] #view-root .bg-\[\#30D158\] { background:#287A59 !important; color:white !important; }
+    html[data-theme="atelier"] #view-root .text-\[\#0A84FF\] { color:#287A59 !important; }
+    html[data-theme="atelier"] #view-root .text-\[\#30D158\] { color:#39845B !important; }
+    html[data-theme="atelier"] #view-root .border-white\/\[0\.08\], html[data-theme="atelier"] #view-root .border-white\/\[0\.07\] { border-color:var(--aura-line) !important; }
+    @media(max-width:700px) { .aura-day-hero { align-items:flex-start; flex-direction:column; gap:18px; padding:23px 22px; min-height:0; border-radius:23px; } .aura-hero-progress { padding:9px 13px 9px 9px; } .aura-hero-decoration { right:-80px; top:-210px; } html[data-theme="atelier"] header { padding:10px 0 16px; } }
+    @media(min-width:1024px) { html[data-theme="atelier"] aside { width:278px !important; padding:18px 14px 18px 18px; } html[data-theme="atelier"] main { padding-left:278px !important; } }
+    @media(prefers-reduced-motion:reduce) { .aura-day-hero *, .aura-day-hero { animation:none !important; transition:none !important; } }
+
+
+    /* Stage 3 — editorial insight panels for Tasks and Habits */
+    .atelier-insight-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 22px; }
+    .atelier-insight { min-width:0; padding:17px 18px; border:1px solid rgba(105,125,109,.16); border-radius:20px; background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(244,247,241,.92)); box-shadow:0 8px 26px rgba(32,54,39,.045); }
+    .atelier-insight-primary { background:linear-gradient(145deg,#edf5ed,#e4eee5); border-color:rgba(40,122,89,.18); }
+    .atelier-insight-label { color:#718076; font-size:11px; font-weight:700; letter-spacing:.075em; text-transform:uppercase; }
+    .atelier-insight-value { margin-top:9px; color:#24352b; font-size:30px; line-height:1; font-weight:750; letter-spacing:-.055em; }
+    .atelier-insight-value span { color:#8b998f; font-size:16px; font-weight:600; letter-spacing:-.02em; }
+    .atelier-insight-foot { margin-top:8px; color:#758279; font-size:11px; font-weight:550; }
+    .atelier-insight-track { height:5px; margin-top:13px; overflow:hidden; border-radius:99px; background:rgba(53,91,64,.12); }
+    .atelier-insight-track span { display:block; height:100%; border-radius:99px; background:#39845f; transition:width .35s ease; }
+    html:not([data-theme="atelier"]) .atelier-insight { background:var(--bg-surface-2,#1c1c1e); border-color:var(--hairline,rgba(255,255,255,.08)); }
+    html:not([data-theme="atelier"]) .atelier-insight-primary { background:var(--bg-surface-3,#2c2c2e); }
+    html:not([data-theme="atelier"]) .atelier-insight-value { color:inherit; }
+    html:not([data-theme="atelier"]) .atelier-insight-label, html:not([data-theme="atelier"]) .atelier-insight-foot { color:#92929a; }
+    @media (max-width:640px) { .atelier-insight-grid { gap:8px; margin-bottom:16px; } .atelier-insight { padding:13px 12px; border-radius:16px; } .atelier-insight-value { font-size:24px; } .atelier-insight-value span { font-size:13px; } .atelier-insight-label { font-size:9px; letter-spacing:.045em; } .atelier-insight-foot { font-size:10px; } }
+    @media (max-width:370px) { .atelier-insight-grid { grid-template-columns:1fr 1fr; } .atelier-insight-primary { grid-column:1/-1; } }
+
+
+    /* AURA Atelier — complete visual polish */
+    html[data-theme="atelier"] {
+      --aura-paper:#F5F6F1; --aura-panel:#FFFFFF; --aura-ink:#22352A;
+      --aura-muted:#78857C; --aura-line:rgba(38,68,48,.10); --aura-accent:#287A59;
+    }
+    html[data-theme="atelier"] body { background:var(--aura-paper) !important; color:var(--aura-ink); }
+    html[data-theme="atelier"] .ios-main-wrap { max-width:1360px !important; }
+    html[data-theme="atelier"] #view-root { padding-bottom:36px; }
+    html[data-theme="atelier"] #view-root .ios-card,
+    html[data-theme="atelier"] #view-root .ios-card-deep {
+      border:1px solid var(--aura-line) !important; border-radius:22px !important;
+      background:var(--aura-panel) !important;
+      box-shadow:0 2px 4px rgba(35,55,42,.025),0 14px 36px rgba(35,55,42,.045) !important;
+    }
+    html[data-theme="atelier"] #view-root .ios-card:hover { border-color:rgba(40,122,89,.22) !important; box-shadow:0 8px 26px rgba(35,55,42,.07) !important; }
+    html[data-theme="atelier"] #view-root h2, html[data-theme="atelier"] #view-root h3 { color:#23372B !important; letter-spacing:-.04em; }
+    html[data-theme="atelier"] #view-root h3 { font-size:clamp(21px,2.4vw,27px); font-weight:750; line-height:1.15; }
+    html[data-theme="atelier"] #view-root .text-white { color:#26372D !important; }
+    html[data-theme="atelier"] #view-root .text-\[\#8E8E93\], html[data-theme="atelier"] #view-root .text-\[\#AEAEB2\] { color:#78857C !important; }
+    html[data-theme="atelier"] #view-root .bg-\[\#1C1C1E\], html[data-theme="atelier"] #view-root .bg-\[\#141416\] { background:#FFFFFF !important; }
+    html[data-theme="atelier"] #view-root .bg-\[\#2C2C2E\], html[data-theme="atelier"] #view-root .bg-\[\#3A3A3C\] { background:#EDF1EB !important; }
+    html[data-theme="atelier"] #view-root .border-white\/\[0\.08\], html[data-theme="atelier"] #view-root .border-white\/\[0\.07\] { border-color:var(--aura-line) !important; }
+    html[data-theme="atelier"] #view-root input:not([type="checkbox"]):not([type="radio"]), html[data-theme="atelier"] #view-root textarea, html[data-theme="atelier"] #view-root select { background:#F8FAF7 !important; color:#26372D !important; border:1px solid rgba(38,68,48,.13) !important; border-radius:12px !important; }
+    html[data-theme="atelier"] #view-root button.bg-\[\#0A84FF\], html[data-theme="atelier"] #view-root .bg-\[\#0A84FF\] { background:#287A59 !important; color:#fff !important; }
+    html[data-theme="atelier"] #view-root .aura-day-hero { border-radius:28px; box-shadow:0 18px 48px rgba(39,85,57,.10); }
+    html[data-theme="atelier"] #view-root .aura-insight, html[data-theme="atelier"] #view-root .atelier-insight { border-radius:20px; }
+    .atelier-kicker { display:block; margin-bottom:9px; color:#718477; font-size:10px; font-weight:800; letter-spacing:.13em; }
+    .atelier-finance-intro, .atelier-goals-intro, .atelier-analytics-intro {
+      display:flex; align-items:center; justify-content:space-between; gap:24px; margin:0 0 22px; padding:25px 27px;
+      border:1px solid rgba(47,91,61,.10); border-radius:26px;
+      background:radial-gradient(circle at 88% 10%,rgba(180,207,178,.32),transparent 35%),linear-gradient(125deg,#F0F5EE,#FBFCF9 72%);
+      box-shadow:0 12px 32px rgba(40,65,46,.045);
+    }
+    .atelier-finance-intro h3, .atelier-goals-intro h3, .atelier-analytics-intro h3 { margin:0 0 7px; color:#24382C; font-size:25px; font-weight:760; letter-spacing:-.045em; }
+    .atelier-finance-intro p, .atelier-goals-intro p, .atelier-analytics-intro p { margin:0; color:#78857C; font-size:13px; }
+    .atelier-finance-summary { display:grid; grid-template-columns:repeat(3,minmax(100px,1fr)); gap:10px; min-width:min(54%,430px); }
+    .atelier-finance-metric { padding:13px 15px; border:1px solid rgba(47,91,61,.08); border-radius:16px; background:rgba(255,255,255,.76); }
+    .atelier-finance-metric span, .atelier-goals-counts span { display:block; color:#819087; font-size:10px; font-weight:700; letter-spacing:.04em; }
+    .atelier-finance-metric strong { display:block; margin-top:5px; color:#263A2E; font-size:17px; font-weight:750; letter-spacing:-.035em; white-space:nowrap; }
+    .atelier-finance-metric:first-child strong { color:#32845E; }
+    .atelier-finance-metric:nth-child(2) strong { color:#B66D56; }
+    .atelier-goals-counts { display:flex; gap:24px; }
+    .atelier-goals-counts > div { min-width:76px; }
+    .atelier-goals-counts strong { display:block; color:#287A59; font-size:28px; line-height:1.1; font-weight:800; letter-spacing:-.06em; }
+    .atelier-analytics-mark { display:grid; place-items:center; width:64px; height:64px; flex:0 0 64px; border-radius:20px; background:#E1EEE2; color:#287A59; }
+    .atelier-analytics-mark svg { width:29px; height:29px; }
+    html:not([data-theme="atelier"]) .atelier-finance-intro, html:not([data-theme="atelier"]) .atelier-goals-intro, html:not([data-theme="atelier"]) .atelier-analytics-intro { background:var(--bg-surface-2,#1c1c1e); border-color:var(--hairline,rgba(255,255,255,.08)); }
+    html:not([data-theme="atelier"]) .atelier-finance-intro h3, html:not([data-theme="atelier"]) .atelier-goals-intro h3, html:not([data-theme="atelier"]) .atelier-analytics-intro h3 { color:inherit; }
+    html:not([data-theme="atelier"]) .atelier-finance-metric { background:rgba(255,255,255,.04); border-color:var(--hairline,rgba(255,255,255,.08)); }
+    html:not([data-theme="atelier"]) .atelier-finance-metric strong { color:inherit; }
+    @media(max-width:720px) {
+      .atelier-finance-intro, .atelier-goals-intro, .atelier-analytics-intro { align-items:flex-start; flex-direction:column; gap:16px; padding:20px; border-radius:22px; }
+      .atelier-finance-summary { width:100%; min-width:0; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+      .atelier-finance-metric { padding:11px 9px; }
+      .atelier-finance-metric strong { font-size:13px; white-space:normal; overflow-wrap:anywhere; }
+      .atelier-goals-counts { width:100%; justify-content:space-between; gap:10px; }
+      .atelier-goals-counts strong { font-size:24px; }
+      .atelier-analytics-mark { display:none; }
+    }
+    @media(prefers-reduced-motion:reduce) { .atelier-finance-intro *, .atelier-goals-intro *, .atelier-analytics-intro * { transition:none !important; animation:none !important; } }
+
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
@@ -709,7 +831,7 @@
             </button>
 
             <!-- Theme Preset Switcher -->
-            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Сменить тему (Obsidian / Noir / Daylight)" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
+            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Сменить оформление AURA" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
               <span id="theme-label">Obsidian</span>
             </button>
@@ -2061,7 +2183,23 @@
 
       const openTasksForTimer = state.tasks.filter(t => !t.completed).slice(0, 12);
 
+      const hourNow = new Date().getHours();
+      const greeting = hourNow < 12 ? 'Доброе утро' : hourNow < 18 ? 'Хорошего дня' : 'Добрый вечер';
+      const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+
       return `
+        <section class="aura-day-hero stagger-item stagger-1" aria-label="План на день">
+          <div class="aura-day-copy">
+            <div class="aura-eyebrow"><span class="aura-live-dot"></span> ${dateLabel}</div>
+            <h2>${greeting}!</h2>
+            <p>${todayTasks.length === 0 ? 'Сегодня отличный день, чтобы начать с малого.' : `У тебя ${todayTasks.length - doneToday} ${todayTasks.length - doneToday === 1 ? 'задача' : 'задач'} осталось на сегодня. Двигайся в своём темпе.`}</p>
+          </div>
+          <div class="aura-hero-progress">
+            <div class="aura-progress-ring" style="--progress:${pctToday * 3.6}deg"><span>${pctToday}<small>%</small></span></div>
+            <div><strong>Твой ритм</strong><small>${doneToday} из ${todayTasks.length} выполнено</small></div>
+          </div>
+          <div class="aura-hero-decoration" aria-hidden="true"></div>
+        </section>
         <!-- Overdue Alert Banner if any -->
         ${overdueCount > 0 ? `
           <div class="stagger-item stagger-1 mb-5 p-3.5 rounded-[18px] bg-[#FF9F0A]/12 border border-[#FF9F0A]/30 flex flex-wrap items-center justify-between gap-3">
@@ -2288,6 +2426,9 @@
       const overdueTasks = state.tasks.filter(t => !t.completed && t.date && t.date < today);
       const backlogTasks = state.tasks.filter(t => !t.completed && !t.date);
       const archiveTasks = state.tasks.filter(t => t.completed);
+      const todayTasksForSummary = state.tasks.filter(t => t.date === today);
+      const completedTodayForSummary = todayTasksForSummary.filter(t => t.completed).length;
+      const todayProgressForSummary = todayTasksForSummary.length ? Math.round(completedTodayForSummary / todayTasksForSummary.length * 100) : 0;
 
       // Build 7-day rolling strip centered around selectedDate
       const strip = [];
@@ -2327,8 +2468,26 @@
       const categories = ['all', ...getAllTaskCategories()];
 
       return `
+        <section class="atelier-insight-grid stagger-item stagger-1" aria-label="Сводка задач">
+          <article class="atelier-insight atelier-insight-primary">
+            <div class="atelier-insight-label">План на сегодня</div>
+            <div class="atelier-insight-value">${completedTodayForSummary}<span> / ${todayTasksForSummary.length}</span></div>
+            <div class="atelier-insight-foot">${todayProgressForSummary}% выполнено</div>
+            <div class="atelier-insight-track"><span style="width:${todayProgressForSummary}%"></span></div>
+          </article>
+          <article class="atelier-insight">
+            <div class="atelier-insight-label">Требуют внимания</div>
+            <div class="atelier-insight-value">${overdueTasks.length}</div>
+            <div class="atelier-insight-foot">Просроченные задачи</div>
+          </article>
+          <article class="atelier-insight">
+            <div class="atelier-insight-label">Входящие</div>
+            <div class="atelier-insight-value">${backlogTasks.length}</div>
+            <div class="atelier-insight-foot">Без даты выполнения</div>
+          </article>
+        </section>
         <!-- Mode Switcher Tabs -->
-        <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-4">
+        <div class="stagger-item stagger-2 flex flex-wrap items-center justify-between gap-3 mb-4">
           <div class="inline-flex flex-wrap p-1 rounded-[14px] bg-[#1C1C1E] border border-white/[0.08] gap-1">
             <button onclick="setTaskMode('date')" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               Календарь
@@ -2529,9 +2688,31 @@
         });
       }
       const rangeLabel = `${parseLocalDate(days[0].dStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} — ${parseLocalDate(days[6].dStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}`;
+      const habitsDoneToday = state.habits.filter(h => (h.history || []).includes(todayStr)).length;
+      const habitsWeekDone = state.habits.reduce((sum, h) => sum + days.filter(d => (h.history || []).includes(d.dStr)).length, 0);
+      const habitsWeekPossible = state.habits.length * 7;
+      const habitsWeekPct = habitsWeekPossible ? Math.round(habitsWeekDone / habitsWeekPossible * 100) : 0;
 
       return `
-        <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
+        <section class="atelier-insight-grid stagger-item stagger-1" aria-label="Сводка привычек">
+          <article class="atelier-insight atelier-insight-primary">
+            <div class="atelier-insight-label">Сегодня выполнено</div>
+            <div class="atelier-insight-value">${habitsDoneToday}<span> / ${state.habits.length}</span></div>
+            <div class="atelier-insight-foot">Привычки за день</div>
+            <div class="atelier-insight-track"><span style="width:${state.habits.length ? Math.round(habitsDoneToday / state.habits.length * 100) : 0}%"></span></div>
+          </article>
+          <article class="atelier-insight">
+            <div class="atelier-insight-label">Ритм недели</div>
+            <div class="atelier-insight-value">${habitsWeekPct}<span>%</span></div>
+            <div class="atelier-insight-foot">${habitsWeekDone} отметок за 7 дней</div>
+          </article>
+          <article class="atelier-insight">
+            <div class="atelier-insight-label">Активные привычки</div>
+            <div class="atelier-insight-value">${state.habits.length}</div>
+            <div class="atelier-insight-foot">В вашем трекере</div>
+          </article>
+        </section>
+        <div class="stagger-item stagger-2 flex flex-wrap items-center justify-between gap-3 mb-5">
           <div class="inline-flex items-center gap-1.5 ios-card px-2 py-1.5 rounded-full">
             <button onclick="shiftHabitWeek(-1)" title="Предыдущая неделя" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -2723,6 +2904,18 @@
       const curMonth = getMonthStr();
 
       return `
+        <section class="atelier-finance-intro stagger-item stagger-1" aria-label="Итоги финансов за месяц">
+          <div class="atelier-finance-intro-copy">
+            <span class="atelier-kicker">ФИНАНСОВАЯ КАРТИНА</span>
+            <h3>Деньги под контролем</h3>
+            <p>Спокойный взгляд на доходы, расходы и твой баланс.</p>
+          </div>
+          <div class="atelier-finance-summary">
+            <div class="atelier-finance-metric"><span>Доходы</span><strong>+${formatRub(monthIncome)}</strong></div>
+            <div class="atelier-finance-metric"><span>Расходы</span><strong>−${formatRub(monthExpense)}</strong></div>
+            <div class="atelier-finance-metric atelier-finance-net"><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
+          </div>
+        </section>
         <!-- Month Switcher & Action Bar -->
         <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
           <div class="inline-flex items-center gap-2 ios-card px-2 py-1.5 rounded-full">
@@ -2916,7 +3109,19 @@
       const list = state.goals.filter(g => Boolean(g.archived) === showArchivedGoals);
       const { balances: goalWalletBalances } = getWalletBalances();
 
+      const activeGoalsCount = state.goals.filter(g => !g.archived).length;
+      const archivedGoalsCount = state.goals.filter(g => g.archived).length;
+      const fundedGoalsCount = state.goals.filter(g => !g.archived && g.linkedWalletId && Number(g.targetAmount) > 0).length;
+
       return `
+        <section class="atelier-goals-intro stagger-item stagger-1" aria-label="Обзор целей">
+          <div><span class="atelier-kicker">ТВОЁ ДВИЖЕНИЕ ВПЕРЁД</span><h3>Большое складывается из шагов</h3><p>Держи фокус на том, что действительно важно.</p></div>
+          <div class="atelier-goals-counts">
+            <div><strong>${activeGoalsCount}</strong><span>активных целей</span></div>
+            <div><strong>${fundedGoalsCount}</strong><span>с финансовым планом</span></div>
+            <div><strong>${archivedGoalsCount}</strong><span>в архиве</span></div>
+          </div>
+        </section>
         <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
           <div class="inline-flex p-1 rounded-[12px] bg-[#1C1C1E] border border-white/[0.08]">
             <button onclick="toggleArchivedGoalsView(false)" class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold ${!showArchivedGoals ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93]'}">
@@ -3298,6 +3503,10 @@
       const bestWeekdayIdx = weekdayAvg.indexOf(Math.max(...weekdayAvg));
 
       return `
+        <section class="atelier-analytics-intro stagger-item stagger-1" aria-label="Аналитика">
+          <div><span class="atelier-kicker">ТВОИ ДАННЫЕ • ТВОЙ ПРОГРЕСС</span><h3>Замечай свой рост</h3><p>Не идеальные цифры, а понятная картина твоего движения.</p></div>
+          <div class="atelier-analytics-mark" aria-hidden="true"><i data-lucide="chart-no-axes-combined"></i></div>
+        </section>
         <!-- Top Horizon Bar & Export -->
         <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
           <div class="inline-flex p-1 rounded-[13px] bg-[#1C1C1E] border border-white/[0.08]">
