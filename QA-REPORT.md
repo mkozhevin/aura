@@ -24,3 +24,8 @@
 - The app can revoke other sessions using Supabase Auth, but the client API does not provide a full active-device inventory for this implementation.
 - Phone auth and OAuth identity linking/unlinking are not implemented; the current app uses email/password and TOTP.
 - A frontend 12-character check improves UX but is not a server-side password policy. Set the minimum in Supabase Auth settings too.
+
+
+## MFA login fix (2.7.1)
+- Static checks: six-digit TOTP validation, in-flight guard, challenge ID validation, AAL2 confirmation, non-blocking cloud pull, and finally-based lock release are present.
+- Not verified against a live Supabase project or physical mobile devices; those require the user's configured backend and devices.

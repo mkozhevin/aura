@@ -1432,6 +1432,7 @@
     let pendingVerifyEmail = '';
     let resendCooldownUntil = 0;
     let confirmDisableMfaPending = false;
+    let mfaLoginVerifyInFlight = false;
 
     function getAuthRedirectUrl() {
       return window.location.origin + window.location.pathname;
@@ -7356,35 +7357,67 @@
 
     async function submitMfaLoginVerify(e) {
       e.preventDefault();
-      if (!supabaseClient?.auth?.mfa || !mfaChallengeFactorId) return;
+      if (mfaLoginVerifyInFlight || !supabaseClient?.auth?.mfa || !mfaChallengeFactorId) return;
+
       const code = (document.getElementById('c-mfa-login-code')?.value || '').replace(/\s+/g, '');
       const errEl = document.getElementById('c-auth-err');
       const btn = document.getElementById('c-auth-btn');
       if (errEl) errEl.classList.add('hidden');
+      if (!/^\d{6}$/.test(code)) {
+        if (errEl) {
+          errEl.textContent = 'Введите шестизначный код из приложения-аутентификатора.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
+
+      mfaLoginVerifyInFlight = true;
+      const factorId = mfaChallengeFactorId;
       if (btn) { btn.disabled = true; btn.textContent = 'Проверка…'; }
+
       try {
-        const ch = await supabaseClient.auth.mfa.challenge({ factorId: mfaChallengeFactorId });
-        if (ch.error) throw ch.error;
-        const ver = await supabaseClient.auth.mfa.verify({
-          factorId: mfaChallengeFactorId,
-          challengeId: ch.data.id,
-          code
-        });
-        if (ver.error) throw ver.error;
+        const ch = await supabaseClient.auth.mfa.challenge({ factorId });
+        if (ch?.error) throw ch.error;
+        const challengeId = ch?.data?.id;
+        if (!challengeId) throw new Error('Не удалось создать запрос проверки MFA. Повторите попытку.');
+
+        const ver = await supabaseClient.auth.mfa.verify({ factorId, challengeId, code });
+        if (ver?.error) throw ver.error;
+
+        // Supabase verify() upgrades the current session. Confirm AAL2 before
+        // releasing the sign-in gate, but never wait for planner data sync here.
+        const aalRes = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aalRes?.error) throw aalRes.error;
+        if (aalRes?.data?.currentLevel !== 'aal2') {
+          throw new Error('Код принят, но подтверждение второго уровня ещё не завершено. Попробуйте ещё раз.');
+        }
+
         mfaChallengeRequired = false;
         mfaChallengeFactorId = '';
         cloudAuthTab = 'signin';
-        await pullFromCloud();
-        subscribeRealtime();
+        mfaLoginVerifyInFlight = false;
+
+        // Finish authentication immediately. Cloud hydration is background work;
+        // a slow/offline database must not leave the MFA screen spinning.
         updateCloudUI();
         closeModal('cloudModal');
         showToast('Вход подтверждён', 'green');
+        try { subscribeRealtime(); } catch (syncErr) { console.warn('Realtime subscribe skipped:', syncErr); }
+        Promise.resolve().then(() => pullFromCloud()).catch(syncErr => {
+          console.warn('Background cloud pull after MFA failed:', syncErr);
+        });
       } catch (err) {
+        console.warn('MFA sign-in verification failed:', err);
+        const message = String(err?.message || '');
         if (errEl) {
-          errEl.textContent = 'Неверный код из приложения-аутентификатора';
+          errEl.textContent = /invalid|expired|code|otp|factor/i.test(message)
+            ? 'Код неверный или срок его действия истёк. Проверьте время на телефоне и введите новый код.'
+            : (message || 'Не удалось подтвердить вход. Проверьте подключение и попробуйте снова.');
           errEl.classList.remove('hidden');
         }
         if (btn) { btn.disabled = false; btn.textContent = 'Подтвердить вход'; }
+      } finally {
+        mfaLoginVerifyInFlight = false;
       }
     }
 
