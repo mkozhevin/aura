@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v10';
+const CACHE_NAME = 'aura-lifeos-v11';
 const CORE_ASSETS = [
   './',
   './index.html',

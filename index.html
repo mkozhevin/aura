@@ -627,27 +627,27 @@
     <nav aria-label="Основная навигация" class="lg:hidden fixed bottom-0 inset-x-0 z-40 ios-glass border-t px-1.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
       <div class="relative grid grid-cols-6 max-w-lg mx-auto" id="mobile-nav-grid">
         <div id="mobile-nav-pill" class="nav-pill-bg absolute top-0.5 bottom-0.5 rounded-[14px] bg-white/[0.1] pointer-events-none"></div>
-        <button data-tab="overview" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
+        <button data-tab="overview" aria-label="Обзор" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="layout-grid" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Обзор</span>
         </button>
-        <button data-tab="tasks" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
+        <button data-tab="tasks" aria-label="Задачи" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="check-circle-2" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Задачи</span>
         </button>
-        <button data-tab="habits" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
+        <button data-tab="habits" aria-label="Привычки" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="flame" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Привычки</span>
         </button>
-        <button data-tab="finance" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
+        <button data-tab="finance" aria-label="Финансы" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="wallet" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Финансы</span>
         </button>
-        <button data-tab="goals" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
+        <button data-tab="goals" aria-label="Цели" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="target" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Цели</span>
         </button>
-        <button data-tab="analytics" class="mob-nav-btn relative z-10 flex flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
+        <button data-tab="analytics" aria-label="Аналитика" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="bar-chart-3" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Отчёты</span>
         </button>
@@ -1376,6 +1376,7 @@
     let taskMode = 'date'; // 'date' | 'backlog' | 'overdue' | 'archive'
     let selectedDate = getLocalDateStr();
     let taskCategoryFilter = 'all';
+    let taskSearchQuery = '';
 
     let selectedFinanceMonth = getMonthStr();
     let financeTypeFilter = 'all';
@@ -1806,6 +1807,7 @@
 
       document.querySelectorAll('.desk-nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
         btn.classList.toggle('text-white', active);
         btn.classList.toggle('font-semibold', active);
         btn.classList.toggle('text-[#8E8E93]', !active);
@@ -1814,6 +1816,7 @@
 
       document.querySelectorAll('.mob-nav-btn').forEach(btn => {
         const active = btn.dataset.tab === tab;
+        btn.setAttribute('aria-current', active ? 'page' : 'false');
         btn.classList.toggle('text-[#0A84FF]', active);
         btn.classList.toggle('text-[#8E8E93]', !active);
       });
@@ -2158,6 +2161,10 @@
       if (taskCategoryFilter !== 'all') {
         displayed = displayed.filter(t => (t.category || 'Личное') === taskCategoryFilter);
       }
+      const normalizedTaskQuery = taskSearchQuery.trim().toLocaleLowerCase('ru-RU');
+      const taskSearchHasResults = !normalizedTaskQuery || displayed.some(t =>
+        `${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU').includes(normalizedTaskQuery)
+      );
 
       displayed.sort((a, b) => {
         if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
@@ -2233,6 +2240,15 @@
           </div>
         ` : ''}
 
+        <!-- Task search -->
+        <div class="stagger-item stagger-2 relative mb-3">
+          <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input type="search" value="${escapeHTML(taskSearchQuery)}" oninput="setTaskSearch(this.value)"
+            aria-label="Поиск задач" placeholder="Найти задачу или заметку…"
+            class="w-full bg-[#1C1C1E] border border-white/[0.08] rounded-[13px] pl-10 pr-10 py-2.5 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none focus:border-[#0A84FF]/60" />
+          <button type="button" onclick="setTaskSearch('')" aria-label="Очистить поиск" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-white/10 text-[#8E8E93] flex items-center justify-center ${taskSearchQuery ? '' : 'hidden'}"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+
         <!-- Category Filter Chips & Overdue Bulk Action -->
         <div class="stagger-item stagger-2 flex items-center justify-between gap-3 mb-4 overflow-x-auto no-scrollbar pb-1">
           <div class="flex items-center gap-1.5">
@@ -2254,17 +2270,15 @@
         </div>
 
         <!-- Task Cards List -->
-        <div class="stagger-item stagger-3 space-y-2.5">
+        <div class="stagger-item stagger-3 space-y-2.5" id="task-search-results">
           ${displayed.length === 0 ? `
             <div class="ios-card rounded-[22px] py-14 px-6 text-center">
-              <div class="text-[14px] text-[#8E8E93] mb-3">
-                ${taskMode === 'backlog' ? 'Во «Входящих» пусто — сюда можно складывать идеи без конкретной даты' : 'Задач в этом разделе нет'}
-              </div>
-              <button onclick="openCreateModal('task')" class="px-4 py-2 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-medium text-white spring-tap">
-                + Добавить задачу
-              </button>
+              <div class="text-[14px] text-[#8E8E93] mb-3">${taskMode === 'backlog' ? 'Во «Входящих» пусто — сюда можно складывать идеи без конкретной даты' : 'Задач в этом разделе нет'}</div>
+              <button onclick="openCreateModal('task')" class="px-4 py-2 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-medium text-white spring-tap">+ Добавить задачу</button>
             </div>
-          ` : displayed.map(t => renderSwipeableTaskCard(t, true)).join('')}
+          ` : `${displayed.map(t => renderSwipeableTaskCard(t, true)).join('')}
+            <div id="task-search-empty" class="ios-card rounded-[18px] py-8 px-5 text-center text-[13px] text-[#8E8E93] ${taskSearchHasResults ? 'hidden' : ''}">Ничего не найдено. Попробуйте изменить запрос.</div>
+          `}
         </div>
       `;
     }
@@ -2281,7 +2295,7 @@
       const focusMins = getTaskFocusMinutes(t.id);
 
       return `
-        <div class="swipe-wrapper border border-white/[0.07]" data-task-id="${t.id}">
+        <div class="swipe-wrapper border border-white/[0.07] ${taskSearchQuery.trim() && !`${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU').includes(taskSearchQuery.trim().toLocaleLowerCase('ru-RU')) ? 'hidden' : ''}" data-task-id="${t.id}" data-search="${escapeHTML(`${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU'))}">
           <!-- Swipe Right Reveal (Complete) -->
           <div class="swipe-actions-left">
             <i data-lucide="check-circle-2" class="w-5 h-5 text-black"></i>
@@ -3556,6 +3570,27 @@
       saveState();
       showToast('Задача удалена', 'red', true);
       renderCurrentView(false);
+    }
+
+    function setTaskSearch(value) {
+      taskSearchQuery = String(value || '');
+      // Filter existing cards while typing so the input keeps focus on mobile and desktop.
+      const searchInput = document.querySelector('#view-root input[aria-label="Поиск задач"]');
+      if (searchInput && searchInput.value !== taskSearchQuery) searchInput.value = taskSearchQuery;
+      const query = taskSearchQuery.trim().toLocaleLowerCase('ru-RU');
+      const cards = document.querySelectorAll('#task-search-results .swipe-wrapper');
+      let visible = 0;
+      cards.forEach(card => {
+        const haystack = card.dataset.search || '';
+        const match = !query || haystack.includes(query);
+        card.classList.toggle('hidden', !match);
+        if (match) visible++;
+      });
+      const results = document.getElementById('task-search-results');
+      const empty = document.getElementById('task-search-empty');
+      if (empty) empty.classList.toggle('hidden', cards.length === 0 || visible > 0);
+      const clearButton = document.querySelector('#view-root button[aria-label="Очистить поиск"]');
+      if (clearButton) clearButton.classList.toggle('hidden', !taskSearchQuery);
     }
 
     function setTaskMode(mode) {
@@ -5533,6 +5568,14 @@
       const tag = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.metaKey || e.ctrlKey || e.altKey) return;
 
+      if (e.key === '/' && activeTab === 'tasks') {
+        const taskSearch = document.querySelector('#view-root input[aria-label="Поиск задач"]');
+        if (taskSearch) {
+          e.preventDefault();
+          taskSearch.focus();
+        }
+        return;
+      }
       const numTabs = { '1': 'overview', '2': 'tasks', '3': 'habits', '4': 'finance', '5': 'goals', '6': 'analytics' };
       if (numTabs[e.key]) {
         e.preventDefault();
