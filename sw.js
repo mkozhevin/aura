@@ -1,8 +1,9 @@
-const CACHE_NAME = 'aura-lifeos-v8';
+const CACHE_NAME = 'aura-lifeos-v9';
 const CORE_ASSETS = [
   './',
   './index.html',
-  './manifest.json'
+  './manifest.json',
+  './apple-touch-icon.png'
 ];
 
 self.addEventListener('install', (event) => {

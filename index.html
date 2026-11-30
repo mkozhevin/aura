@@ -10,15 +10,17 @@
   <meta id="meta-theme-color" name="theme-color" content="#000000" />
   <meta name="description" content="AURA — личная система задач, привычек, финансов, целей и глубокой аналитики с облачной синхронизацией." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
   <meta property="og:title" content="AURA — Personal Life OS & Analytics" />
   <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
-  <meta property="og:image" content="./og-cover.png" />
+  <meta property="og:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AURA — Personal Life OS & Analytics" />
   <meta name="twitter:description" content="Задачи, привычки, финансы, цели и аналитика жизни." />
-  <meta name="twitter:image" content="./og-cover.png" />
+  <meta name="twitter:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='112' fill='%23000000'/%3E%3Ccircle cx='256' cy='256' r='132' fill='none' stroke='%230A84FF' stroke-width='38'/%3E%3Ccircle cx='256' cy='256' r='44' fill='%23FFFFFF'/%3E%3C/svg%3E" />
   <link rel="manifest" href="./manifest.json" />
   <title>AURA — Life OS & Analytics</title>
@@ -736,14 +738,6 @@
     // =========================================================================
     (function setupPWA() {
       try {
-        const svgIcon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#000000"/><rect x="24" y="24" width="464" height="464" rx="96" fill="#141416" stroke="#2C2C2E" stroke-width="8"/><circle cx="256" cy="256" r="132" fill="none" stroke="#0A84FF" stroke-width="34"/><circle cx="256" cy="256" r="44" fill="#FFFFFF"/></svg>`;
-        const iconUrl = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgIcon);
-
-        const appleTouch = document.createElement('link');
-        appleTouch.rel = 'apple-touch-icon';
-        appleTouch.href = iconUrl;
-        document.head.appendChild(appleTouch);
-
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
           window.addEventListener('load', () => {
             navigator.serviceWorker.register('./sw.js').catch((err) => {
@@ -1454,6 +1448,12 @@
       return Array.from(set);
     }
 
+    function getAllTaskCategories() {
+      const base = ['Личное', 'Работа', 'Финансы', 'Здоровье', 'Авто', 'Развитие'];
+      const custom = (state.tasks || []).map(t => (t.category || '').trim()).filter(Boolean);
+      return Array.from(new Set([...base, ...custom]));
+    }
+
     function getGoalEffectiveProgress(g, walletBalancesMap = null) {
       if (g && g.linkedWalletId && Number(g.targetAmount) > 0) {
         const balances = walletBalancesMap || getWalletBalances().balances;
@@ -2147,7 +2147,7 @@
         return (a.time || '99:99').localeCompare(b.time || '99:99');
       });
 
-      const categories = ['all', 'Личное', 'Работа', 'Финансы', 'Здоровье', 'Авто', 'Развитие'];
+      const categories = ['all', ...getAllTaskCategories()];
 
       return `
         <!-- Mode Switcher Tabs -->
@@ -3412,7 +3412,7 @@
       const catMatch = text.match(/#([а-яА-ЯёЁa-zA-Z0-9_-]+)/);
       if (catMatch) {
         const rawCat = catMatch[1].toLowerCase();
-        const knownCats = ['Личное', 'Работа', 'Финансы', 'Здоровье', 'Авто', 'Развитие'];
+        const knownCats = getAllTaskCategories();
         const found = knownCats.find(c => c.toLowerCase().startsWith(rawCat));
         category = found || (catMatch[1].charAt(0).toUpperCase() + catMatch[1].slice(1));
         text = text.replace(catMatch[0], ' ');
@@ -4488,12 +4488,7 @@
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
                 <select id="f-task-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                  <option value="Личное">Личное</option>
-                  <option value="Работа">Работа</option>
-                  <option value="Финансы">Финансы</option>
-                  <option value="Здоровье">Здоровье</option>
-                  <option value="Авто">Авто</option>
-                  <option value="Развитие">Развитие</option>
+                  ${getAllTaskCategories().map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')}
                 </select>
               </div>
               <div>
@@ -4852,7 +4847,7 @@
             <div>
               <label class="block text-[11px] text-[#8E8E93] mb-1">Категория</label>
               <select onchange="updateTaskField('${t.id}', 'category', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
-                ${Array.from(new Set(['Личное', 'Работа', 'Финансы', 'Здоровье', 'Авто', 'Развитие', t.category || 'Личное'])).map(c => `<option value="${escapeHTML(c)}" ${(t.category || 'Личное') === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+                ${getAllTaskCategories().map(c => `<option value="${escapeHTML(c)}" ${(t.category || 'Личное') === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
               </select>
             </div>
             <div>
