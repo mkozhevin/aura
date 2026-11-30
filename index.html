@@ -1263,13 +1263,15 @@
     let analyticsRange = 'all'; // 14, 30, or 'all'
     let selectedHeatmapDate = null;
     let heatmapScrollLeft = null;
+    let habitWeekOffset = 0; // 0 = current 7 days, -1 = previous week, etc.
     let undoSnapshot = null;
 
-    // Focus Timer State (Timestamp-based & localStorage persistent)
+    // Focus Timer State (Timestamp-based, custom duration, Web Audio chime & localStorage persistent)
     const FOCUS_STORAGE_KEY = 'aura_focus_timer_v4';
-    const POMODORO_MS = 25 * 60 * 1000;
     let focusState = {
       mode: 'pomodoro', // 'pomodoro' | 'stopwatch'
+      durationMins: 25,
+      soundEnabled: true,
       running: false,
       startedAt: null,
       accumulatedMs: 0,
@@ -1277,10 +1279,16 @@
       intervalId: null
     };
 
+    function getPomodoroTargetMs() {
+      return (Number(focusState.durationMins) || 25) * 60 * 1000;
+    }
+
     function persistFocusState() {
       try {
         localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify({
           mode: focusState.mode,
+          durationMins: focusState.durationMins,
+          soundEnabled: focusState.soundEnabled,
           running: focusState.running,
           startedAt: focusState.startedAt,
           accumulatedMs: focusState.accumulatedMs,
@@ -1299,9 +1307,48 @@
     function getFocusDisplaySeconds() {
       const elapsedSec = Math.floor(getFocusElapsedMs() / 1000);
       if (focusState.mode === 'pomodoro') {
-        return Math.max(0, Math.ceil((POMODORO_MS - getFocusElapsedMs()) / 1000));
+        return Math.max(0, Math.ceil((getPomodoroTargetMs() - getFocusElapsedMs()) / 1000));
       }
       return elapsedSec;
+    }
+
+    function playFocusChime() {
+      if (!focusState.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.14);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.16, ctx.currentTime + idx * 0.14 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.14 + 0.42);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.14);
+          osc.stop(ctx.currentTime + idx * 0.14 + 0.45);
+        });
+      } catch (e) {}
+    }
+
+    function getAllFinanceCategories() {
+      const base = ['Еда', 'Транспорт и авто', 'Дом и связь', 'Досуг', 'Здоровье', 'Подписки', 'Доход', 'Другое'];
+      const budgetKeys = Object.keys(state.budgets || {});
+      const set = new Set([...budgetKeys, ...base]);
+      return Array.from(set);
+    }
+
+    function getGoalEffectiveProgress(g, walletBalancesMap = null) {
+      if (g && g.linkedWalletId && Number(g.targetAmount) > 0) {
+        const balances = walletBalancesMap || getWalletBalances().balances;
+        const currentBal = Math.max(0, Number(balances[g.linkedWalletId]) || 0);
+        return Math.min(100, Math.max(0, Math.round((currentBal / Number(g.targetAmount)) * 100)));
+      }
+      return Number(g?.progress) || 0;
     }
 
     function getTaskFocusMinutes(taskId) {
@@ -1813,14 +1860,25 @@
 
           <!-- Interactive Focus Timer (5 cols) -->
           <div class="stagger-item stagger-4 lg:col-span-5 ios-card rounded-[22px] p-5 flex flex-col justify-between">
-            <div class="flex items-center justify-between mb-2">
+            <div class="flex items-center justify-between gap-2 mb-2">
               <div class="flex items-center gap-2">
                 <span class="text-[15px] font-semibold text-white">Фокус-сессия</span>
-                <span class="text-[11px] px-2 py-0.5 rounded-full bg-[#2C2C2E] text-[#AEAEB2]">${focusState.mode === 'pomodoro' ? '25 мин' : 'Секундомер'}</span>
+                <button onclick="toggleFocusSound()" title="${focusState.soundEnabled ? 'Звук сигнала включён' : 'Звук сигнала выключен'}" class="w-6 h-6 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#AEAEB2] hover:text-white spring-tap">
+                  <i data-lucide="${focusState.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i>
+                </button>
               </div>
-              <button onclick="toggleFocusMode()" class="text-[11px] text-[#0A84FF] hover:underline">
-                Сменить режим
-              </button>
+              <div class="flex items-center gap-1.5">
+                ${focusState.mode === 'pomodoro' ? `
+                  <div class="inline-flex p-0.5 rounded-[9px] bg-[#2C2C2E]">
+                    ${[15, 25, 45, 60].map(m => `
+                      <button type="button" onclick="setFocusDuration(${m})" class="px-1.5 py-0.5 rounded-[7px] text-[10px] font-mono font-semibold transition-colors ${focusState.durationMins === m ? 'bg-[#0A84FF] text-white' : 'text-[#8E8E93] hover:text-white'}">${m}</button>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                <button onclick="toggleFocusMode()" class="text-[11px] text-[#0A84FF] hover:underline whitespace-nowrap">
+                  ${focusState.mode === 'pomodoro' ? 'Секундомер' : 'Таймер'}
+                </button>
+              </div>
             </div>
 
             <div class="flex items-center justify-between gap-3 my-1">
@@ -1852,7 +1910,7 @@
           <div class="pl-3 text-[#8E8E93]">
             <i data-lucide="plus-circle" class="w-4 h-4"></i>
           </div>
-          <input id="overview-quick-input" type="text" placeholder="Быстро добавить задачу на сегодня..."
+          <input id="overview-quick-input" type="text" placeholder="Быстрая задача: например «Замена масла завтра 14:00 #Авто !высокий»"
             onkeydown="if(event.key==='Enter') handleQuickOverviewTask()"
             class="flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
           <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-[13px] spring-tap shrink-0">
@@ -2142,21 +2200,34 @@
     // 11. VIEW 3: HABIT MATRIX (ПРИВЫЧКИ)
     // =========================================================================
     function renderHabitsView() {
+      const todayStr = getLocalDateStr();
+      const endOffset = habitWeekOffset * 7;
       const days = [];
       for (let i = 6; i >= 0; i--) {
-        const dStr = offsetLocalDateStr(-i);
+        const dStr = offsetLocalDateStr(endOffset - i);
         const dObj = parseLocalDate(dStr);
         days.push({
           dStr,
           wd: dObj.toLocaleDateString('ru-RU', { weekday: 'short' }),
           day: dObj.getDate(),
-          isToday: i === 0
+          isToday: dStr === todayStr
         });
       }
+      const rangeLabel = `${parseLocalDate(days[0].dStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} — ${parseLocalDate(days[6].dStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}`;
 
       return `
         <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
-          <p class="text-[13px] text-[#8E8E93]">Нажимайте на дни недели для отметки прогресса и роста серии</p>
+          <div class="inline-flex items-center gap-1.5 ios-card px-2 py-1.5 rounded-full">
+            <button onclick="shiftHabitWeek(-1)" title="Предыдущая неделя" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <button onclick="resetHabitWeek()" class="text-[12px] font-semibold text-white px-2 min-w-[130px] text-center spring-tap" title="Вернуться к текущей неделе">
+              ${habitWeekOffset === 0 ? `Текущая (${rangeLabel})` : rangeLabel}
+            </button>
+            <button onclick="shiftHabitWeek(1)" ${habitWeekOffset >= 0 ? 'disabled' : ''} title="Следующая неделя" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap ${habitWeekOffset >= 0 ? 'opacity-30 cursor-not-allowed' : ''}">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
           <button onclick="openCreateModal('habit')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Привычка</span>
@@ -2407,7 +2478,10 @@
 
               <!-- Category Limits Progress -->
               <div class="space-y-3 mt-4 pt-4 border-t border-white/[0.06]">
-                <div class="text-[12px] font-semibold text-[#8E8E93]">Месячные лимиты категорий</div>
+                <div class="flex items-center justify-between">
+                  <div class="text-[12px] font-semibold text-[#8E8E93]">Месячные лимиты категорий</div>
+                  <button onclick="openAddCategoryModal()" class="text-[11px] font-semibold text-[#0A84FF] hover:underline spring-tap">+ Категория</button>
+                </div>
                 ${Object.entries(state.budgets).map(([cat, limit]) => {
                   const spent = catSpent[cat] || 0;
                   const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
@@ -2459,7 +2533,7 @@
                       <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-2">
                         <div onclick="openSubscriptionModal('${sub.id}')" class="min-w-0 flex-1 cursor-pointer">
                           <div class="text-[13px] font-medium text-white truncate">${escapeHTML(sub.name)}</div>
-                          <div class="text-[11px] text-[#8E8E93]">${escapeHTML(sub.category)} • ${sub.nextDay || 1}-го числа</div>
+                          <div class="text-[11px] text-[#8E8E93] truncate">${escapeHTML(sub.category)} • ${sub.nextDay || 1}-го • ${escapeHTML((state.wallets.find(w => w.id === sub.walletId) || state.wallets[0])?.name || 'Счёт')}</div>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
                           <span class="font-mono text-[13px] font-semibold text-white mr-1">${formatRub(sub.amount)}</span>
@@ -2517,6 +2591,7 @@
     // =========================================================================
     function renderGoalsView() {
       const list = state.goals.filter(g => Boolean(g.archived) === showArchivedGoals);
+      const { balances: goalWalletBalances } = getWalletBalances();
 
       return `
         <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
@@ -2563,13 +2638,38 @@
 
                 <h3 class="text-[17px] font-semibold text-white leading-snug mb-4">${escapeHTML(g.title)}</h3>
 
-                <div class="mb-4">
-                  <div class="flex justify-between text-[12px] mb-1.5">
-                    <span class="text-[#8E8E93]">Прогресс достижения</span>
-                    <span id="goal-pct-${g.id}" class="font-mono font-bold ${g.progress >= 100 ? 'text-[#30D158]' : 'text-[#0A84FF]'}">${g.progress}%</span>
-                  </div>
-                  <input type="range" min="0" max="100" value="${g.progress}" oninput="previewGoalProgress('${g.id}', this.value)" onchange="commitGoalProgress('${g.id}', this.value)" />
-                </div>
+                ${(() => {
+                  const linkedWallet = g.linkedWalletId ? state.wallets.find(w => w.id === g.linkedWalletId) : null;
+                  const targetAmt = Number(g.targetAmount) || 0;
+                  const effPct = getGoalEffectiveProgress(g, goalWalletBalances);
+                  if (linkedWallet && targetAmt > 0) {
+                    const curBal = Math.max(0, Number(goalWalletBalances[linkedWallet.id]) || 0);
+                    return `
+                      <div class="mb-4">
+                        <div class="flex justify-between text-[12px] mb-1.5">
+                          <span class="text-[#8E8E93] truncate">${linkedWallet.icon} ${escapeHTML(linkedWallet.name)}</span>
+                          <span class="font-mono font-bold ${effPct >= 100 ? 'text-[#30D158]' : 'text-[#0A84FF]'}">${effPct}%</span>
+                        </div>
+                        <div class="w-full h-2 rounded-full bg-[#2C2C2E] overflow-hidden mb-1.5">
+                          <div class="h-full rounded-full transition-all duration-500 ${effPct >= 100 ? 'bg-[#30D158]' : 'bg-[#0A84FF]'}" style="width: ${effPct}%;"></div>
+                        </div>
+                        <div class="flex justify-between text-[11px] font-mono text-[#8E8E93]">
+                          <span class="text-white">${formatRub(curBal)}</span>
+                          <span>Цель: ${formatRub(targetAmt)}</span>
+                        </div>
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div class="mb-4">
+                      <div class="flex justify-between text-[12px] mb-1.5">
+                        <span class="text-[#8E8E93]">Прогресс достижения</span>
+                        <span id="goal-pct-${g.id}" class="font-mono font-bold ${effPct >= 100 ? 'text-[#30D158]' : 'text-[#0A84FF]'}">${effPct}%</span>
+                      </div>
+                      <input type="range" min="0" max="100" value="${effPct}" oninput="previewGoalProgress('${g.id}', this.value)" onchange="commitGoalProgress('${g.id}', this.value)" />
+                    </div>
+                  `;
+                })()}
 
                 <div class="space-y-2 pt-3 border-t border-white/[0.06]">
                   ${(g.milestones || []).map(m => `
@@ -2686,8 +2786,9 @@
       // Focus & Goals All-Time
       const totalFocusMinutes = state.focusLogs.reduce((s, f) => s + Number(f.minutes || 0), 0);
       const goalsTotal = state.goals.length;
-      const goalsDone = state.goals.filter(g => g.progress >= 100 || g.archived).length;
-      const avgGoalProgress = goalsTotal > 0 ? Math.round(state.goals.reduce((s, g) => s + Number(g.progress || 0), 0) / goalsTotal) : 0;
+      const { balances: repWB } = getWalletBalances();
+      const goalsDone = state.goals.filter(g => getGoalEffectiveProgress(g, repWB) >= 100 || g.archived).length;
+      const avgGoalProgress = goalsTotal > 0 ? Math.round(state.goals.reduce((s, g) => s + getGoalEffectiveProgress(g, repWB), 0) / goalsTotal) : 0;
 
       return {
         firstDate,
@@ -3162,19 +3263,70 @@
     // =========================================================================
     // 15. INTERACTIONS & STATE MUTATIONS
     // =========================================================================
+    function parseSmartTaskInput(raw) {
+      let text = raw.trim();
+      let date = getLocalDateStr();
+      let time = '';
+      let category = 'Личное';
+      let priority = 'medium';
+
+      // Extract time HH:MM
+      const timeMatch = text.match(/(?:^|\s)([01]?\d|2[0-3]):([0-5]\d)(?=\s|$)/);
+      if (timeMatch) {
+        time = `${String(timeMatch[1]).padStart(2, '0')}:${timeMatch[2]}`;
+        text = text.replace(timeMatch[0], ' ');
+      }
+
+      // Extract #Category
+      const catMatch = text.match(/#([а-яА-ЯёЁa-zA-Z0-9_-]+)/);
+      if (catMatch) {
+        const rawCat = catMatch[1].toLowerCase();
+        const knownCats = ['Личное', 'Работа', 'Финансы', 'Здоровье', 'Авто', 'Развитие'];
+        const found = knownCats.find(c => c.toLowerCase().startsWith(rawCat));
+        category = found || (catMatch[1].charAt(0).toUpperCase() + catMatch[1].slice(1));
+        text = text.replace(catMatch[0], ' ');
+      }
+
+      // Extract !priority
+      const prioMatch = text.match(/!(высокий|срочно|важно|high|средний|medium|низкий|обычный|low)/i);
+      if (prioMatch) {
+        const p = prioMatch[1].toLowerCase();
+        if (['высокий', 'срочно', 'важно', 'high'].includes(p)) priority = 'high';
+        else if (['низкий', 'обычный', 'low'].includes(p)) priority = 'low';
+        else priority = 'medium';
+        text = text.replace(prioMatch[0], ' ');
+      }
+
+      // Extract date keywords
+      if (/(?:^|\s)послезавтра(?=\s|$)/i.test(text)) {
+        date = offsetLocalDateStr(2);
+        text = text.replace(/(?:^|\s)послезавтра(?=\s|$)/i, ' ');
+      } else if (/(?:^|\s)завтра(?=\s|$)/i.test(text)) {
+        date = offsetLocalDateStr(1);
+        text = text.replace(/(?:^|\s)завтра(?=\s|$)/i, ' ');
+      } else if (/(?:^|\s)сегодня(?=\s|$)/i.test(text)) {
+        date = getLocalDateStr();
+        text = text.replace(/(?:^|\s)сегодня(?=\s|$)/i, ' ');
+      }
+
+      const cleanTitle = text.replace(/\s+/g, ' ').trim();
+      return { title: cleanTitle || raw.trim(), date, time, category, priority };
+    }
+
     function handleQuickOverviewTask() {
       const inp = document.getElementById('overview-quick-input');
       if (!inp) return;
-      const title = inp.value.trim();
-      if (!title) return;
+      const raw = inp.value.trim();
+      if (!raw) return;
 
+      const parsed = parseSmartTaskInput(raw);
       state.tasks.unshift({
         id: 't_' + Date.now(),
-        title,
-        date: getLocalDateStr(),
-        time: '',
-        category: 'Личное',
-        priority: 'medium',
+        title: parsed.title,
+        date: parsed.date,
+        time: parsed.time,
+        category: parsed.category,
+        priority: parsed.priority,
         recurrence: 'none',
         completed: false,
         notes: '',
@@ -3182,8 +3334,8 @@
       });
       saveState();
       triggerHaptic(12);
-      showToast('Задача добавлена на сегодня', 'blue');
-      renderCurrentView();
+      showToast(`Добавлено (${formatShortDate(parsed.date)}${parsed.time ? ' ' + parsed.time : ''})`, 'blue');
+      renderCurrentView(false);
     }
 
     function toggleTaskDone(id, event = null) {
@@ -3335,8 +3487,38 @@
       focusState.intervalId = setInterval(syncFocusTimerUI, 500);
     }
 
+    function shiftHabitWeek(delta) {
+      habitWeekOffset = Math.min(0, habitWeekOffset + delta);
+      triggerHaptic(8);
+      renderCurrentView(false);
+    }
+
+    function resetHabitWeek() {
+      habitWeekOffset = 0;
+      renderCurrentView(false);
+    }
+
+    function setFocusDuration(mins) {
+      if (focusState.running) toggleFocusTimer();
+      focusState.durationMins = Number(mins) || 25;
+      focusState.accumulatedMs = 0;
+      focusState.startedAt = null;
+      persistFocusState();
+      updateFocusSideLabel();
+      renderCurrentView(false);
+    }
+
+    function toggleFocusSound() {
+      focusState.soundEnabled = !focusState.soundEnabled;
+      persistFocusState();
+      if (focusState.soundEnabled) playFocusChime();
+      showToast(focusState.soundEnabled ? 'Звук таймера включён' : 'Звук таймера выключен', 'blue');
+      renderCurrentView(false);
+    }
+
     function syncFocusTimerUI() {
-      if (focusState.running && focusState.mode === 'pomodoro' && getFocusElapsedMs() >= POMODORO_MS) {
+      if (focusState.running && focusState.mode === 'pomodoro' && getFocusElapsedMs() >= getPomodoroTargetMs()) {
+        playFocusChime();
         finishFocusSession();
         return;
       }
@@ -3352,13 +3534,15 @@
         if (!raw) return;
         const saved = JSON.parse(raw);
         focusState.mode = saved.mode === 'stopwatch' ? 'stopwatch' : 'pomodoro';
+        focusState.durationMins = Number(saved.durationMins) || 25;
+        focusState.soundEnabled = saved.soundEnabled !== false;
         focusState.accumulatedMs = Number(saved.accumulatedMs) || 0;
         focusState.linkedTaskId = saved.linkedTaskId || '';
         focusState.running = Boolean(saved.running);
         focusState.startedAt = saved.running ? (Number(saved.startedAt) || Date.now()) : null;
 
         if (focusState.running) {
-          if (focusState.mode === 'pomodoro' && getFocusElapsedMs() >= POMODORO_MS) {
+          if (focusState.mode === 'pomodoro' && getFocusElapsedMs() >= getPomodoroTargetMs()) {
             finishFocusSession();
           } else {
             startFocusTickLoop();
@@ -3567,9 +3751,11 @@
       renderCurrentView(false);
     }
 
-    // Subscription Add / Edit / Anti-double-pay
+    // Subscription Add / Edit / Wallet Choice / Anti-double-pay
     function openSubscriptionModal(subId = null) {
       const existing = subId ? (state.subscriptions || []).find(x => x.id === subId) : null;
+      const cats = getAllFinanceCategories().filter(c => c !== 'Доход');
+      const selectedWalletId = existing?.walletId || state.wallets[0]?.id || '';
       openModal('createModal');
       document.getElementById('create-modal-heading').textContent = existing ? 'Редактировать подписку' : 'Новая подписка / регулярный платёж';
       document.getElementById('create-segments').classList.add('hidden');
@@ -3592,11 +3778,19 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] font-mono text-white focus:outline-none" />
             </div>
           </div>
-          <div>
-            <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
-            <select id="f-sub-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-              ${['Подписки', 'Дом и связь', 'Транспорт и авто', 'Здоровье', 'Другое'].map(c => `<option value="${c}" ${existing && existing.category === c ? 'selected' : ''}>${c}</option>`).join('')}
-            </select>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
+              <select id="f-sub-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                ${cats.map(c => `<option value="${escapeHTML(c)}" ${existing && existing.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Счёт списания</label>
+              <select id="f-sub-wallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                ${state.wallets.map(w => `<option value="${w.id}" ${selectedWalletId === w.id ? 'selected' : ''}>${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
+              </select>
+            </div>
           </div>
           <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${existing ? 'Сохранить изменения' : 'Добавить регулярный платёж'}
@@ -3611,6 +3805,7 @@
       const amount = parseFloat(document.getElementById('f-sub-amount').value);
       const nextDay = Math.min(31, Math.max(1, parseInt(document.getElementById('f-sub-day').value, 10) || 1));
       const category = document.getElementById('f-sub-cat').value;
+      const walletId = document.getElementById('f-sub-wallet')?.value || state.wallets[0]?.id || 'w_card';
       if (!name || !amount) return;
       if (!Array.isArray(state.subscriptions)) state.subscriptions = [];
 
@@ -3621,10 +3816,11 @@
           sub.amount = amount;
           sub.nextDay = nextDay;
           sub.category = category;
+          sub.walletId = walletId;
         }
         showToast('Подписка обновлена', 'green');
       } else {
-        state.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle: 'monthly', category, nextDay, paidMonths: [] });
+        state.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle: 'monthly', category, walletId, nextDay, paidMonths: [] });
         showToast('Регулярный платёж добавлен', 'blue');
       }
       saveState();
@@ -3642,7 +3838,9 @@
         return;
       }
 
-      const defaultWallet = state.wallets[0]?.id || 'w_card';
+      const defaultWallet = (sub.walletId && state.wallets.some(w => w.id === sub.walletId))
+        ? sub.walletId
+        : (state.wallets[0]?.id || 'w_card');
       const today = getLocalDateStr();
       const txDate = today.startsWith(targetMonth) ? today : `${targetMonth}-${String(Math.min(28, sub.nextDay || 1)).padStart(2, '0')}`;
       state.transactions.unshift({
@@ -3717,7 +3915,7 @@
             <div id="f-tx-cat-wrap" class="${isTr ? 'hidden' : ''}">
               <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
               <select id="e-tx-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                ${['Еда', 'Транспорт и авто', 'Дом и связь', 'Досуг', 'Здоровье', 'Подписки', 'Доход', 'Другое'].map(c => `<option value="${c}" ${tx.category === c ? 'selected' : ''}>${c}</option>`).join('')}
+                ${getAllFinanceCategories().map(c => `<option value="${escapeHTML(c)}" ${tx.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
               </select>
             </div>
             <div id="f-tx-towallet-wrap" class="${isTr ? '' : 'hidden'}">
@@ -3853,6 +4051,20 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none" />
             </div>
           </div>
+          <div class="grid grid-cols-2 gap-3 pt-2 border-t border-white/[0.06]">
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Автопрогресс от счёта</label>
+              <select id="e-goal-wallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                <option value="">Не привязывать</option>
+                ${state.wallets.map(w => `<option value="${w.id}" ${g.linkedWalletId === w.id ? 'selected' : ''}>${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
+              </select>
+            </div>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
+              <input id="e-goal-target" type="number" min="0" step="any" value="${g.targetAmount || ''}" placeholder="500000"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
+            </div>
+          </div>
           <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             Сохранить цель
           </button>
@@ -3869,6 +4081,10 @@
       g.title = title;
       g.category = document.getElementById('e-goal-cat').value;
       g.deadline = document.getElementById('e-goal-dead').value.trim() || 'Без срока';
+      const wId = document.getElementById('e-goal-wallet')?.value || '';
+      const tAmt = parseFloat(document.getElementById('e-goal-target')?.value) || 0;
+      g.linkedWalletId = (wId && tAmt > 0) ? wId : '';
+      g.targetAmount = (wId && tAmt > 0) ? tAmt : 0;
       saveState();
       closeModal('createModal');
       showToast('Цель обновлена', 'green');
@@ -3942,6 +4158,50 @@
       renderCurrentView(false);
     }
 
+    function openAddCategoryModal() {
+      openModal('createModal');
+      document.getElementById('create-modal-heading').textContent = 'Новая категория бюджета';
+      document.getElementById('create-segments').classList.add('hidden');
+      document.getElementById('create-form-body').innerHTML = `
+        <form onsubmit="submitNewCategoryBudget(event)" class="space-y-4">
+          <div>
+            <label class="block text-[12px] text-[#8E8E93] mb-1">Название категории</label>
+            <input id="new-cat-name" type="text" required placeholder="Например: Одежда / Кофе / Учёба"
+              class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
+          </div>
+          <div>
+            <label class="block text-[12px] text-[#8E8E93] mb-1">Месячный лимит расходов (₽)</label>
+            <input id="new-cat-limit" type="number" min="0" step="500" required value="5000"
+              class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
+          </div>
+          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            Добавить категорию
+          </button>
+        </form>
+      `;
+    }
+
+    function submitNewCategoryBudget(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-cat-name').value.trim();
+      const limit = Number(document.getElementById('new-cat-limit').value) || 0;
+      if (!name) return;
+      state.budgets[name] = limit;
+      saveState();
+      closeModal('createModal');
+      showToast(`Категория «${name}» добавлена`, 'green');
+      renderCurrentView(false);
+    }
+
+    function deleteCategoryBudget(cat) {
+      captureUndoSnapshot();
+      delete state.budgets[cat];
+      saveState();
+      closeModal('createModal');
+      showToast(`Категория «${cat}» удалена`, 'red', true);
+      renderCurrentView(false);
+    }
+
     function editCategoryBudget(cat) {
       const currentLimit = state.budgets[cat] || 10000;
       openModal('createModal');
@@ -3954,9 +4214,14 @@
             <input id="budget-limit-input" type="number" min="0" step="500" required value="${currentLimit}"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
-          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
-            Сохранить лимит
-          </button>
+          <div class="flex items-center gap-2">
+            <button type="submit" class="flex-1 bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Сохранить лимит
+            </button>
+            <button type="button" onclick="deleteCategoryBudget('${escapeHTML(cat)}')" class="px-4 py-3 rounded-[14px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] text-[13px] font-semibold spring-tap">
+              Удалить
+            </button>
+          </div>
         </form>
       `;
     }
@@ -4169,14 +4434,7 @@
               <div id="f-tx-cat-wrap">
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
                 <select id="f-tx-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                  <option value="Еда">Еда</option>
-                  <option value="Транспорт и авто">Транспорт и авто</option>
-                  <option value="Дом и связь">Дом и связь</option>
-                  <option value="Досуг">Досуг</option>
-                  <option value="Здоровье">Здоровье</option>
-                  <option value="Подписки">Подписки</option>
-                  <option value="Доход">Доход</option>
-                  <option value="Другое">Другое</option>
+                  ${getAllFinanceCategories().map(c => `<option value="${escapeHTML(c)}">${escapeHTML(c)}</option>`).join('')}
                 </select>
               </div>
               <div id="f-tx-towallet-wrap" class="hidden">
@@ -4263,6 +4521,20 @@
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Срок / Дедлайн</label>
                 <input id="f-goal-dead" type="text" value="В этом году"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none" />
+              </div>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">Привязать к счёту (опц.)</label>
+                <select id="f-goal-wallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                  <option value="">Без привязки</option>
+                  ${state.wallets.map(w => `<option value="${w.id}">${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
+                <input id="f-goal-target" type="number" min="0" step="any" placeholder="500000"
+                  class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
               </div>
             </div>
             <div>
@@ -4385,12 +4657,16 @@
         ? stepsRaw.split(',').map((s, i) => ({ id: 'm_' + Date.now() + '_' + i, text: s.trim(), done: false })).filter(x => x.text)
         : [];
 
+      const linkedWalletId = document.getElementById('f-goal-wallet')?.value || '';
+      const targetAmount = parseFloat(document.getElementById('f-goal-target')?.value) || 0;
       state.goals.push({
         id: 'g_' + Date.now(),
         title,
         category,
         deadline,
         progress: 0,
+        linkedWalletId: (linkedWalletId && targetAmount > 0) ? linkedWalletId : '',
+        targetAmount: (linkedWalletId && targetAmount > 0) ? targetAmount : 0,
         autoCalc: true,
         archived: false,
         milestones
@@ -4435,11 +4711,34 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
             </div>
             <div>
-              <label class="block text-[11px] text-[#8E8E93] mb-1">Повтор</label>
-              <select onchange="updateTaskField('${t.id}', 'recurrence', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
-                ${Object.entries(RECURRENCE_LABELS).map(([k, lbl]) => `<option value="${k}" ${t.recurrence === k ? 'selected' : ''}>${lbl}</option>`).join('')}
+              <label class="block text-[11px] text-[#8E8E93] mb-1">Время</label>
+              <input type="time" value="${t.time || ''}" onchange="updateTaskField('${t.id}', 'time', this.value)"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] text-[#8E8E93] mb-1">Категория</label>
+              <select onchange="updateTaskField('${t.id}', 'category', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+                ${Array.from(new Set(['Личное', 'Работа', 'Финансы', 'Здоровье', 'Авто', 'Развитие', t.category || 'Личное'])).map(c => `<option value="${escapeHTML(c)}" ${(t.category || 'Личное') === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
               </select>
             </div>
+            <div>
+              <label class="block text-[11px] text-[#8E8E93] mb-1">Приоритет</label>
+              <select onchange="updateTaskField('${t.id}', 'priority', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+                <option value="high" ${t.priority === 'high' ? 'selected' : ''}>Высокий</option>
+                <option value="medium" ${(t.priority || 'medium') === 'medium' ? 'selected' : ''}>Средний</option>
+                <option value="low" ${t.priority === 'low' ? 'selected' : ''}>Обычный</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-[11px] text-[#8E8E93] mb-1">Повтор</label>
+            <select onchange="updateTaskField('${t.id}', 'recurrence', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+              ${Object.entries(RECURRENCE_LABELS).map(([k, lbl]) => `<option value="${k}" ${t.recurrence === k ? 'selected' : ''}>${lbl}</option>`).join('')}
+            </select>
           </div>
 
           <div>
