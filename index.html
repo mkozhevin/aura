@@ -1519,10 +1519,15 @@
           });
         }
 
-        supabaseClient.auth.onAuthStateChange(async (event, session) => {
+        // IMPORTANT: Supabase auth callbacks must stay synchronous. Calling auth
+        // methods (getAuthenticatorAssuranceLevel/listFactors/getSession, etc.)
+        // while the SDK holds its internal auth lock can deadlock successful MFA.
+        // Defer all async session work until after the callback has returned.
+        supabaseClient.auth.onAuthStateChange((event, session) => {
           if (event === 'PASSWORD_RECOVERY') {
             if (session?.user) {
-              await handleAuthenticatedSession(session.user, { isRecovery: true });
+              Promise.resolve().then(() => handleAuthenticatedSession(session.user, { isRecovery: true }))
+                .catch(err => console.warn('Password recovery session handling failed:', err));
             } else {
               cloudAuthTab = 'newpassword';
               openModal('cloudModal');
@@ -1531,11 +1536,16 @@
             return;
           }
           if (event === 'SIGNED_IN' && session?.user) {
-            if (cloudAuthTab === 'newpassword') return;
-            await handleAuthenticatedSession(session.user, {
-              isEmailConfirm: Boolean(pendingVerifyEmail)
-            });
+            // The password sign-in flow and MFA verify flow handle their own UI.
+            // Avoid a second concurrent MFA status check while either is active.
+            if (cloudAuthTab === 'newpassword' || cloudAuthTab === 'mfa_verify' || mfaLoginVerifyInFlight) return;
+            const signedInUser = session.user;
+            const isEmailConfirm = Boolean(pendingVerifyEmail);
             pendingVerifyEmail = '';
+            Promise.resolve().then(() => {
+              if (cloudAuthTab === 'mfa_verify' || mfaLoginVerifyInFlight) return;
+              return handleAuthenticatedSession(signedInUser, { isEmailConfirm });
+            }).catch(err => console.warn('Signed-in session handling failed:', err));
           } else if (event === 'SIGNED_OUT') {
             passwordChangeCurrentPassword = '';
             passwordChangeStage = 'credentials';
@@ -7384,13 +7394,12 @@
         const ver = await supabaseClient.auth.mfa.verify({ factorId, challengeId, code });
         if (ver?.error) throw ver.error;
 
-        // Supabase verify() upgrades the current session. Confirm AAL2 before
-        // releasing the sign-in gate, but never wait for planner data sync here.
-        const aalRes = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
-        if (aalRes?.error) throw aalRes.error;
-        if (aalRes?.data?.currentLevel !== 'aal2') {
-          throw new Error('Код принят, но подтверждение второго уровня ещё не завершено. Попробуйте ещё раз.');
-        }
+        // A successful mfa.verify() is the authoritative confirmation that the
+        // TOTP challenge passed. Do not immediately call another auth endpoint
+        // here: the SDK may still be finishing its session update, and waiting
+        // for an AAL read can deadlock or stall on mobile browsers.
+        if (ver?.data?.user) currentUser = ver.data.user;
+        else if (ver?.data?.session?.user) currentUser = ver.data.session.user;
 
         mfaChallengeRequired = false;
         mfaChallengeFactorId = '';

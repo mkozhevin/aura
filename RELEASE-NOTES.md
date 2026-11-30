@@ -20,10 +20,21 @@
 - Phone number management and linked OAuth provider unlinking are not enabled because the current app flow is email/password + TOTP; adding them requires deliberate provider and recovery design.
 
 
-## 2.7.1 — MFA sign-in reliability
+## 2.7.1 — Previous MFA attempt (superseded)
 - MFA sign-in now validates the six-digit TOTP format before sending requests.
 - Prevents duplicate MFA challenge/verify submissions.
-- Confirms the Supabase session reached AAL2 before completing sign-in.
+- Previously waited for an AAL2 read after verification; superseded in 2.7.2 because the extra auth call could stall.
 - Closes the MFA screen immediately after successful verification; cloud planner hydration runs in the background and can no longer keep the sign-in spinner active.
 - Displays clearer errors for invalid/expired codes and restores the submit button on failures.
 - Service worker cache version bumped to v36.
+
+
+## 2.7.2 — MFA auth-lock deadlock fix
+- Supabase `onAuthStateChange` callback is synchronous; asynchronous session work is deferred until after the callback returns, avoiding SDK auth-lock deadlocks.
+- Skips duplicate SIGNED_IN handling while the MFA challenge UI or verification is active.
+- Treats successful `mfa.verify()` as the TOTP confirmation and no longer blocks on a second immediate AAL lookup.
+- Retains explicit invalid/expired-code errors and restores the submit button after failures.
+- Service worker cache version bumped to v37.
+
+## Verification limits
+- Inline JavaScript syntax was checked locally. Live Supabase MFA authentication and real-device browser testing were not available in this build environment.

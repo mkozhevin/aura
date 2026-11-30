@@ -29,3 +29,9 @@
 ## MFA login fix (2.7.1)
 - Static checks: six-digit TOTP validation, in-flight guard, challenge ID validation, AAL2 confirmation, non-blocking cloud pull, and finally-based lock release are present.
 - Not verified against a live Supabase project or physical mobile devices; those require the user's configured backend and devices.
+
+
+## 2.7.2 MFA follow-up
+- Checked all inline JavaScript blocks with Node syntax compilation: passed.
+- Reviewed Supabase auth event callback for async auth calls; callback now returns synchronously and defers async work.
+- Live Supabase TOTP and physical mobile-browser testing remain unverified.
