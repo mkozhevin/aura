@@ -1381,34 +1381,125 @@
       }
     }
 
+    let mfaFactors = [];
+    let mfaStatusLoaded = false;
+    let mfaPendingEnroll = null;
+    let mfaChallengeRequired = false;
+    let mfaChallengeFactorId = '';
+    let pendingVerifyEmail = '';
+    let resendCooldownUntil = 0;
+    let confirmDisableMfaPending = false;
+
+    function getAuthRedirectUrl() {
+      return window.location.origin + window.location.pathname;
+    }
+
+    function cleanAuthUrlHash() {
+      try {
+        if (window.location.hash && /access_token=|refresh_token=|type=recovery|type=signup/.test(window.location.hash)) {
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+      } catch (e) {}
+    }
+
+    async function refreshMfaStatus() {
+      if (!supabaseClient || !currentUser || !supabaseClient.auth?.mfa) {
+        mfaFactors = [];
+        mfaStatusLoaded = false;
+        mfaChallengeRequired = false;
+        mfaChallengeFactorId = '';
+        return { requiresMfa: false };
+      }
+      try {
+        const [aalRes, factorsRes] = await Promise.all([
+          supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel(),
+          supabaseClient.auth.mfa.listFactors()
+        ]);
+        const totpList = factorsRes?.data?.totp || [];
+        mfaFactors = totpList.filter(f => f && f.status === 'verified');
+        mfaStatusLoaded = true;
+
+        const aal = aalRes?.data;
+        const needsAal2 = Boolean(aal && aal.nextLevel === 'aal2' && aal.currentLevel !== 'aal2' && mfaFactors.length > 0);
+        mfaChallengeRequired = needsAal2;
+        mfaChallengeFactorId = needsAal2 ? mfaFactors[0].id : '';
+        return { requiresMfa: needsAal2 };
+      } catch (err) {
+        console.warn('MFA status check skipped:', err);
+        return { requiresMfa: false };
+      }
+    }
+
+    async function handleAuthenticatedSession(user, { isRecovery = false, isEmailConfirm = false } = {}) {
+      currentUser = user;
+      if (isRecovery) {
+        cloudAuthTab = 'newpassword';
+        openModal('cloudModal');
+        showToast('Задайте новый пароль для аккаунта', 'blue');
+        cleanAuthUrlHash();
+        updateCloudUI();
+        return;
+      }
+      const { requiresMfa } = await refreshMfaStatus();
+      if (requiresMfa) {
+        cloudAuthTab = 'mfa_verify';
+        openModal('cloudModal');
+        updateCloudUI();
+        return;
+      }
+      if (isEmailConfirm) {
+        cleanAuthUrlHash();
+        showToast('Почта подтверждена! Добро пожаловать в AURA', 'green');
+      }
+      await pullFromCloud();
+      subscribeRealtime();
+      updateCloudUI();
+    }
+
     async function initSupabase() {
       if (!ensureSupabaseClient()) {
         updateCloudUI();
         return;
       }
       try {
+        const urlHash = String(window.location.hash || '');
+        const urlSearch = String(window.location.search || '');
+        const isRecoveryUrl = urlHash.includes('type=recovery') || urlSearch.includes('type=recovery');
+        const isConfirmUrl = urlHash.includes('type=signup') || urlSearch.includes('type=signup');
+
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session?.user) {
-          currentUser = session.user;
-          await pullFromCloud();
-          subscribeRealtime();
+          await handleAuthenticatedSession(session.user, {
+            isRecovery: isRecoveryUrl,
+            isEmailConfirm: isConfirmUrl
+          });
         }
 
         supabaseClient.auth.onAuthStateChange(async (event, session) => {
           if (event === 'PASSWORD_RECOVERY') {
-            currentUser = session?.user || null;
-            cloudAuthTab = 'newpassword';
-            openModal('cloudModal');
-            showToast('Задайте новый пароль для аккаунта', 'blue');
+            if (session?.user) {
+              await handleAuthenticatedSession(session.user, { isRecovery: true });
+            } else {
+              cloudAuthTab = 'newpassword';
+              openModal('cloudModal');
+              showToast('Задайте новый пароль для аккаунта', 'blue');
+            }
             return;
           }
           if (event === 'SIGNED_IN' && session?.user) {
-            currentUser = session.user;
-            await pullFromCloud();
-            subscribeRealtime();
-            updateCloudUI();
+            if (cloudAuthTab === 'newpassword') return;
+            await handleAuthenticatedSession(session.user, {
+              isEmailConfirm: Boolean(pendingVerifyEmail)
+            });
+            pendingVerifyEmail = '';
           } else if (event === 'SIGNED_OUT') {
             currentUser = null;
+            mfaFactors = [];
+            mfaStatusLoaded = false;
+            mfaPendingEnroll = null;
+            mfaChallengeRequired = false;
+            mfaChallengeFactorId = '';
+            confirmDisableMfaPending = false;
             syncStatus = navigator.onLine ? 'idle' : 'offline';
             if (realtimeChannel) {
               supabaseClient.removeChannel(realtimeChannel);
@@ -1424,7 +1515,7 @@
     }
 
     function pullFromCloud() {
-      if (!supabaseClient || !currentUser) return Promise.resolve();
+      if (!supabaseClient || !currentUser || mfaChallengeRequired) return Promise.resolve();
       if (!navigator.onLine) {
         syncStatus = 'offline';
         updateCloudUI();
@@ -1530,7 +1621,7 @@
     let cloudRetryCount = 0;
 
     async function pushToCloudImmediate() {
-      if (!supabaseClient || !currentUser || isApplyingRemote) return;
+      if (!supabaseClient || !currentUser || isApplyingRemote || mfaChallengeRequired) return;
       if (!navigator.onLine) {
         syncStatus = 'offline';
         updateCloudUI();
@@ -5580,7 +5671,7 @@
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.remove('hidden');
-      if (id === 'cloudModal') { confirmCleanSlatePending = false; renderCloudModalBody(); }
+      if (id === 'cloudModal') { confirmCleanSlatePending = false; confirmDisableMfaPending = false; renderCloudModalBody(); if (currentUser && !mfaChallengeRequired && !mfaStatusLoaded) { refreshMfaStatus().then(() => renderCloudModalBody()); } }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -6186,9 +6277,95 @@
 
       const curTheme = THEME_PRESETS[currentThemeIdx]?.id || 'carbon';
 
+      // 1. Priority screens that override normal profile view (Password Recovery & 2FA Login Challenge)
+      if (cloudAuthTab === 'newpassword') {
+        body.innerHTML = `
+          <form onsubmit="submitNewPassword(event)" class="space-y-3 mb-2">
+            <p class="text-[12px] text-[#AEAEB2]">Придумайте новый надёжный пароль (минимум 6 символов).</p>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Новый пароль</label>
+              <input id="c-new-pass" required type="password" minlength="6" autocomplete="new-password" placeholder="••••••"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Повторите пароль</label>
+              <input id="c-new-pass-confirm" required type="password" minlength="6" autocomplete="new-password" placeholder="••••••"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
+            </div>
+            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+            <button type="submit" id="c-auth-btn" class="w-full bg-[#30D158] text-black font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Сохранить новый пароль
+            </button>
+          </form>
+        `;
+        return;
+      }
+
+      if (cloudAuthTab === 'mfa_verify' || mfaChallengeRequired) {
+        body.innerHTML = `
+          <form onsubmit="submitMfaLoginVerify(event)" class="space-y-3.5">
+            <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/70 border border-white/[0.06]">
+              <div class="flex items-center gap-2 text-[13px] font-semibold text-white mb-1">
+                <i data-lucide="shield-check" class="w-4 h-4 text-[#30D158]"></i>
+                <span>Двухфакторная проверка</span>
+              </div>
+              <p class="text-[12px] text-[#AEAEB2] leading-relaxed">
+                Откройте приложение-аутентификатор (Google Authenticator, Apple Пароли или 1Password) и введите 6-значный код.
+              </p>
+            </div>
+            <div>
+              <label class="block text-[12px] text-[#8E8E93] mb-1">Код подтверждения</label>
+              <input id="c-mfa-login-code" required type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-4 py-3 text-center font-mono text-[22px] tracking-[0.35em] text-white focus:outline-none" />
+            </div>
+            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+            <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Подтвердить вход
+            </button>
+            <button type="button" onclick="signOutCloud()" class="w-full py-2 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
+              Выйти и сменить аккаунт
+            </button>
+          </form>
+        `;
+        if (window.lucide) lucide.createIcons();
+        setTimeout(() => document.getElementById('c-mfa-login-code')?.focus(), 50);
+        return;
+      }
+
+      if (cloudAuthTab === 'verify_email' && !currentUser) {
+        const secsLeft = Math.max(0, Math.ceil((resendCooldownUntil - Date.now()) / 1000));
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-[18px] bg-[#2C2C2E]/70 border border-white/[0.06] text-center space-y-2">
+              <div class="w-11 h-11 rounded-full bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center mx-auto">
+                <i data-lucide="mail-check" class="w-5 h-5"></i>
+              </div>
+              <h4 class="text-[15px] font-bold text-white">Подтвердите вашу почту</h4>
+              <p class="text-[12.5px] text-[#AEAEB2] leading-relaxed">
+                Мы отправили письмо со ссылкой активации на <strong class="text-white">${escapeHTML(pendingVerifyEmail || 'вашу почту')}</strong>. Проверьте «Входящие» и папку «Спам».
+              </p>
+            </div>
+            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+            <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
+            <button type="button" id="c-resend-btn" onclick="resendConfirmationEmail()" ${secsLeft > 0 ? 'disabled' : ''}
+              class="w-full py-2.5 rounded-[13px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-semibold text-white spring-tap ${secsLeft > 0 ? 'opacity-50 cursor-not-allowed' : ''}">
+              ${secsLeft > 0 ? `Отправить повторно через ${secsLeft} с` : 'Отправить письмо повторно'}
+            </button>
+            <button type="button" onclick="setCloudAuthTab('signin')" class="w-full py-1.5 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
+              ← Вернуться ко входу
+            </button>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      // 2. Authenticated Profile & Settings
       if (currentUser) {
         const displayName = getProfileDisplayName();
         const initial = getProfileInitial() || 'A';
+        const isEmailConfirmed = Boolean(currentUser.email_confirmed_at || currentUser.confirmed_at);
+        const has2FA = mfaFactors.length > 0;
         const lastSyncLabel = lastSyncedAt
           ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
           : '';
@@ -6206,6 +6383,12 @@
             : 'text-[#30D158]';
         const snaps = getRollingSnapshots();
 
+        const qrSrc = mfaPendingEnroll?.qrCode
+          ? (mfaPendingEnroll.qrCode.startsWith('data:')
+              ? mfaPendingEnroll.qrCode
+              : 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(mfaPendingEnroll.qrCode))
+          : '';
+
         body.innerHTML = `
           <!-- User Profile Header Card -->
           <div class="p-4 rounded-[18px] bg-[#2C2C2E]/75 border border-white/[0.06] mb-4">
@@ -6218,7 +6401,10 @@
                   onchange="saveProfileName(this.value)"
                   placeholder="Ваше имя"
                   class="w-full bg-transparent text-[16px] font-bold text-white focus:outline-none focus:bg-black/15 rounded-lg px-1.5 -ml-1.5 py-0.5 transition-colors" />
-                <div class="text-[12px] text-[#8E8E93] truncate">${escapeHTML(currentUser.email)}</div>
+                <div class="flex items-center gap-1.5 text-[12px] text-[#8E8E93]">
+                  <span class="truncate">${escapeHTML(currentUser.email)}</span>
+                  ${isEmailConfirmed ? `<span title="Почта подтверждена" class="text-[#30D158] shrink-0">✓</span>` : ''}
+                </div>
               </div>
             </div>
 
@@ -6249,7 +6435,7 @@
           </div>
 
           <!-- Quick Settings: Appearance & Privacy -->
-          <div class="space-y-2.5 mb-4">
+          <div class="space-y-2.5 mb-3">
             <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-3">
               <div>
                 <div class="text-[13px] font-medium text-white">Оформление</div>
@@ -6271,6 +6457,85 @@
               </span>
             </button>
           </div>
+
+          <!-- Security Section: 2FA, Password Change & Active Sessions -->
+          <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-3" ${mfaPendingEnroll || confirmDisableMfaPending ? 'open' : ''}>
+            <summary class="px-3.5 py-2.5 text-[12px] font-medium text-[#AEAEB2] cursor-pointer select-none flex items-center justify-between list-none">
+              <span class="flex items-center gap-2">
+                <i data-lucide="shield" class="w-3.5 h-3.5 ${has2FA ? 'text-[#30D158]' : 'text-[#8E8E93]'}"></i>
+                <span>Безопасность и 2FA</span>
+                ${has2FA ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-[#30D158]/15 text-[#30D158] font-semibold">2FA вкл</span>' : ''}
+              </span>
+              <i data-lucide="chevron-down" class="w-4 h-4 text-[#8E8E93] transition-transform group-open:rotate-180"></i>
+            </summary>
+            <div class="px-3.5 pb-3.5 pt-1 space-y-3">
+              <!-- 2FA Block -->
+              <div class="p-3 rounded-[12px] bg-[#2C2C2E]/70 space-y-2.5">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[12.5px] font-semibold text-white">Двухфакторная защита (2FA)</div>
+                    <div class="text-[11px] text-[#8E8E93]">Google Authenticator, Apple Пароли, 1Password</div>
+                  </div>
+                  <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${has2FA ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+                    ${has2FA ? 'Включена' : 'Выкл'}
+                  </span>
+                </div>
+
+                ${mfaPendingEnroll ? `
+                  <div class="pt-2 border-t border-white/[0.06] space-y-3">
+                    <p class="text-[11.5px] text-[#AEAEB2] leading-snug">
+                      1. Отсканируйте QR-код в приложении-аутентификаторе или скопируйте ключ вручную:
+                    </p>
+                    <div class="flex justify-center">
+                      <img src="${qrSrc}" alt="QR-код для 2FA" class="w-40 h-40 rounded-[12px] bg-white p-2" />
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                      <code class="flex-1 bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-[11px] font-mono text-white truncate">${escapeHTML(mfaPendingEnroll.secret || '')}</code>
+                      <button type="button" onclick="copyMfaSecret()" class="px-2.5 py-1.5 rounded-[9px] bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">Копировать</button>
+                    </div>
+                    <form onsubmit="confirmMfaEnroll(event)" class="space-y-2">
+                      <label class="block text-[11.5px] text-[#AEAEB2]">2. Введите 6-значный код из приложения:</label>
+                      <input id="c-mfa-enroll-code" required type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000"
+                        class="w-full bg-[#1C1C1E] rounded-[10px] px-3 py-2 text-center font-mono text-[18px] tracking-[0.3em] text-white focus:outline-none" />
+                      <div id="c-mfa-err" class="hidden text-[11.5px] text-[#FF453A]"></div>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="submit" id="c-mfa-confirm-btn" class="py-2 rounded-[10px] bg-[#0A84FF] text-white text-[12px] font-semibold spring-tap">Подтвердить</button>
+                        <button type="button" onclick="cancelMfaEnroll()" class="py-2 rounded-[10px] bg-[#1C1C1E] text-[#AEAEB2] text-[12px] font-medium spring-tap">Отмена</button>
+                      </div>
+                    </form>
+                  </div>
+                ` : has2FA ? (
+                  confirmDisableMfaPending ? `
+                    <div class="p-2.5 rounded-[10px] bg-[#FF453A]/12 border border-[#FF453A]/30 space-y-2">
+                      <p class="text-[11.5px] text-[#FF453A]">Отключить 2FA? Для входа снова будет достаточно только пароля.</p>
+                      <div class="grid grid-cols-2 gap-2">
+                        <button type="button" onclick="disableMfaNow()" class="py-1.5 rounded-[9px] bg-[#FF453A] text-white text-[11.5px] font-semibold spring-tap">Отключить</button>
+                        <button type="button" onclick="confirmDisableMfaPending=false; renderCloudModalBody();" class="py-1.5 rounded-[9px] bg-[#1C1C1E] text-white text-[11.5px] font-medium spring-tap">Отмена</button>
+                      </div>
+                    </div>
+                  ` : `
+                    <button type="button" onclick="confirmDisableMfaPending=true; renderCloudModalBody();" class="w-full py-2 rounded-[10px] bg-[#FF453A]/12 hover:bg-[#FF453A]/20 text-[12px] font-medium text-[#FF453A] spring-tap">
+                      Отключить 2FA
+                    </button>
+                  `
+                ) : `
+                  <button type="button" id="c-mfa-start-btn" onclick="startMfaEnroll()" class="w-full py-2 rounded-[10px] bg-[#0A84FF] text-white text-[12px] font-semibold spring-tap">
+                    Подключить 2FA
+                  </button>
+                `}
+              </div>
+
+              <!-- Change Password & Sessions -->
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="cloudAuthTab='newpassword'; renderCloudModalBody();" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
+                  Сменить пароль
+                </button>
+                <button type="button" onclick="signOutOtherDevices()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
+                  Сбросить сессии
+                </button>
+              </div>
+            </div>
+          </details>
 
           <!-- Collapsible Advanced Data & Backups -->
           <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-4" ${confirmCleanSlatePending ? 'open' : ''}>
@@ -6323,31 +6588,14 @@
         return;
       }
 
-      if (cloudAuthTab === 'newpassword') {
-        body.innerHTML = `
-          <form onsubmit="submitNewPassword(event)" class="space-y-3 mb-2">
-            <p class="text-[12px] text-[#AEAEB2]">Введите новый пароль для вашего аккаунта (минимум 6 символов).</p>
-            <div>
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Новый пароль</label>
-              <input id="c-new-pass" required type="password" minlength="6" placeholder="••••••"
-                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
-            </div>
-            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
-            <button type="submit" id="c-auth-btn" class="w-full bg-[#30D158] text-black font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
-              Сохранить новый пароль
-            </button>
-          </form>
-        `;
-        return;
-      }
-
+      // 3. Password Reset Request
       if (cloudAuthTab === 'reset') {
         body.innerHTML = `
           <form onsubmit="submitPasswordReset(event)" class="space-y-3 mb-4">
             <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Укажите почту, на которую зарегистрирован аккаунт — мы отправим ссылку для сброса пароля.</p>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
-              <input id="c-reset-email" required type="email" placeholder="you@example.com"
+              <input id="c-reset-email" required type="email" autocomplete="email" placeholder="you@example.com"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
             </div>
             <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
@@ -6363,6 +6611,7 @@
         return;
       }
 
+      // 4. Sign In / Sign Up Form
       body.innerHTML = `
         <p class="text-[13px] text-[#AEAEB2] leading-relaxed mb-4">
           Войдите в аккаунт, чтобы ваши задачи, привычки и финансы сохранялись и были доступны на телефоне и компьютере.
@@ -6376,7 +6625,7 @@
         <form onsubmit="submitCloudAuth(event)" class="space-y-3 mb-4">
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
-            <input id="c-auth-email" required type="email" placeholder="you@example.com"
+            <input id="c-auth-email" required type="email" autocomplete="email" placeholder="you@example.com"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
           <div>
@@ -6384,10 +6633,16 @@
               <label class="text-[12px] text-[#8E8E93]">Пароль (от 6 символов)</label>
               ${cloudAuthTab === 'signin' ? `<button type="button" onclick="setCloudAuthTab('reset')" class="text-[11px] text-[#0A84FF] hover:underline">Забыли пароль?</button>` : ''}
             </div>
-            <input id="c-auth-pass" required type="password" minlength="6" placeholder="••••••"
+            <input id="c-auth-pass" required type="password" minlength="6" autocomplete="${cloudAuthTab === 'signin' ? 'current-password' : 'new-password'}" placeholder="••••••"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
+          ${cloudAuthTab === 'signup' ? `
+            <p class="text-[11px] text-[#8E8E93] leading-snug">На указанную почту придёт письмо со ссылкой для подтверждения аккаунта.</p>
+          ` : ''}
           <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
+          <button type="button" id="c-inline-resend-btn" onclick="resendConfirmationEmail()" class="hidden text-[12px] text-[#0A84FF] hover:underline font-medium">
+            Отправить письмо подтверждения повторно
+          </button>
           <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
           <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт'}
@@ -6458,6 +6713,7 @@
       const password = document.getElementById('c-auth-pass').value;
       const errEl = document.getElementById('c-auth-err');
       const okEl = document.getElementById('c-auth-ok');
+      const resendBtn = document.getElementById('c-inline-resend-btn');
       const btn = document.getElementById('c-auth-btn');
       if (!ensureSupabaseClient()) {
         if (errEl) {
@@ -6469,34 +6725,49 @@
 
       errEl.classList.add('hidden');
       if (okEl) okEl.classList.add('hidden');
+      if (resendBtn) resendBtn.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Подключение...';
 
       try {
         const res = cloudAuthTab === 'signin'
           ? await supabaseClient.auth.signInWithPassword({ email, password })
-          : await supabaseClient.auth.signUp({ email, password });
+          : await supabaseClient.auth.signUp({
+              email,
+              password,
+              options: { emailRedirectTo: getAuthRedirectUrl() }
+            });
 
         if (res.error) {
+          const msg = String(res.error.message || '').toLowerCase();
           errEl.textContent = translateAuthError(res.error.message);
           errEl.classList.remove('hidden');
+          if (msg.includes('email not confirmed') && resendBtn) {
+            pendingVerifyEmail = email;
+            resendBtn.classList.remove('hidden');
+          }
           btn.disabled = false;
           btn.textContent = cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт';
           return;
         }
 
         if (cloudAuthTab === 'signup' && res.data?.user && !res.data?.session) {
-          if (okEl) {
-            okEl.textContent = 'Письмо отправлено на почту. Перейдите по ссылке из письма, чтобы активировать аккаунт.';
-            okEl.classList.remove('hidden');
-          }
-          btn.disabled = false;
-          btn.textContent = 'Создать аккаунт';
+          pendingVerifyEmail = email;
+          resendCooldownUntil = Date.now() + 60000;
+          cloudAuthTab = 'verify_email';
+          renderCloudModalBody();
           return;
         }
 
         if (res.data?.user) {
           currentUser = res.data.user;
+          const { requiresMfa } = await refreshMfaStatus();
+          if (requiresMfa) {
+            cloudAuthTab = 'mfa_verify';
+            renderCloudModalBody();
+            updateCloudUI();
+            return;
+          }
           await pullFromCloud();
           subscribeRealtime();
           updateCloudUI();
@@ -6508,6 +6779,36 @@
         errEl.classList.remove('hidden');
       }
       btn.disabled = false;
+      btn.textContent = cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт';
+    }
+
+    async function resendConfirmationEmail() {
+      const email = pendingVerifyEmail || document.getElementById('c-auth-email')?.value?.trim() || '';
+      if (!email || !ensureSupabaseClient()) return;
+      if (Date.now() < resendCooldownUntil) return;
+      const errEl = document.getElementById('c-auth-err');
+      const okEl = document.getElementById('c-auth-ok');
+      const btn = document.getElementById('c-resend-btn');
+      if (errEl) errEl.classList.add('hidden');
+      if (okEl) okEl.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = 'Отправка…'; }
+      try {
+        const { error } = await supabaseClient.auth.resend({
+          type: 'signup',
+          email,
+          options: { emailRedirectTo: getAuthRedirectUrl() }
+        });
+        if (error) {
+          if (errEl) { errEl.textContent = translateAuthError(error.message); errEl.classList.remove('hidden'); }
+        } else {
+          resendCooldownUntil = Date.now() + 60000;
+          if (okEl) { okEl.textContent = 'Письмо отправлено повторно. Проверьте «Входящие» и «Спам».'; okEl.classList.remove('hidden'); }
+          showToast('Письмо подтверждения отправлено', 'green');
+        }
+      } catch (err) {
+        if (errEl) { errEl.textContent = 'Не удалось отправить письмо'; errEl.classList.remove('hidden'); }
+      }
+      if (cloudAuthTab === 'verify_email') renderCloudModalBody();
     }
 
     async function submitPasswordReset(e) {
@@ -6531,7 +6832,7 @@
 
       try {
         const { error } = await supabaseClient.auth.resetPasswordForEmail(email, {
-          redirectTo: window.location.origin + window.location.pathname
+          redirectTo: getAuthRedirectUrl()
         });
         if (error) {
           errEl.textContent = translateAuthError(error.message);
@@ -6551,6 +6852,7 @@
     async function submitNewPassword(e) {
       e.preventDefault();
       const password = document.getElementById('c-new-pass').value;
+      const confirmPass = document.getElementById('c-new-pass-confirm')?.value ?? password;
       const errEl = document.getElementById('c-auth-err');
       if (!ensureSupabaseClient()) {
         if (errEl) {
@@ -6559,8 +6861,14 @@
         }
         return;
       }
+      if (password !== confirmPass) {
+        if (errEl) {
+          errEl.textContent = 'Пароли не совпадают';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
       const btn = document.getElementById('c-auth-btn');
-
       errEl.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Сохранение...';
@@ -6574,13 +6882,162 @@
           return;
         }
         cloudAuthTab = 'signin';
+        cleanAuthUrlHash();
         closeModal('cloudModal');
         showToast('Пароль успешно обновлён', 'green');
+        if (currentUser) {
+          await pullFromCloud();
+          subscribeRealtime();
+          updateCloudUI();
+        }
       } catch (err) {
         errEl.textContent = 'Ошибка соединения с сервером';
         errEl.classList.remove('hidden');
       }
       btn.disabled = false;
+    }
+
+    async function startMfaEnroll() {
+      if (!ensureSupabaseClient() || !currentUser || !supabaseClient.auth?.mfa) return;
+      const btn = document.getElementById('c-mfa-start-btn');
+      if (btn) { btn.disabled = true; btn.textContent = 'Генерация QR-кода…'; }
+      try {
+        // Clean up any stale unverified TOTP factors so enroll never collides
+        const existing = await supabaseClient.auth.mfa.listFactors();
+        const unverified = (existing?.data?.all || []).filter(f => f.factor_type === 'totp' && f.status !== 'verified');
+        for (const f of unverified) {
+          await supabaseClient.auth.mfa.unenroll({ factorId: f.id }).catch(() => {});
+        }
+        const { data, error } = await supabaseClient.auth.mfa.enroll({
+          factorType: 'totp',
+          friendlyName: 'AURA'
+        });
+        if (error || !data?.totp) {
+          showToast(translateAuthError(error?.message || 'Не удалось создать ключ 2FA'), 'red');
+          if (btn) { btn.disabled = false; btn.textContent = 'Подключить 2FA'; }
+          return;
+        }
+        mfaPendingEnroll = {
+          id: data.id,
+          qrCode: data.totp.qr_code,
+          secret: data.totp.secret,
+          uri: data.totp.uri
+        };
+        renderCloudModalBody();
+      } catch (err) {
+        showToast('Ошибка при настройке 2FA', 'red');
+        if (btn) { btn.disabled = false; btn.textContent = 'Подключить 2FA'; }
+      }
+    }
+
+    function cancelMfaEnroll() {
+      if (mfaPendingEnroll?.id && supabaseClient?.auth?.mfa) {
+        supabaseClient.auth.mfa.unenroll({ factorId: mfaPendingEnroll.id }).catch(() => {});
+      }
+      mfaPendingEnroll = null;
+      renderCloudModalBody();
+    }
+
+    async function copyMfaSecret() {
+      const secret = mfaPendingEnroll?.secret;
+      if (!secret) return;
+      try {
+        await navigator.clipboard.writeText(secret);
+        showToast('Ключ 2FA скопирован', 'green');
+      } catch (e) {
+        showToast('Скопируйте ключ вручную из поля', 'orange');
+      }
+    }
+
+    async function confirmMfaEnroll(e) {
+      e.preventDefault();
+      if (!mfaPendingEnroll?.id || !supabaseClient?.auth?.mfa) return;
+      const code = (document.getElementById('c-mfa-enroll-code')?.value || '').replace(/\s+/g, '');
+      const errEl = document.getElementById('c-mfa-err');
+      const btn = document.getElementById('c-mfa-confirm-btn');
+      if (errEl) errEl.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = 'Проверка…'; }
+      try {
+        const ch = await supabaseClient.auth.mfa.challenge({ factorId: mfaPendingEnroll.id });
+        if (ch.error) throw ch.error;
+        const ver = await supabaseClient.auth.mfa.verify({
+          factorId: mfaPendingEnroll.id,
+          challengeId: ch.data.id,
+          code
+        });
+        if (ver.error) throw ver.error;
+        mfaPendingEnroll = null;
+        await refreshMfaStatus();
+        renderCloudModalBody();
+        showToast('Двухфакторная защита включена', 'green');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Неверный код. Проверьте 6 цифр в приложении и попробуйте снова.';
+          errEl.classList.remove('hidden');
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Подтвердить'; }
+      }
+    }
+
+    async function disableMfaNow() {
+      if (!supabaseClient?.auth?.mfa || !mfaFactors.length) return;
+      try {
+        for (const f of mfaFactors) {
+          const { error } = await supabaseClient.auth.mfa.unenroll({ factorId: f.id });
+          if (error) throw error;
+        }
+        confirmDisableMfaPending = false;
+        await refreshMfaStatus();
+        renderCloudModalBody();
+        showToast('Двухфакторная защита отключена', 'orange');
+      } catch (err) {
+        showToast('Не удалось отключить 2FA. Попробуйте перезайти в аккаунт.', 'red');
+      }
+    }
+
+    async function submitMfaLoginVerify(e) {
+      e.preventDefault();
+      if (!supabaseClient?.auth?.mfa || !mfaChallengeFactorId) return;
+      const code = (document.getElementById('c-mfa-login-code')?.value || '').replace(/\s+/g, '');
+      const errEl = document.getElementById('c-auth-err');
+      const btn = document.getElementById('c-auth-btn');
+      if (errEl) errEl.classList.add('hidden');
+      if (btn) { btn.disabled = true; btn.textContent = 'Проверка…'; }
+      try {
+        const ch = await supabaseClient.auth.mfa.challenge({ factorId: mfaChallengeFactorId });
+        if (ch.error) throw ch.error;
+        const ver = await supabaseClient.auth.mfa.verify({
+          factorId: mfaChallengeFactorId,
+          challengeId: ch.data.id,
+          code
+        });
+        if (ver.error) throw ver.error;
+        mfaChallengeRequired = false;
+        mfaChallengeFactorId = '';
+        cloudAuthTab = 'signin';
+        await pullFromCloud();
+        subscribeRealtime();
+        updateCloudUI();
+        closeModal('cloudModal');
+        showToast('Вход подтверждён', 'green');
+      } catch (err) {
+        if (errEl) {
+          errEl.textContent = 'Неверный код из приложения-аутентификатора';
+          errEl.classList.remove('hidden');
+        }
+        if (btn) { btn.disabled = false; btn.textContent = 'Подтвердить вход'; }
+      }
+    }
+
+    async function signOutOtherDevices() {
+      if (!ensureSupabaseClient() || !currentUser) return;
+      try {
+        const { error } = await supabaseClient.auth.signOut({ scope: 'others' });
+        if (error) throw error;
+        showToast('Все остальные сессии завершены', 'green');
+      } catch (err) {
+        showToast('Не удалось завершить другие сессии', 'red');
+      }
     }
 
     // First-Launch Onboarding & PWA Install Hint
