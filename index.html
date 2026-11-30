@@ -835,27 +835,49 @@
       position: relative;
       overflow: hidden;
       border-radius: 15px;
+      background-color: var(--surface);
       touch-action: pan-y;
       border-color: var(--border) !important;
+      isolation: isolate;
     }
     .swipe-actions-left, .swipe-actions-right {
       position: absolute;
-      top: 0;
-      bottom: 0;
+      top: 1px;
+      bottom: 1px;
       display: flex;
       align-items: center;
       z-index: 1;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
     }
     .swipe-actions-left {
-      left: 0;
+      left: 1px;
+      border-radius: 14px 0 0 14px;
       background-color: var(--green);
       padding-left: 18px;
       padding-right: 24px;
     }
-    .swipe-actions-right { right: 0; }
+    .swipe-actions-right {
+      right: 1px;
+      border-radius: 0 14px 14px 0;
+      overflow: hidden;
+    }
+    .swipe-wrapper.swipe-show-left .swipe-actions-left {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
+    .swipe-wrapper.swipe-show-right .swipe-actions-right {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+    }
     .swipe-foreground {
       position: relative;
       z-index: 2;
+      border-radius: 14px;
       background-color: var(--surface);
       transition: transform 0.3s var(--spring), background-color 0.18s ease;
       will-change: transform;
@@ -3873,6 +3895,17 @@
       }
     }
 
+    function hideSwipeActionLayersAfterSnap(wrapper, fg) {
+      if (!wrapper || !fg) return;
+      if (wrapper._hideActionsTimer) clearTimeout(wrapper._hideActionsTimer);
+      wrapper._hideActionsTimer = setTimeout(() => {
+        wrapper._hideActionsTimer = null;
+        if (fg.dataset.revealed !== '1' && !fg.classList.contains('dragging')) {
+          wrapper.classList.remove('swipe-show-left', 'swipe-show-right');
+        }
+      }, 260);
+    }
+
     function closeOtherRevealedTaskCards(exceptWrapper = null) {
       document.querySelectorAll('.swipe-wrapper').forEach(w => {
         if (w === exceptWrapper) return;
@@ -3881,6 +3914,7 @@
           fg.dataset.revealed = '0';
           fg.style.transition = 'transform 0.24s cubic-bezier(0.22, 1, 0.36, 1)';
           fg.style.transform = 'translate3d(0px, 0, 0)';
+          hideSwipeActionLayersAfterSnap(w, fg);
         }
       });
     }
@@ -4058,7 +4092,13 @@
             }
           }
           if (!isHorizontal) return;
+          if (wrapper._hideActionsTimer) {
+            clearTimeout(wrapper._hideActionsTimer);
+            wrapper._hideActionsTimer = null;
+          }
           currentX = Math.max(-138, Math.min(112, baseOffset + dx));
+          wrapper.classList.toggle('swipe-show-left', currentX > 2);
+          wrapper.classList.toggle('swipe-show-right', currentX < -2);
           fg.style.transform = `translate3d(${currentX.toFixed(1)}px, 0, 0)`;
         }, { passive: true });
 
@@ -4070,22 +4110,33 @@
           fg.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
 
           if (!isHorizontal) {
-            fg.style.transform = fg.dataset.revealed === '1' ? 'translate3d(-124px, 0, 0)' : 'translate3d(0px, 0, 0)';
+            if (fg.dataset.revealed === '1') {
+              wrapper.classList.add('swipe-show-right');
+              wrapper.classList.remove('swipe-show-left');
+              fg.style.transform = 'translate3d(-124px, 0, 0)';
+            } else {
+              fg.style.transform = 'translate3d(0px, 0, 0)';
+              hideSwipeActionLayersAfterSnap(wrapper, fg);
+            }
             return;
           }
           if (currentX > 68) {
             // Swipe Right -> Toggle complete immediately
             fg.dataset.revealed = '0';
             fg.style.transform = 'translate3d(0px, 0, 0)';
+            hideSwipeActionLayersAfterSnap(wrapper, fg);
             toggleTaskDone(taskId);
           } else if (currentX < -58) {
             // Swipe Left -> Reveal Tomorrow & Delete action buttons
             fg.dataset.revealed = '1';
+            wrapper.classList.add('swipe-show-right');
+            wrapper.classList.remove('swipe-show-left');
             fg.style.transform = 'translate3d(-124px, 0, 0)';
             triggerHaptic(8);
           } else {
             fg.dataset.revealed = '0';
             fg.style.transform = 'translate3d(0px, 0, 0)';
+            hideSwipeActionLayersAfterSnap(wrapper, fg);
           }
         }
 
