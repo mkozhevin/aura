@@ -1,7 +1,19 @@
 <!DOCTYPE html>
-<html lang="ru" class="dark">
+<html lang="ru" data-theme="atelier">
 <head>
   <meta charset="UTF-8" />
+  <script>
+    (function () {
+      try {
+        var t = window.localStorage.getItem('aura_theme_preset_v2') || window.localStorage.getItem('aura_theme_preset') || 'atelier';
+        if (['atelier', 'obsidian', 'noir', 'daylight'].indexOf(t) === -1) t = 'atelier';
+        document.documentElement.setAttribute('data-theme', t);
+        document.documentElement.classList.toggle('dark', t === 'obsidian' || t === 'noir');
+      } catch (e) {
+        document.documentElement.setAttribute('data-theme', 'atelier');
+      }
+    })();
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -18,8 +30,8 @@
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="AURA — Personal Life OS & Analytics" />
-  <meta name="twitter:description" content="Задачи, привычки, финансы, цели и аналитика жизни." />
+  <meta name="twitter:title" content="AURA — Personal Planner" />
+  <meta name="twitter:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
   <meta name="twitter:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
@@ -1675,7 +1687,7 @@
         wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w') })) : def.wallets,
         budgets: raw.budgets && typeof raw.budgets === 'object' && !Array.isArray(raw.budgets) ? raw.budgets : def.budgets,
         transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
-        goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'g'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] })) : [],
+        goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => { const { walletId: _legacyWalletId, ...rest } = item; const rawLinked = item.linkedWalletId || _legacyWalletId || ''; return { ...rest, id: normalizeSafeId(item.id, 'g'), linkedWalletId: rawLinked ? normalizeSafeId(rawLinked, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] }; }) : [],
         checkins: raw.checkins && typeof raw.checkins === 'object' && !Array.isArray(raw.checkins) ? raw.checkins : {},
         focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, taskId: item.taskId ? normalizeSafeId(item.taskId, 't') : '' })) : [],
         subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'sub'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', paidMonths: Array.isArray(item.paidMonths) ? item.paidMonths : [] })) : []
@@ -2191,6 +2203,7 @@
       currentThemeIdx = idx >= 0 ? idx : 0;
       const preset = THEME_PRESETS[currentThemeIdx];
       document.documentElement.setAttribute('data-theme', preset.id);
+      document.documentElement.classList.toggle('dark', preset.id === 'obsidian' || preset.id === 'noir');
       safeStorageSet('aura_theme_preset_v2', preset.id);
       const lbl = document.getElementById('theme-label');
       if (lbl) lbl.textContent = preset.name;
@@ -6126,7 +6139,7 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      applyThemePreset(safeStorageGet('aura_theme_preset_v2') || 'atelier');
+      applyThemePreset(safeStorageGet('aura_theme_preset_v2') || safeStorageGet('aura_theme_preset') || 'atelier');
       ensureControlNames(document);
       updatePrivacyIconUI();
       restoreFocusTimer();

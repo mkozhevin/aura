@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v20';
+const CACHE_NAME = 'aura-lifeos-v21';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
@@ -40,7 +40,7 @@ self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  const isApi = url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/') || url.pathname.includes('/realtime/');
+  const isApi = url.hostname.endsWith('.supabase.co') || url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/') || url.pathname.includes('/realtime/');
   if (isApi) return; // Never cache private/authenticated API traffic.
 
   if (url.origin !== self.location.origin) {
