@@ -2059,6 +2059,9 @@
     let mfaChallengeRequired = false;
     let mfaChallengeFactorId = '';
     let pendingVerifyEmail = '';
+    let pendingEmailChange = null;
+    let lastEmailChangeTarget = '';
+    let lastEmailChangeStep1Confirmed = false;
     let resendCooldownUntil = 0;
     let confirmDisableMfaPending = false;
     let mfaLoginVerifyInFlight = false;
@@ -2069,8 +2072,11 @@
 
     function cleanAuthUrlHash() {
       try {
-        if (window.location.hash && /access_token=|refresh_token=|type=recovery|type=signup/.test(window.location.hash)) {
+        if (window.location.hash && /access_token=|refresh_token=|type=recovery|type=signup|type=email_change|message=|error=/.test(window.location.hash)) {
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+        if (window.location.search && /type=recovery|type=signup|type=email_change|message=/.test(window.location.search)) {
+          window.history.replaceState(null, '', window.location.pathname);
         }
       } catch (e) {}
     }
@@ -2152,8 +2158,11 @@
       try {
         const urlHash = String(window.location.hash || '');
         const urlSearch = String(window.location.search || '');
-        const isRecoveryUrl = urlHash.includes('type=recovery') || urlSearch.includes('type=recovery');
-        const isConfirmUrl = urlHash.includes('type=signup') || urlSearch.includes('type=signup');
+        const combinedUrl = urlHash + '&' + urlSearch;
+        const isRecoveryUrl = combinedUrl.includes('type=recovery');
+        const isConfirmUrl = combinedUrl.includes('type=signup');
+        const isEmailChangeUrl = combinedUrl.includes('type=email_change');
+        const isEmailChangeStep1 = /Confirmation\+link\+accepted|Confirmation%20link%20accepted|other\+email|other%20email/i.test(combinedUrl);
 
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session?.user) {
@@ -2161,6 +2170,19 @@
             isRecovery: isRecoveryUrl,
             isEmailConfirm: isConfirmUrl
           });
+          if (isEmailChangeUrl) {
+            lastEmailChangeTarget = '';
+            lastEmailChangeStep1Confirmed = false;
+            cleanAuthUrlHash();
+            updateCloudUI();
+            showToast('Адрес электронной почты успешно изменён!', 'green');
+          } else if (isEmailChangeStep1) {
+            lastEmailChangeStep1Confirmed = true;
+            cloudAuthTab = 'change_email_sent';
+            cleanAuthUrlHash();
+            openModal('cloudModal');
+            showToast('Первая ссылка подтверждена — проверьте второй ящик', 'blue');
+          }
         } else if (state.ownerUserId && !state.isDemo) {
           syncStatus = 'session_expired';
           updateCloudUI();
@@ -2182,15 +2204,34 @@
             }
             return;
           }
+          if (event === 'USER_UPDATED' && session?.user) {
+            const prevEmail = String(currentUser?.email || '').toLowerCase();
+            const nextEmail = String(session.user.email || '').toLowerCase();
+            currentUser = session.user;
+            if (nextEmail && prevEmail && nextEmail !== prevEmail) {
+              lastEmailChangeTarget = '';
+              lastEmailChangeStep1Confirmed = false;
+              cleanAuthUrlHash();
+              updateCloudUI();
+              if (cloudAuthTab === 'change_email_sent' || cloudAuthTab === 'change_email') {
+                cloudAuthTab = 'profile';
+                renderCloudModalBody();
+              }
+              showToast('Адрес электронной почты успешно изменён!', 'green');
+            } else {
+              updateCloudUI();
+            }
+            return;
+          }
           if (event === 'SIGNED_IN' && session?.user) {
-            // The password sign-in flow and MFA verify flow handle their own UI.
-            // Avoid a second concurrent MFA status check while either is active.
-            if (cloudAuthTab === 'newpassword' || cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
+            // The password sign-in, email-change reauth, and MFA verify flows handle their own UI.
+            // Avoid a second concurrent MFA status check while any of them is active.
+            if (pendingEmailChange || cloudAuthTab === 'newpassword' || cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
             const signedInUser = session.user;
             const isEmailConfirm = Boolean(pendingVerifyEmail);
             pendingVerifyEmail = '';
             Promise.resolve().then(() => {
-              if (cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
+              if (pendingEmailChange || cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
               return handleAuthenticatedSession(signedInUser, { isEmailConfirm });
             }).catch(err => console.warn('Signed-in session handling failed:', err));
           } else if (event === 'TOKEN_REFRESHED' && session?.user) {
@@ -2201,6 +2242,9 @@
             }
           } else if (event === 'SIGNED_OUT') {
             const wasSignedIn = Boolean(currentUser);
+            pendingEmailChange = null;
+            lastEmailChangeTarget = '';
+            lastEmailChangeStep1Confirmed = false;
             passwordChangeCurrentPassword = '';
             passwordChangeStage = 'credentials';
             currentUser = null;
@@ -7410,7 +7454,7 @@
         return;
       }
 
-      // Email change: password reauthentication followed by Supabase email confirmation.
+      // Email change: password reauthentication (+ 2FA if enabled) followed by email confirmation.
       if (cloudAuthTab === 'change_email') {
         body.innerHTML = `
           <form onsubmit="submitEmailChange(event)" class="space-y-3 mb-2">
@@ -7421,8 +7465,34 @@
             <div class="text-[11px] text-[#8E8E93] leading-relaxed">Для безопасности может потребоваться подтверждение как нового, так и текущего адреса.</div>
             <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div><div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
             <button type="submit" id="c-auth-btn" class="w-full bg-[#30D158] text-black font-semibold py-3 rounded-[14px] text-[14px] spring-tap">Отправить подтверждение</button>
-            <button type="button" onclick="cloudAuthTab='profile'; renderCloudModalBody();" class="w-full py-2 text-[12px] text-[#8E8E93]">Назад</button>
+            <button type="button" onclick="pendingEmailChange=null; cloudAuthTab='profile'; renderCloudModalBody();" class="w-full py-2 text-[12px] text-[#8E8E93]">Назад</button>
           </form>`;
+        return;
+      }
+
+      if (cloudAuthTab === 'change_email_sent') {
+        const targetAddr = lastEmailChangeTarget || 'новый адрес';
+        body.innerHTML = `
+          <div class="space-y-4">
+            <div class="p-4 rounded-[18px] bg-[#2C2C2E]/70 border border-white/[0.06] text-center space-y-2">
+              <div class="w-11 h-11 rounded-full bg-[#30D158]/15 text-[#30D158] flex items-center justify-center mx-auto">
+                <i data-lucide="mail-check" class="w-5 h-5"></i>
+              </div>
+              <h4 class="text-[15px] font-bold text-white">
+                ${lastEmailChangeStep1Confirmed ? 'Подтвердите второй адрес' : 'Письма подтверждения отправлены'}
+              </h4>
+              <p class="text-[12.5px] text-[#AEAEB2] leading-relaxed">
+                ${lastEmailChangeStep1Confirmed
+                  ? 'Первая ссылка принята! Теперь перейдите по ссылке из второго письма, чтобы завершить смену почты.'
+                  : `Мы отправили ссылку подтверждения на <strong class="text-white">${escapeHTML(targetAddr)}</strong>. Если включена двойная защита, подтвердите ссылку также в письме на текущей почте.`}
+              </p>
+            </div>
+            <button type="button" onclick="cloudAuthTab='profile'; renderCloudModalBody();" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Вернуться в профиль
+            </button>
+          </div>
+        `;
+        if (window.lucide) lucide.createIcons();
         return;
       }
 
@@ -7465,15 +7535,18 @@
       }
 
       if (cloudAuthTab === 'mfa_verify' || mfaChallengeRequired) {
+        const isEmailStep = Boolean(pendingEmailChange?.newEmail);
         body.innerHTML = `
           <form onsubmit="submitMfaLoginVerify(event)" class="space-y-3.5">
             <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/70 border border-white/[0.06]">
               <div class="flex items-center gap-2 text-[13px] font-semibold text-white mb-1">
                 <i data-lucide="shield-check" class="w-4 h-4 text-[#30D158]"></i>
-                <span>Двухфакторная проверка</span>
+                <span>${isEmailStep ? 'Подтверждение смены почты' : 'Двухфакторная проверка'}</span>
               </div>
               <p class="text-[12px] text-[#AEAEB2] leading-relaxed">
-                Откройте приложение-аутентификатор (Google Authenticator, Apple Пароли или 1Password) и введите 6-значный код.
+                ${isEmailStep
+                  ? `Введите 6-значный код из приложения-аутентификатора, чтобы отправить письмо подтверждения на <strong class="text-white">${escapeHTML(pendingEmailChange.newEmail)}</strong>.`
+                  : 'Откройте приложение-аутентификатор (Google Authenticator, Apple Пароли или 1Password) и введите 6-значный код.'}
               </p>
             </div>
             <div>
@@ -7483,11 +7556,17 @@
             </div>
             <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
             <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
-              Подтвердить вход
+              ${isEmailStep ? 'Подтвердить и отправить письмо' : 'Подтвердить вход'}
             </button>
-            <button type="button" onclick="signOutCloud()" class="w-full py-2 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
-              Выйти и сменить аккаунт
-            </button>
+            ${isEmailStep ? `
+              <button type="button" onclick="cancelPendingEmailChange()" class="w-full py-2 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
+                Отменить смену почты
+              </button>
+            ` : `
+              <button type="button" onclick="signOutCloud()" class="w-full py-2 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
+                Выйти и сменить аккаунт
+              </button>
+            `}
           </form>
         `;
         if (window.lucide) lucide.createIcons();
@@ -8035,12 +8114,14 @@
       const m = String(msg || '').toLowerCase();
       if (m.includes('invalid login credentials')) return 'Неверный email или пароль';
       if (m.includes('email not confirmed')) return 'Почта не подтверждена — проверьте папку «Входящие» или «Спам»';
+      if (m.includes('already been registered') || m.includes('email_exists')) return 'Этот адрес почты уже используется другим аккаунтом';
       if (m.includes('user already registered')) return 'Аккаунт с таким email уже существует. Переключитесь на «Вход»';
+      if (m.includes('same_email') || m.includes('same as the old')) return 'Новый адрес совпадает с текущим';
       if (m.includes('password should be at least')) return 'Пароль должен содержать минимум 6 символов';
       if (m.includes('rate limit') || m.includes('too many requests')) return 'Слишком много попыток. Подождите пару минут и попробуйте снова';
       if (m.includes('unable to validate email')) return 'Проверьте корректность адреса электронной почты';
       if (m.includes('network') || m.includes('fetch')) return 'Нет связи с сервером. Проверьте интернет или VPN';
-      return msg || 'Не удалось выполнить вход';
+      return msg || 'Не удалось выполнить операцию';
     }
 
     async function submitCloudAuth(e) {
@@ -8191,6 +8272,12 @@
       btn.textContent = 'Отправить письмо для сброса';
     }
 
+    function cancelPendingEmailChange() {
+      pendingEmailChange = null;
+      renderCloudModalBody();
+      showToast('Смена почты отменена — подтвердите вход кодом', 'blue');
+    }
+
     async function submitEmailChange(e) {
       e.preventDefault();
       if (!ensureSupabaseClient() || !currentUser?.email) return;
@@ -8203,18 +8290,62 @@
         if (errEl) { errEl.textContent = 'Укажите другой адрес электронной почты.'; errEl.classList.remove('hidden'); }
         return;
       }
+      if (!password) {
+        if (errEl) { errEl.textContent = 'Введите текущий пароль.'; errEl.classList.remove('hidden'); }
+        return;
+      }
       if (errEl) errEl.classList.add('hidden');
       if (okEl) okEl.classList.add('hidden');
       if (btn) { btn.disabled = true; btn.textContent = 'Проверка…'; }
+
+      // Keep only in JS memory so post-2FA verification can complete updateUser({ email })
+      pendingEmailChange = { newEmail: email, redirectTo: getAuthRedirectUrl() };
       try {
         const auth = await supabaseClient.auth.signInWithPassword({ email: currentUser.email, password });
-        if (auth.error) throw auth.error;
-        const { error } = await supabaseClient.auth.updateUser({ email }, { emailRedirectTo: getAuthRedirectUrl() });
+        if (auth.error) {
+          pendingEmailChange = null;
+          const rawMsg = String(auth.error.message || '').toLowerCase();
+          if (errEl) {
+            errEl.textContent = rawMsg.includes('invalid login credentials')
+              ? 'Неверный текущий пароль.'
+              : translateAuthError(auth.error.message);
+            errEl.classList.remove('hidden');
+          }
+          if (btn) { btn.disabled = false; btn.textContent = 'Отправить подтверждение'; }
+          return;
+        }
+
+        if (auth.data?.user) currentUser = auth.data.user;
+        const mfaRes = await refreshMfaStatus();
+        if (mfaRes.error) {
+          pendingEmailChange = null;
+          cloudAuthTab = 'mfa_error';
+          renderCloudModalBody();
+          updateCloudUI();
+          return;
+        }
+
+        if (mfaRes.requiresMfa) {
+          // 2FA is active: signInWithPassword created an AAL1 session; require TOTP code before updateUser({ email })
+          cloudAuthTab = 'mfa_verify';
+          renderCloudModalBody();
+          updateCloudUI();
+          return;
+        }
+
+        // No 2FA on this account: proceed directly to updateUser({ email })
+        const req = pendingEmailChange;
+        pendingEmailChange = null;
+        const { error } = await supabaseClient.auth.updateUser({ email: req.newEmail }, { emailRedirectTo: req.redirectTo });
         if (error) throw error;
-        if (okEl) { okEl.textContent = 'Запрос принят. Проверьте почту для подтверждения нового адреса.'; okEl.classList.remove('hidden'); }
+
+        lastEmailChangeTarget = req.newEmail;
+        lastEmailChangeStep1Confirmed = false;
+        cloudAuthTab = 'change_email_sent';
+        renderCloudModalBody();
         showToast('Письмо подтверждения отправлено', 'green');
-        if (btn) { btn.disabled = true; btn.textContent = 'Ожидается подтверждение'; }
       } catch (err) {
+        pendingEmailChange = null;
         if (errEl) { errEl.textContent = translateAuthError(err?.message || 'Не удалось изменить адрес почты'); errEl.classList.remove('hidden'); }
         if (btn) { btn.disabled = false; btn.textContent = 'Отправить подтверждение'; }
       }
@@ -8565,6 +8696,54 @@
         currentSessionAal = 'aal2';
         mfaChallengeRequired = false;
         mfaChallengeFactorId = '';
+
+        // If this 2FA challenge was triggered by an email-change request, execute updateUser({ email }) now at AAL2
+        if (pendingEmailChange) {
+          const emailReq = pendingEmailChange;
+          pendingEmailChange = null;
+          if (btn) btn.textContent = 'Отправка письма…';
+          try {
+            const { error: emailErr } = await supabaseClient.auth.updateUser(
+              { email: emailReq.newEmail },
+              { emailRedirectTo: emailReq.redirectTo }
+            );
+            mfaLoginVerifyInFlight = false;
+            try { subscribeRealtime(); } catch (syncErr) {}
+            Promise.resolve().then(() => pullFromCloud()).catch(() => {});
+
+            if (emailErr) {
+              cloudAuthTab = 'change_email';
+              renderCloudModalBody();
+              updateCloudUI();
+              const nextErrEl = document.getElementById('c-auth-err');
+              if (nextErrEl) {
+                nextErrEl.textContent = translateAuthError(emailErr.message);
+                nextErrEl.classList.remove('hidden');
+              }
+              return;
+            }
+
+            lastEmailChangeTarget = emailReq.newEmail;
+            lastEmailChangeStep1Confirmed = false;
+            cloudAuthTab = 'change_email_sent';
+            renderCloudModalBody();
+            updateCloudUI();
+            showToast('Письмо подтверждения отправлено на новую почту', 'green');
+            return;
+          } catch (emailEx) {
+            mfaLoginVerifyInFlight = false;
+            cloudAuthTab = 'change_email';
+            renderCloudModalBody();
+            updateCloudUI();
+            const nextErrEl = document.getElementById('c-auth-err');
+            if (nextErrEl) {
+              nextErrEl.textContent = translateAuthError(emailEx?.message || 'Не удалось изменить адрес почты');
+              nextErrEl.classList.remove('hidden');
+            }
+            return;
+          }
+        }
+
         cloudAuthTab = 'signin';
         mfaLoginVerifyInFlight = false;
 
