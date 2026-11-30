@@ -379,6 +379,10 @@
       -webkit-backdrop-filter: blur(20px);
       z-index: 45;
       pointer-events: none;
+      transition: background-color 0.25s ease;
+    }
+    html[data-theme="daylight"] .ios-safe-top-bar {
+      background-color: rgba(242, 242, 247, 0.88);
     }
     .ios-main-wrap {
       padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
@@ -1258,6 +1262,7 @@
     let showArchivedGoals = false;
     let analyticsRange = 'all'; // 14, 30, or 'all'
     let selectedHeatmapDate = null;
+    let heatmapScrollLeft = null;
     let undoSnapshot = null;
 
     // Focus Timer State (Timestamp-based & localStorage persistent)
@@ -1648,6 +1653,19 @@
       if (window.lucide) lucide.createIcons();
       attachTiltPhysics();
       attachSwipeGestures();
+
+      if (activeTab === 'analytics') {
+        requestAnimationFrame(() => {
+          const hmBox = document.getElementById('heatmap-scroll-box');
+          if (!hmBox) return;
+          if (heatmapScrollLeft !== null) {
+            hmBox.scrollLeft = heatmapScrollLeft;
+            heatmapScrollLeft = null;
+          } else {
+            hmBox.scrollLeft = hmBox.scrollWidth;
+          }
+        });
+      }
     }
 
     // =========================================================================
@@ -2927,7 +2945,7 @@
             </div>
           </div>
 
-          <div class="overflow-x-auto pb-2">
+          <div id="heatmap-scroll-box" class="overflow-x-auto pb-2">
             <div class="inline-flex gap-[4px] min-w-full">
               <!-- Weekday labels -->
               <div class="flex flex-col gap-[4px] pr-1.5 pt-[18px] text-[9px] text-[#8E8E93] font-mono select-none">
@@ -3447,7 +3465,7 @@
             </div>
             ${ci?.note ? `<div class="text-[11px] text-[#8E8E93] mt-1 italic">«${escapeHTML(ci.note)}»</div>` : ''}
           </div>
-          <button type="button" onclick="selectedHeatmapDate=null; renderCurrentView(false);" class="p-1.5 rounded-full bg-white/10 text-[#8E8E93] hover:text-white spring-tap">
+          <button type="button" onclick="const b=document.getElementById('heatmap-scroll-box'); if(b) heatmapScrollLeft=b.scrollLeft; selectedHeatmapDate=null; renderCurrentView(false);" class="p-1.5 rounded-full bg-white/10 text-[#8E8E93] hover:text-white spring-tap">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -3455,6 +3473,8 @@
     }
 
     function inspectHeatmapDay(dStr) {
+      const hmBox = document.getElementById('heatmap-scroll-box');
+      if (hmBox) heatmapScrollLeft = hmBox.scrollLeft;
       selectedHeatmapDate = selectedHeatmapDate === dStr ? null : dStr;
       triggerHaptic(8);
       renderCurrentView(false);
@@ -4015,7 +4035,7 @@
       const el = document.getElementById(id);
       if (!el) return;
       el.classList.remove('hidden');
-      if (id === 'cloudModal') renderCloudModalBody();
+      if (id === 'cloudModal') { confirmCleanSlatePending = false; renderCloudModalBody(); }
       if (window.lucide) lucide.createIcons();
     }
 
@@ -4583,6 +4603,7 @@
 
     // Cloud Modal & Auth Actions
     let cloudAuthTab = 'signin';
+    let confirmCleanSlatePending = false;
 
     function renderCloudModalBody() {
       const body = document.getElementById('cloud-modal-body');
@@ -4612,9 +4633,25 @@
                 <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
               </label>
             </div>
-            <button onclick="startCleanSlate()" class="w-full py-2.5 rounded-[12px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[13px] font-medium text-[#FF453A] spring-tap">
-              Очистить демо и начать с чистого листа
-            </button>
+            ${confirmCleanSlatePending ? `
+              <div class="p-3.5 rounded-[14px] bg-[#FF453A]/12 border border-[#FF453A]/35 space-y-2.5">
+                <p class="text-[12px] text-[#FF453A] font-medium leading-snug">
+                  Удалить все задачи, привычки, финансы и цели? Облачная база тоже очистится.
+                </p>
+                <div class="grid grid-cols-2 gap-2">
+                  <button type="button" onclick="confirmCleanSlateNow()" class="py-2 rounded-[10px] bg-[#FF453A] text-white text-[12px] font-semibold spring-tap">
+                    Да, очистить
+                  </button>
+                  <button type="button" onclick="cancelCleanSlate()" class="py-2 rounded-[10px] bg-[#2C2C2E] text-white text-[12px] font-medium spring-tap">
+                    Отмена
+                  </button>
+                </div>
+              </div>
+            ` : `
+              <button onclick="startCleanSlate()" class="w-full py-2.5 rounded-[12px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[13px] font-medium text-[#FF453A] spring-tap">
+                Очистить всё (чистый старт)
+              </button>
+            `}
             <button onclick="signOutCloud()" class="w-full py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-medium text-[#8E8E93] hover:text-white spring-tap">
               Выйти из аккаунта
             </button>
@@ -4656,10 +4693,26 @@
               <input type="file" accept=".json" onchange="importJsonFile(event)" class="hidden" />
             </label>
           </div>
-          <div class="flex items-center justify-between pt-1">
-            <button onclick="startCleanSlate()" class="text-[12px] text-[#FF453A] hover:underline">Очистить всё (чистый старт)</button>
-            <button onclick="restoreDemoData()" class="text-[12px] text-[#8E8E93] hover:text-white">Демо-данные</button>
-          </div>
+          ${confirmCleanSlatePending ? `
+            <div class="p-3.5 rounded-[14px] bg-[#FF453A]/12 border border-[#FF453A]/35 space-y-2.5 mt-2">
+              <p class="text-[12px] text-[#FF453A] font-medium leading-snug">
+                Точно удалить все локальные задачи, привычки, финансы и цели?
+              </p>
+              <div class="grid grid-cols-2 gap-2">
+                <button type="button" onclick="confirmCleanSlateNow()" class="py-2 rounded-[10px] bg-[#FF453A] text-white text-[12px] font-semibold spring-tap">
+                  Да, очистить
+                </button>
+                <button type="button" onclick="cancelCleanSlate()" class="py-2 rounded-[10px] bg-[#2C2C2E] text-white text-[12px] font-medium spring-tap">
+                  Отмена
+                </button>
+              </div>
+            </div>
+          ` : `
+            <div class="flex items-center justify-between pt-1">
+              <button onclick="startCleanSlate()" class="text-[12px] text-[#FF453A] hover:underline">Очистить всё (чистый старт)</button>
+              <button onclick="restoreDemoData()" class="text-[12px] text-[#8E8E93] hover:text-white">Демо-данные</button>
+            </div>
+          `}
         </div>
       `;
     }
@@ -4723,11 +4776,25 @@
     }
 
     function startCleanSlate() {
+      confirmCleanSlatePending = true;
+      triggerHaptic(10);
+      renderCloudModalBody();
+    }
+
+    function cancelCleanSlate() {
+      confirmCleanSlatePending = false;
+      renderCloudModalBody();
+    }
+
+    function confirmCleanSlateNow() {
+      captureUndoSnapshot();
+      confirmCleanSlatePending = false;
       state = normalizeState({ isDemo: false });
       saveState();
       closeModal('cloudModal');
-      showToast('Все демо-записи очищены', 'blue');
-      renderCurrentView();
+      triggerHaptic(16);
+      showToast('Все данные очищены', 'red', true);
+      renderCurrentView(false);
     }
 
     function restoreDemoData() {
