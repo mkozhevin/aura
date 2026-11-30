@@ -722,6 +722,256 @@
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; }
     }
+
+    /* =====================================================================
+       AURA REDESIGN v4 — APPLE SPATIAL GLASS × NOTION EDITORIAL
+       ===================================================================== */
+    :root {
+      --spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
+      --sidebar-w: 268px;
+    }
+
+    /* Native View Transitions API */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 0.28s;
+      animation-timing-function: var(--spring-smooth);
+    }
+
+    /* Refined Obsidian (Apple Pro Spatial Glass) */
+    html[data-theme="obsidian"] {
+      --bg-canvas: #070709;
+      --bg-surface-1: rgba(18, 18, 22, 0.76);
+      --bg-surface-2: rgba(24, 24, 29, 0.72);
+      --bg-surface-3: rgba(39, 39, 46, 0.78);
+      --hairline: rgba(255, 255, 255, 0.085);
+      --hairline-hover: rgba(255, 255, 255, 0.18);
+    }
+    html[data-theme="obsidian"] body {
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(10, 132, 255, 0.10), transparent 60%),
+                  radial-gradient(900px 540px at 90% 15%, rgba(191, 90, 242, 0.08), transparent 60%),
+                  #070709 !important;
+    }
+    html[data-theme="obsidian"] .ios-card,
+    html[data-theme="obsidian"] .ios-card-deep {
+      backdrop-filter: blur(28px) saturate(175%);
+      -webkit-backdrop-filter: blur(28px) saturate(175%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 12px 34px rgba(0, 0, 0, 0.34);
+    }
+    html[data-theme="obsidian"] .ios-card-hover:hover {
+      background-color: rgba(32, 32, 39, 0.84);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 18px 42px rgba(0, 0, 0, 0.48);
+      transform: translateY(-2px);
+    }
+
+    /* Refined Atelier (Notion Paper Editorial) */
+    html[data-theme="atelier"] {
+      --bg-canvas: #FBFBFA;
+      --bg-surface-1: rgba(255, 255, 255, 0.92);
+      --bg-surface-2: #FFFFFF;
+      --bg-surface-3: #F1F1EE;
+      --hairline: rgba(25, 35, 30, 0.075);
+      --hairline-hover: rgba(36, 91, 67, 0.24);
+    }
+    html[data-theme="atelier"] body {
+      background: radial-gradient(1100px 520px at 8% -12%, rgba(211, 232, 207, 0.36), transparent 60%),
+                  #FBFBFA !important;
+    }
+    html[data-theme="atelier"] .ios-card {
+      box-shadow: 0 1px 2px rgba(20, 32, 26, 0.03), 0 8px 24px rgba(20, 32, 26, 0.035);
+    }
+    html[data-theme="atelier"] .ios-card-hover:hover {
+      box-shadow: 0 2px 6px rgba(20, 32, 26, 0.045), 0 14px 32px rgba(36, 91, 67, 0.08);
+      transform: translateY(-2px);
+    }
+
+    /* Refined Daylight (iOS 18 Clean) */
+    html[data-theme="daylight"] .ios-card {
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.035);
+    }
+    html[data-theme="daylight"] .ios-card-hover:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 14px 30px rgba(0, 0, 0, 0.06);
+    }
+
+    /* Universal Mouse-Tracked Spotlight Sheen on Cards */
+    .ios-card {
+      position: relative;
+      transition: transform 0.34s var(--spring-smooth), border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.34s var(--spring-smooth);
+    }
+    .ios-card.aura-spotlight::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.3s ease;
+      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.055), transparent 65%);
+      z-index: 0;
+    }
+    html[data-theme="atelier"] .ios-card.aura-spotlight::before,
+    html[data-theme="daylight"] .ios-card.aura-spotlight::before {
+      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(40, 122, 89, 0.055), transparent 65%);
+    }
+    .ios-card.aura-spotlight:hover::before {
+      opacity: 1;
+    }
+
+    /* Upgraded Stagger Entrance with Soft Focus Pull */
+    @keyframes cardSpringInV4 {
+      0% {
+        opacity: 0;
+        transform: translateY(16px) scale(0.982);
+        filter: blur(3px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        filter: blur(0);
+      }
+    }
+    .stagger-item {
+      opacity: 0;
+      animation: cardSpringInV4 0.52s var(--spring-smooth) forwards;
+    }
+
+    /* Spring Pop on Checkboxes & Habit Pills */
+    @keyframes checkPop {
+      0% { transform: scale(0.82); }
+      55% { transform: scale(1.14); }
+      100% { transform: scale(1); }
+    }
+    .spring-pop {
+      animation: checkPop 0.34s var(--spring-pop);
+    }
+
+    /* Collapsible macOS / Notion Sidebar */
+    #desktop-sidebar {
+      transition: width 0.36s var(--spring-smooth);
+    }
+    #main-shell {
+      transition: padding-left 0.36s var(--spring-smooth);
+    }
+    @media (min-width: 1024px) {
+      body.sidebar-collapsed #desktop-sidebar {
+        width: 88px !important;
+      }
+      body.sidebar-collapsed #main-shell {
+        padding-left: 88px !important;
+      }
+      body.sidebar-collapsed .sb-hide-collapsed {
+        display: none !important;
+      }
+      body.sidebar-collapsed .desk-nav-btn {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      body.sidebar-collapsed #sidebar-brand-row {
+        justify-content: center;
+        padding-left: 0;
+        padding-right: 0;
+      }
+      body.sidebar-collapsed #sidebar-collapse-icon {
+        transform: rotate(180deg);
+      }
+    }
+
+    /* Floating Glass Mobile Dock (iOS 18 / visionOS) */
+    #mobile-floating-dock {
+      left: 12px;
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      border-radius: 24px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+      padding: 6px 8px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    html[data-theme="atelier"] #mobile-floating-dock,
+    html[data-theme="daylight"] #mobile-floating-dock {
+      background-color: rgba(255, 255, 255, 0.86) !important;
+      border-color: rgba(25, 35, 30, 0.10) !important;
+      box-shadow: 0 12px 32px rgba(20, 32, 26, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+    }
+    html[data-theme="atelier"] #mobile-nav-pill,
+    html[data-theme="daylight"] #mobile-nav-pill {
+      background-color: rgba(40, 122, 89, 0.12) !important;
+    }
+
+    /* Notion-Style Side Peek Drawer for Task Details on Desktop */
+    @keyframes sidePeekIn {
+      from { opacity: 0; transform: translateX(36px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @media (min-width: 640px) {
+      #taskDetailModal {
+        align-items: stretch !important;
+        justify-content: flex-end !important;
+        padding: 14px !important;
+      }
+      #taskDetailModal > div {
+        max-width: 460px !important;
+        height: calc(100vh - 28px) !important;
+        max-height: none !important;
+        border-radius: 24px !important;
+        animation: sidePeekIn 0.36s var(--spring-smooth) forwards !important;
+        box-shadow: -16px 0 48px rgba(0, 0, 0, 0.35);
+      }
+    }
+
+    /* Notion-Style Slash Command Popover */
+    #slash-cmd-menu {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 45;
+      border-radius: 18px;
+      padding: 6px;
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
+      animation: sheetSlideUp 0.22s var(--spring-smooth) forwards;
+    }
+    html[data-theme="atelier"] #slash-cmd-menu,
+    html[data-theme="daylight"] #slash-cmd-menu {
+      box-shadow: 0 14px 36px rgba(20, 32, 26, 0.14);
+    }
+
+    /* Elevated Header Typography */
+    #header-title {
+      letter-spacing: -0.035em;
+    }
+
+    /* Premium Hero Card Depth across Dark Themes too */
+    html[data-theme="obsidian"] .aura-day-hero,
+    html[data-theme="noir"] .aura-day-hero {
+      background: linear-gradient(125deg, rgba(16, 26, 44, 0.92) 0%, rgba(18, 22, 34, 0.88) 55%, rgba(28, 22, 48, 0.86) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    html[data-theme="obsidian"] .aura-progress-ring:before,
+    html[data-theme="noir"] .aura-progress-ring:before {
+      background: #141926;
+    }
+    html[data-theme="obsidian"] .aura-progress-ring,
+    html[data-theme="noir"] .aura-progress-ring {
+      background: conic-gradient(#0A84FF var(--progress), rgba(255, 255, 255, 0.14) 0);
+    }
+    html[data-theme="obsidian"] .aura-live-dot,
+    html[data-theme="noir"] .aura-live-dot {
+      background: #30D158;
+      box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.18);
+    }
+
+    /* Reduce motion safety */
+    @media (prefers-reduced-motion: reduce) {
+      .stagger-item { animation: none !important; opacity: 1 !important; filter: none !important; }
+      .ios-card-hover:hover { transform: none !important; }
+    }
+
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
@@ -744,24 +994,29 @@
 
   <div class="relative z-10 flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
 
-    <!-- ==================== DESKTOP SIDEBAR (macOS / iPadOS) ==================== -->
-    <aside class="hidden lg:flex lg:w-[264px] lg:flex-col lg:fixed lg:inset-y-0 p-4 z-30">
-      <div class="ios-card-deep rounded-[26px] h-full flex flex-col justify-between p-4">
+    <!-- ==================== DESKTOP SIDEBAR (macOS / Notion Style) ==================== -->
+    <aside id="desktop-sidebar" class="hidden lg:flex lg:w-[268px] lg:flex-col lg:fixed lg:inset-y-0 p-3.5 z-30">
+      <div class="ios-card-deep rounded-[26px] h-full flex flex-col justify-between p-3.5 overflow-hidden">
         <div>
           <!-- Brand Header -->
-          <div class="flex items-center justify-between px-2 pt-1 pb-5 border-b border-white/[0.07]">
-            <div class="flex items-center gap-3">
-              <div class="w-9 h-9 rounded-[11px] bg-[#287A59] flex items-center justify-center text-white font-bold text-[18px] tracking-tight shadow-sm">
+          <div id="sidebar-brand-row" class="flex items-center justify-between px-2 pt-1 pb-4 border-b border-white/[0.07]">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 shrink-0 rounded-[11px] bg-[#287A59] flex items-center justify-center text-white font-bold text-[18px] tracking-tight shadow-sm">
                 A
               </div>
-              <div>
+              <div class="sb-hide-collapsed min-w-0">
                 <div class="font-semibold text-[16px] tracking-tight text-white leading-tight">AURA</div>
                 <div class="text-[11px] text-[#8E8E93]">Life OS • 2026</div>
               </div>
             </div>
-            <button onclick="openCommandPalette()" title="Поиск (Ctrl+K)" aria-label="Открыть поиск (Ctrl+K)" class="w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
-              <i data-lucide="search" class="w-3.5 h-3.5"></i>
-            </button>
+            <div class="flex items-center gap-1">
+              <button onclick="openCommandPalette()" title="Поиск (Ctrl+K)" aria-label="Открыть поиск (Ctrl+K)" class="sb-hide-collapsed w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+                <i data-lucide="search" class="w-3.5 h-3.5"></i>
+              </button>
+              <button onclick="toggleSidebarCollapse()" title="Свернуть / развернуть панель" aria-label="Свернуть или развернуть боковую панель" class="w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+                <i id="sidebar-collapse-icon" data-lucide="panel-left-close" class="w-3.5 h-3.5 transition-transform duration-300"></i>
+              </button>
+            </div>
           </div>
 
           <!-- Navigation with Sliding Pill -->
@@ -770,28 +1025,28 @@
             <nav class="relative space-y-1" id="desktop-nav" aria-label="Основная навигация">
               <button data-tab="overview" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="layout-grid" class="w-[18px] h-[18px]"></i>
-                <span>Обзор</span>
+                <span class="sb-hide-collapsed">Обзор</span>
               </button>
               <button data-tab="tasks" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="check-circle-2" class="w-[18px] h-[18px]"></i>
-                <span>Задачи</span>
-                <span id="nav-badge-tasks" class="ml-auto text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-[#AEAEB2]">0</span>
+                <span class="sb-hide-collapsed">Задачи</span>
+                <span id="nav-badge-tasks" class="sb-hide-collapsed ml-auto text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-[#AEAEB2]">0</span>
               </button>
               <button data-tab="habits" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="flame" class="w-[18px] h-[18px]"></i>
-                <span>Привычки</span>
+                <span class="sb-hide-collapsed">Привычки</span>
               </button>
               <button data-tab="finance" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="wallet" class="w-[18px] h-[18px]"></i>
-                <span>Финансы</span>
+                <span class="sb-hide-collapsed">Финансы</span>
               </button>
               <button data-tab="goals" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="target" class="w-[18px] h-[18px]"></i>
-                <span>Цели</span>
+                <span class="sb-hide-collapsed">Цели</span>
               </button>
               <button data-tab="analytics" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="bar-chart-3" class="w-[18px] h-[18px]"></i>
-                <span>Аналитика</span>
+                <span class="sb-hide-collapsed">Аналитика</span>
               </button>
             </nav>
           </div>
@@ -805,7 +1060,7 @@
               <div class="w-7 h-7 rounded-[9px] bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center">
                 <i data-lucide="timer" class="w-4 h-4"></i>
               </div>
-              <div>
+              <div class="sb-hide-collapsed">
                 <div class="text-[12px] font-medium text-white">Фокус-таймер</div>
                 <div id="sidebar-focus-label" class="text-[11px] font-mono text-[#8E8E93]">25:00 • Готов</div>
               </div>
@@ -822,14 +1077,14 @@
               </span>
               <i data-lucide="chevron-right" class="w-3.5 h-3.5 text-[#8E8E93]"></i>
             </div>
-            <p id="sidebar-cloud-email" class="text-[11px] text-[#8E8E93] truncate">Синхронизация Supabase</p>
+            <p id="sidebar-cloud-email" class="sb-hide-collapsed text-[11px] text-[#8E8E93] truncate">Синхронизация Supabase</p>
           </button>
         </div>
       </div>
     </aside>
 
     <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main class="flex-1 lg:pl-[264px]">
+    <main id="main-shell" class="flex-1 lg:pl-[268px]">
       <div class="ios-main-wrap max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8">
 
         <!-- TOP HEADER -->
@@ -910,7 +1165,7 @@
     </main>
 
     <!-- ==================== MOBILE BOTTOM TAB BAR (iOS 18 Style) ==================== -->
-    <nav aria-label="Основная навигация" class="lg:hidden fixed bottom-0 inset-x-0 z-40 ios-glass border-t px-1.5 pt-1.5 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
+    <nav id="mobile-floating-dock" aria-label="Основная навигация" class="lg:hidden fixed z-40 ios-glass">
       <div class="relative grid grid-cols-6 max-w-lg mx-auto" id="mobile-nav-grid">
         <div id="mobile-nav-pill" class="nav-pill-bg absolute top-0.5 bottom-0.5 rounded-[14px] bg-white/[0.1] pointer-events-none"></div>
         <button data-tab="overview" aria-label="Обзор" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
@@ -2148,22 +2403,186 @@
       }, ttl);
     }
 
-    // Desktop subtle 3D magnetic tilt & specular sheen
+    // Desktop subtle 3D magnetic tilt + universal Spotlight Border sheen
     function attachTiltPhysics() {
-      if (window.matchMedia('(pointer: coarse)').matches) return;
-      document.querySelectorAll('.tilt-card').forEach(card => {
+      if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      document.querySelectorAll('#view-root .ios-card').forEach(card => {
+        card.classList.add('aura-spotlight');
+        const isTilt = card.classList.contains('tilt-card');
         card.addEventListener('mousemove', (e) => {
           const rect = card.getBoundingClientRect();
           const x = e.clientX - rect.left;
           const y = e.clientY - rect.top;
-          const rx = ((y / rect.height) - 0.5) * -4;
-          const ry = ((x / rect.width) - 0.5) * 4;
           card.style.setProperty('--mx', `${x}px`);
           card.style.setProperty('--my', `${y}px`);
-          card.style.transform = `perspective(900px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          if (isTilt) {
+            const rx = ((y / rect.height) - 0.5) * -2.6;
+            const ry = ((x / rect.width) - 0.5) * 2.6;
+            card.style.transform = `perspective(950px) translateY(-2px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
+          }
         });
         card.addEventListener('mouseleave', () => {
-          card.style.transform = 'perspective(900px) rotateX(0deg) rotateY(0deg)';
+          if (isTilt) card.style.transform = '';
+        });
+      });
+    }
+
+    // Smooth ease-out roll-up for numeric KPI counters (respects privacyMode)
+    function animateMetricNumbers(root) {
+      if (!root || privacyMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const targets = root.querySelectorAll('.text-\[24px\].font-bold, .text-\[22px\].font-bold');
+      targets.forEach(el => {
+        if (el.children.length > 0) return;
+        const raw = el.textContent.trim();
+        const m = raw.match(/^([+-]?)([\d\s ]+)( ₽|%| дн\.| мин)$/);
+        if (!m) return;
+        const sign = m[1];
+        const endVal = parseInt(m[2].replace(/[\s ]/g, ''), 10);
+        const suffix = m[3];
+        if (!Number.isFinite(endVal) || endVal <= 0 || endVal > 99999999) return;
+        const start = performance.now();
+        const dur = 420;
+        const fmt = new Intl.NumberFormat('ru-RU');
+        function step(now) {
+          const p = Math.min(1, (now - start) / dur);
+          const eased = 1 - Math.pow(1 - p, 3);
+          const cur = Math.round(endVal * eased);
+          el.textContent = `${sign}${fmt.format(cur)}${suffix}`;
+          if (p < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    // Collapsible Desktop Sidebar (macOS / Notion style)
+    function toggleSidebarCollapse() {
+      const collapsed = document.body.classList.toggle('sidebar-collapsed');
+      safeStorageSet('aura_sidebar_collapsed', collapsed ? '1' : '0');
+      triggerHaptic(8);
+      setTimeout(positionNavPills, 380);
+    }
+
+    // Notion-style Slash Commands (/) in Quick-Add Input
+    const SLASH_COMMANDS = [
+      { cmd: '/завтра', desc: 'Назначить на завтра', token: 'завтра ' },
+      { cmd: '/послезавтра', desc: 'Назначить на послезавтра', token: 'послезавтра ' },
+      { cmd: '/высокий', desc: 'Высокий приоритет', token: '!высокий ' },
+      { cmd: '/авто', desc: 'Тег #Авто', token: '#Авто ' },
+      { cmd: '/учёба', desc: 'Тег #Учёба', token: '#Учёба ' },
+      { cmd: '/работа', desc: 'Тег #Работа', token: '#Работа ' },
+      { cmd: '/здоровье', desc: 'Тег #Здоровье', token: '#Здоровье ' },
+      { cmd: '/фокус', desc: 'Запустить фокус-таймер 25 мин', action: 'focus' }
+    ];
+
+    function handleQuickSlashInput(val) {
+      const menu = document.getElementById('slash-cmd-menu');
+      if (!menu) return;
+      const match = String(val || '').match(/(?:^|\s)(\/[а-яА-ЯёЁa-zA-Z0-9_-]*)$/);
+      if (!match) {
+        menu.classList.add('hidden');
+        return;
+      }
+      const query = match[1].toLowerCase();
+      const hits = SLASH_COMMANDS.filter(c => c.cmd.startsWith(query));
+      if (!hits.length) {
+        menu.classList.add('hidden');
+        return;
+      }
+      menu.innerHTML = hits.map((item, idx) => `
+        <button type="button" onclick="applySlashCommand(${idx}, ${escapeJsAttr(match[1])})"
+          class="w-full flex items-center justify-between gap-3 px-3 py-2 rounded-[12px] hover:bg-white/[0.08] text-left transition-colors spring-tap">
+          <span class="text-[13px] font-semibold text-[#0A84FF] font-mono">${escapeHTML(item.cmd)}</span>
+          <span class="text-[12px] text-[#8E8E93] truncate">${escapeHTML(item.desc)}</span>
+        </button>
+      `).join('');
+      menu.dataset.hits = JSON.stringify(hits);
+      menu.classList.remove('hidden');
+    }
+
+    function applySlashCommand(hitIdx, rawToken) {
+      const menu = document.getElementById('slash-cmd-menu');
+      const inp = document.getElementById('overview-quick-input');
+      if (!menu || !inp) return;
+      let hits = [];
+      try { hits = JSON.parse(menu.dataset.hits || '[]'); } catch (e) {}
+      const item = hits[hitIdx];
+      menu.classList.add('hidden');
+      if (!item) return;
+      if (item.action === 'focus') {
+        inp.value = '';
+        if (!focusState.running) toggleFocusTimer();
+        showToast('Фокус-сессия запущена', 'green');
+        return;
+      }
+      const pos = inp.value.lastIndexOf(rawToken);
+      if (pos !== -1) {
+        inp.value = inp.value.slice(0, pos) + item.token + inp.value.slice(pos + rawToken.length);
+      } else {
+        inp.value += ' ' + item.token;
+      }
+      inp.focus();
+    }
+
+    function handleQuickInputKeydown(e) {
+      const menu = document.getElementById('slash-cmd-menu');
+      const menuOpen = menu && !menu.classList.contains('hidden');
+      if (e.key === 'Escape' && menuOpen) {
+        menu.classList.add('hidden');
+        return;
+      }
+      if (e.key === 'Enter') {
+        if (menuOpen) {
+          e.preventDefault();
+          const firstBtn = menu.querySelector('button');
+          if (firstBtn) firstBtn.click();
+          return;
+        }
+        handleQuickOverviewTask();
+      }
+    }
+
+    // Mobile Bottom-Sheet Swipe-Down-to-Close Physics
+    function initSheetSwipeDismiss() {
+      ['createModal', 'taskDetailModal', 'cloudModal'].forEach(modalId => {
+        const overlay = document.getElementById(modalId);
+        if (!overlay) return;
+        const sheet = overlay.firstElementChild;
+        if (!sheet) return;
+        let startY = 0;
+        let deltaY = 0;
+        let dragging = false;
+
+        sheet.addEventListener('touchstart', (e) => {
+          if (window.innerWidth >= 640) return;
+          if (sheet.scrollTop > 4) return;
+          startY = e.touches[0].clientY;
+          deltaY = 0;
+          dragging = true;
+          sheet.style.transition = 'none';
+        }, { passive: true });
+
+        sheet.addEventListener('touchmove', (e) => {
+          if (!dragging) return;
+          deltaY = e.touches[0].clientY - startY;
+          if (deltaY > 0) {
+            sheet.style.transform = `translateY(${Math.min(deltaY, 260)}px)`;
+          }
+        }, { passive: true });
+
+        sheet.addEventListener('touchend', () => {
+          if (!dragging) return;
+          dragging = false;
+          sheet.style.transition = 'transform 0.28s var(--spring-smooth)';
+          if (deltaY > 95) {
+            sheet.style.transform = 'translateY(100%)';
+            setTimeout(() => {
+              closeModal(modalId);
+              sheet.style.transform = '';
+              sheet.style.transition = '';
+            }, 220);
+          } else {
+            sheet.style.transform = '';
+          }
         });
       });
     }
@@ -2389,7 +2808,12 @@
       if (titleEl) titleEl.textContent = TAB_HEADERS[tab] || 'AURA';
 
       positionNavPills();
-      renderCurrentView(true);
+      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.startViewTransition && !reduceMotion && document.getElementById('view-root')?.innerHTML) {
+        document.startViewTransition(() => renderCurrentView(true));
+      } else {
+        renderCurrentView(true);
+      }
     }
 
     function updateNavBadges() {
@@ -2416,6 +2840,7 @@
       ensureControlNames(root);
       attachTiltPhysics();
       attachSwipeGestures();
+      if (animate) animateMetricNumbers(root);
 
       if (activeTab === 'analytics') {
         requestAnimationFrame(() => {
@@ -2637,17 +3062,23 @@
           </div>
         </div>
 
-        <!-- Quick-Add Task Bar -->
-        <div class="stagger-item stagger-4 ios-card rounded-[18px] p-2 mb-6 flex items-center gap-2">
-          <div class="pl-3 text-[#8E8E93]">
-            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+        <!-- Quick-Add Task Bar with Notion Slash Commands (/) -->
+        <div class="stagger-item stagger-4 relative mb-6 z-20">
+          <div class="ios-card rounded-[20px] p-2 flex items-center gap-2">
+            <div class="pl-3 text-[#8E8E93]">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            </div>
+            <input id="overview-quick-input" type="text"
+              placeholder="Быстрая задача или введите «/» для команд (завтра 14:00 #Авто !высокий)..."
+              oninput="handleQuickSlashInput(this.value)"
+              onkeydown="handleQuickInputKeydown(event)"
+              autocomplete="off"
+              class="flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
+            <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-[14px] spring-tap shrink-0">
+              Добавить
+            </button>
           </div>
-          <input id="overview-quick-input" type="text" placeholder="Быстрая задача: например «Замена масла завтра 14:00 #Авто !высокий»"
-            onkeydown="if(event.key==='Enter') handleQuickOverviewTask()"
-            class="flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
-          <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-[13px] spring-tap shrink-0">
-            Добавить
-          </button>
+          <div id="slash-cmd-menu" class="hidden ios-glass border border-white/[0.12]"></div>
         </div>
 
         <!-- Bottom Split: Today's Tasks & Habits -->
@@ -6315,6 +6746,10 @@
       });
 
       applyThemePreset(safeStorageGet('aura_theme_preset_v2') || safeStorageGet('aura_theme_preset') || 'atelier');
+      if (safeStorageGet('aura_sidebar_collapsed') === '1') {
+        document.body.classList.add('sidebar-collapsed');
+      }
+      initSheetSwipeDismiss();
       ensureControlNames(document);
       updatePrivacyIconUI();
       restoreFocusTimer();
