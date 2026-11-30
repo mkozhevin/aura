@@ -12,7 +12,7 @@
   <meta name="description" content="AURA — простой личный планер: задачи, привычки, финансы, цели и фокус в одном пространстве." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
-  <meta property="og:title" content="AURA — Atelier Edition & Personal Planner" />
+  <meta property="og:title" content="AURA — Personal Planner" />
   <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
   <meta property="og:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <meta property="og:image:width" content="1200" />
@@ -24,7 +24,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <title>AURA — Life OS & Analytics</title>
+  <title>AURA — Personal Planner</title>
 
   <!-- Inter fallback for non-Apple devices -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -32,7 +32,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
   <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -61,7 +61,7 @@
   </script>
 
   <!-- Lucide Icons -->
-  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://unpkg.com/lucide@0.468.0"></script>
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
@@ -746,7 +746,7 @@
                 <div class="text-[11px] text-[#8E8E93]">Life OS • 2026</div>
               </div>
             </div>
-            <button onclick="openCommandPalette()" title="Поиск (Ctrl+K)" class="w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+            <button onclick="openCommandPalette()" title="Поиск (Ctrl+K)" aria-label="Открыть поиск (Ctrl+K)" class="w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -754,7 +754,7 @@
           <!-- Navigation with Sliding Pill -->
           <div class="relative mt-4" id="desktop-nav-container">
             <div id="desktop-nav-pill" class="nav-pill-bg absolute left-0 right-0 h-[42px] rounded-[13px] bg-[#2C2C2E] pointer-events-none"></div>
-            <nav class="relative space-y-1" id="desktop-nav">
+            <nav class="relative space-y-1" id="desktop-nav" aria-label="Основная навигация">
               <button data-tab="overview" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="layout-grid" class="w-[18px] h-[18px]"></i>
                 <span>Обзор</span>
@@ -787,7 +787,7 @@
         <!-- Bottom Focus & Cloud Widgets -->
         <div class="space-y-2.5 pt-3 border-t border-white/[0.07]">
           <!-- Mini Focus Status -->
-          <div onclick="switchTab('overview')" class="p-3 rounded-[16px] bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-between cursor-pointer hover:border-white/[0.14] transition-colors spring-tap">
+          <div role="button" tabindex="0" aria-label="Открыть фокус-таймер" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('overview')}" onclick="switchTab('overview')" class="p-3 rounded-[16px] bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-between cursor-pointer hover:border-white/[0.14] transition-colors spring-tap">
             <div class="flex items-center gap-2.5">
               <div class="w-7 h-7 rounded-[9px] bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center">
                 <i data-lucide="timer" class="w-4 h-4"></i>
@@ -938,7 +938,7 @@
     <div class="ios-card sheet-animate w-full max-w-lg rounded-[22px] overflow-hidden shadow-2xl border border-white/[0.12]">
       <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
         <i data-lucide="search" class="w-4 h-4 text-[#0A84FF]"></i>
-        <input id="cmd-input" type="text" oninput="renderCommandResults(this.value)" placeholder="Поиск задач, целей, операций или быстрая команда..."
+        <input id="cmd-input" type="text" aria-label="Поиск по приложению" oninput="renderCommandResults(this.value)" placeholder="Поиск задач, целей, операций или быстрая команда..."
           class="flex-1 bg-transparent text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
         <button onclick="closeModal('cmdModal')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#2C2C2E] text-[#8E8E93]">ESC</button>
       </div>
@@ -952,7 +952,7 @@
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
         <h3 id="create-modal-heading" class="text-[18px] font-bold text-white">Новая запись</h3>
-        <button onclick="closeModal('createModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+        <button type="button" aria-label="Закрыть окно создания записи" onclick="closeModal('createModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -991,7 +991,7 @@
             <p class="text-[12px] text-[#8E8E93]">Supabase Realtime • Автосинхронизация</p>
           </div>
         </div>
-        <button onclick="closeModal('cloudModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+        <button type="button" aria-label="Закрыть окно облака и данных" onclick="closeModal('cloudModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1024,6 +1024,28 @@
   </div>
 
   <script>
+    // =========================================================================
+    // 0. SAFE STORAGE ACCESS
+    // =========================================================================
+    // Safari private mode, strict privacy settings and quota limits can make
+    // localStorage throw. Keep the UI alive even when persistence is unavailable.
+    function safeStorageGet(key) {
+      try { return window.localStorage.getItem(key); } catch (error) { return null; }
+    }
+    function safeStorageSet(key, value) {
+      try { window.localStorage.setItem(key, value); return true; } catch (error) { return false; }
+    }
+    function safeStorageRemove(key) {
+      try { window.localStorage.removeItem(key); return true; } catch (error) { return false; }
+    }
+
+    function makeId(prefix = 'item') {
+      const token = (window.crypto && typeof window.crypto.randomUUID === 'function')
+        ? window.crypto.randomUUID().replace(/-/g, '').slice(0, 16)
+        : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
+      return `${prefix}_${token}`;
+    }
+
     // =========================================================================
     // 1. STATIC PWA REGISTRATION (manifest.json + sw.js)
     // =========================================================================
@@ -1127,14 +1149,17 @@
           // Prefer remote if local is untouched demo or remote is strictly newer/equal
           if ((state.isDemo && !data.payload.isDemo) || remoteTs >= localTs) {
             isApplyingRemote = true;
-            state = normalizeState(data.payload);
-            if (!state.lastModified) state.lastModified = remoteTs || Date.now();
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-            syncStatus = 'saved';
-            renderCurrentView(false);
-            updateNavBadges();
-            updateCloudUI();
-            isApplyingRemote = false;
+            try {
+              state = normalizeState(data.payload);
+              if (!state.lastModified) state.lastModified = remoteTs || Date.now();
+              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+              syncStatus = 'saved';
+              renderCurrentView(false);
+              updateNavBadges();
+              updateCloudUI();
+            } finally {
+              isApplyingRemote = false;
+            }
           } else {
             // Local has newer offline edits -> push up without overwriting
             await pushToCloudImmediate();
@@ -1144,7 +1169,7 @@
           if (state.isDemo) {
             isApplyingRemote = true;
             state = normalizeState({ isDemo: false, lastModified: Date.now() });
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            safeStorageSet(STORAGE_KEY, JSON.stringify(state));
             renderCurrentView(false);
             updateNavBadges();
             isApplyingRemote = false;
@@ -1159,6 +1184,11 @@
       }
     }
 
+    let cloudPushInFlight = false;
+    let cloudPushRequested = false;
+    let cloudRetryTimer = null;
+    let cloudRetryCount = 0;
+
     async function pushToCloudImmediate() {
       if (!supabaseClient || !currentUser || isApplyingRemote) return;
       if (!navigator.onLine) {
@@ -1166,36 +1196,68 @@
         updateCloudUI();
         return;
       }
+      if (cloudPushInFlight) {
+        cloudPushRequested = true;
+        return;
+      }
+
+      cloudPushInFlight = true;
+      cloudPushRequested = false;
+      const snapshot = JSON.parse(JSON.stringify(state));
+      const snapshotVersion = Number(snapshot.lastModified) || 0;
       syncStatus = 'syncing';
       updateCloudUI();
+      let failed = false;
       try {
         const { error } = await supabaseClient
           .from('user_planner_data')
           .upsert({
             user_id: currentUser.id,
-            payload: state,
+            payload: snapshot,
             updated_at: new Date().toISOString()
           }, { onConflict: 'user_id' });
 
         if (error) {
+          failed = true;
           console.error('Cloud upsert error:', error);
           syncStatus = 'error';
         } else {
-          syncStatus = 'saved';
+          cloudRetryCount = 0;
+          // A user may have edited again while this request was in flight.
+          // Never mark the newer local version as fully synced.
+          const hasNewerLocalChanges = (Number(state.lastModified) || 0) > snapshotVersion;
+          syncStatus = hasNewerLocalChanges ? 'syncing' : 'saved';
+          cloudPushRequested = cloudPushRequested || hasNewerLocalChanges;
         }
-      } catch (e) {
-        console.error(e);
+      } catch (error) {
+        failed = true;
+        console.error('Cloud sync failed:', error);
         syncStatus = navigator.onLine ? 'error' : 'offline';
+      } finally {
+        cloudPushInFlight = false;
+        updateCloudUI();
       }
-      updateCloudUI();
+
+      if (cloudPushRequested && navigator.onLine) {
+        cloudPushRequested = false;
+        clearTimeout(cloudRetryTimer);
+        if (!failed || cloudRetryCount < 1) {
+          if (failed) cloudRetryCount += 1;
+          cloudRetryTimer = setTimeout(() => pushToCloudImmediate(), failed ? 2500 : 80);
+        }
+      } else if (failed && navigator.onLine && cloudRetryCount < 1) {
+        // One bounded retry; later edits or a reconnect start a fresh attempt.
+        cloudRetryCount += 1;
+        clearTimeout(cloudRetryTimer);
+        cloudRetryTimer = setTimeout(() => pushToCloudImmediate(), 5000);
+      }
     }
 
     function scheduleCloudSync() {
       if (!supabaseClient || !currentUser || isApplyingRemote) return;
+      cloudRetryCount = 0;
       clearTimeout(cloudSyncTimer);
-      cloudSyncTimer = setTimeout(() => {
-        pushToCloudImmediate();
-      }, 450);
+      cloudSyncTimer = setTimeout(() => pushToCloudImmediate(), 500);
     }
 
     function subscribeRealtime() {
@@ -1216,14 +1278,18 @@
             if (payload.new && payload.new.payload && Array.isArray(payload.new.payload.tasks)) {
               const remoteTs = Number(payload.new.payload.lastModified) || (payload.new.updated_at ? Date.parse(payload.new.updated_at) : 0) || 0;
               const localTs = Number(state.lastModified) || 0;
-              if (remoteTs <= localTs) return;
+              if (remoteTs <= localTs || cloudPushInFlight || cloudPushRequested) return;
               isApplyingRemote = true;
-              state = normalizeState(payload.new.payload);
-              localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-              renderCurrentView(false);
-              updateNavBadges();
-              updateCloudUI();
-              isApplyingRemote = false;
+              try {
+                state = normalizeState(payload.new.payload);
+                safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                renderCurrentView(false);
+                updateNavBadges();
+                syncStatus = 'saved';
+                updateCloudUI();
+              } finally {
+                isApplyingRemote = false;
+              }
             }
           }
         )
@@ -1604,23 +1670,29 @@
       return {
         isDemo: Boolean(raw.isDemo),
         lastModified: Number(raw.lastModified) || 0,
-        tasks: Array.isArray(raw.tasks) ? raw.tasks : [],
-        habits: Array.isArray(raw.habits) ? raw.habits : [],
-        wallets: Array.isArray(raw.wallets) && raw.wallets.length ? raw.wallets : def.wallets,
-        budgets: raw.budgets && typeof raw.budgets === 'object' ? raw.budgets : def.budgets,
-        transactions: Array.isArray(raw.transactions) ? raw.transactions : [],
-        goals: Array.isArray(raw.goals) ? raw.goals : [],
-        checkins: raw.checkins && typeof raw.checkins === 'object' ? raw.checkins : {},
-        focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs : [],
-        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.map(s => ({ ...s, paidMonths: Array.isArray(s.paidMonths) ? s.paidMonths : [] })) : []
+        tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
+        habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h') })) : [],
+        wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w') })) : def.wallets,
+        budgets: raw.budgets && typeof raw.budgets === 'object' && !Array.isArray(raw.budgets) ? raw.budgets : def.budgets,
+        transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
+        goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'g'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] })) : [],
+        checkins: raw.checkins && typeof raw.checkins === 'object' && !Array.isArray(raw.checkins) ? raw.checkins : {},
+        focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, taskId: item.taskId ? normalizeSafeId(item.taskId, 't') : '' })) : [],
+        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'sub'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', paidMonths: Array.isArray(item.paidMonths) ? item.paidMonths : [] })) : []
       };
     }
 
+    let storageRecoveryNotice = false;
     function loadInitialState() {
-      try {
-        const saved = localStorage.getItem(STORAGE_KEY);
-        if (saved) return normalizeState(JSON.parse(saved));
-      } catch (e) {}
+      const saved = safeStorageGet(STORAGE_KEY);
+      if (saved) {
+        try { return normalizeState(JSON.parse(saved)); }
+        catch (error) {
+          // Keep the original payload available for manual recovery; never silently overwrite it.
+          safeStorageSet('aura_recovery_backup_v1', saved);
+          storageRecoveryNotice = true;
+        }
+      }
       return buildDemoState();
     }
 
@@ -1628,7 +1700,7 @@
     let storageWarningShown = false;
 
     function saveState() {
-      state.lastModified = Date.now();
+      state.lastModified = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
       // Auto-dismiss demo flag once all demo items are removed
       if (state.isDemo) {
         const hasDemoIds =
@@ -1636,19 +1708,37 @@
           state.transactions.some(tx => /^tx_([1-8]|p[1-4])$/.test(tx.id));
         if (!hasDemoIds) state.isDemo = false;
       }
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      const persisted = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      if (persisted) {
         storageWarningShown = false;
-      } catch (e) {
-        if (!storageWarningShown) {
-          storageWarningShown = true;
-          showToast('Не удалось сохранить данные на устройстве. Освободите место и скачайте резервную копию.', 'red');
-        }
+      } else if (!storageWarningShown) {
+        storageWarningShown = true;
+        showToast('Браузер не разрешил локальное сохранение. Данные останутся в памяти до закрытия вкладки; скачайте резервную копию.', 'red');
       }
       updateNavBadges();
       updateCloudUI();
       scheduleCloudSync();
     }
+
+    // Keep open AURA tabs in sync on the same device without overwriting newer edits.
+    window.addEventListener('storage', (event) => {
+      if (event.key !== STORAGE_KEY || !event.newValue || isApplyingRemote) return;
+      try {
+        const incoming = normalizeState(JSON.parse(event.newValue));
+        if ((Number(incoming.lastModified) || 0) <= (Number(state.lastModified) || 0)) return;
+        isApplyingRemote = true;
+        try {
+          state = incoming;
+          renderCurrentView(false);
+          updateNavBadges();
+          updateCloudUI();
+        } finally {
+          isApplyingRemote = false;
+        }
+      } catch (error) {
+        console.warn('Another AURA tab wrote an unreadable state; current data was kept.', error);
+      }
+    });
 
     // =========================================================================
     // 5. UI STATE & VIEW FILTERS
@@ -1690,7 +1780,7 @@
 
     function persistFocusState() {
       try {
-        localStorage.setItem(FOCUS_STORAGE_KEY, JSON.stringify({
+        safeStorageSet(FOCUS_STORAGE_KEY, JSON.stringify({
           mode: focusState.mode,
           durationMins: focusState.durationMins,
           soundEnabled: focusState.soundEnabled,
@@ -1793,7 +1883,35 @@
         .replace(/'/g, '&#39;');
     }
 
-    let privacyMode = localStorage.getItem('aura_privacy_mode') === '1';
+    // Safely embed untrusted values as JS string literals inside inline HTML handlers.
+    function escapeJsAttr(value) {
+      return JSON.stringify(String(value ?? ''))
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizeSafeId(value, prefix = 'item') {
+      const raw = String(value ?? '');
+      if (!raw) return makeId(prefix);
+      if (/^[A-Za-z0-9_-]{1,80}$/.test(raw)) return raw;
+      const safe = raw.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 64);
+      return safe || makeId(prefix);
+    }
+
+    function ensureControlNames(root = document) {
+      root.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach((control) => {
+        if (control.labels && control.labels.length) return;
+        if (control.hasAttribute('aria-label') || control.hasAttribute('aria-labelledby')) return;
+        const directLabel = control.parentElement?.querySelector(':scope > label');
+        const labelText = directLabel?.textContent?.trim().replace(/\s+/g, ' ');
+        const fallback = labelText || control.getAttribute('placeholder') || control.name || control.id;
+        if (fallback) control.setAttribute('aria-label', fallback);
+      });
+    }
+
+    let privacyMode = safeStorageGet('aura_privacy_mode') === '1';
 
     function updatePrivacyIconUI() {
       const btn = document.getElementById('privacy-toggle-btn');
@@ -1804,7 +1922,7 @@
 
     function togglePrivacyMode() {
       privacyMode = !privacyMode;
-      localStorage.setItem('aura_privacy_mode', privacyMode ? '1' : '0');
+      safeStorageSet('aura_privacy_mode', privacyMode ? '1' : '0');
       triggerHaptic(10);
       updatePrivacyIconUI();
       renderCurrentView(false);
@@ -2073,7 +2191,7 @@
       currentThemeIdx = idx >= 0 ? idx : 0;
       const preset = THEME_PRESETS[currentThemeIdx];
       document.documentElement.setAttribute('data-theme', preset.id);
-      localStorage.setItem('aura_theme_preset_v2', preset.id);
+      safeStorageSet('aura_theme_preset_v2', preset.id);
       const lbl = document.getElementById('theme-label');
       if (lbl) lbl.textContent = preset.name;
       const metaTheme = document.getElementById('meta-theme-color');
@@ -2144,6 +2262,7 @@
       else if (activeTab === 'analytics') root.innerHTML = renderAnalyticsView();
 
       if (window.lucide) lucide.createIcons();
+      ensureControlNames(root);
       attachTiltPhysics();
       attachSwipeGestures();
 
@@ -2582,7 +2701,7 @@
         <div class="stagger-item stagger-2 flex items-center justify-between gap-3 mb-4 overflow-x-auto no-scrollbar pb-1">
           <div class="flex items-center gap-1.5">
             ${categories.map(cat => `
-              <button onclick="setTaskCategoryFilter('${cat}')"
+              <button onclick="setTaskCategoryFilter(${escapeJsAttr(cat)})"
                 class="px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors spring-tap ${
                   taskCategoryFilter === cat ? 'bg-white text-black font-semibold' : 'bg-[#1C1C1E] border border-white/[0.08] text-[#8E8E93] hover:text-white'
                 }">
@@ -3026,7 +3145,7 @@
                         <div class="flex items-center gap-1.5 font-mono text-[11px]">
                           <span class="text-white">${formatRub(spent)}</span>
                           <span class="text-[#8E8E93]">/</span>
-                          <button onclick="editCategoryBudget('${escapeHTML(cat)}')" class="text-[#8E8E93] hover:text-[#0A84FF] underline decoration-dotted" title="Изменить лимит">
+                          <button onclick="editCategoryBudget(${escapeJsAttr(cat)})" class="text-[#8E8E93] hover:text-[#0A84FF] underline decoration-dotted" title="Изменить лимит">
                             ${formatRub(limit)}
                           </button>
                         </div>
@@ -3870,7 +3989,7 @@
 
       const parsed = parseSmartTaskInput(raw);
       state.tasks.unshift({
-        id: 't_' + Date.now(),
+        id: makeId('t'),
         title: parsed.title,
         date: parsed.date,
         time: parsed.time,
@@ -3904,7 +4023,7 @@
           if (nextRec && nextRec.date) {
             t._nextSpawned = true;
             state.tasks.unshift({
-              id: 't_' + Date.now() + '_' + Math.floor(Math.random() * 999),
+              id: makeId('t'),
               title: t.title,
               date: nextRec.date,
               time: t.time || '',
@@ -3914,7 +4033,7 @@
               recurrenceStep: nextRec.nextStep,
               completed: false,
               notes: t.notes || '',
-              subtasks: (t.subtasks || []).map((s, idx) => ({ id: 'st_' + Date.now() + '_' + idx, text: s.text, done: false }))
+              subtasks: (t.subtasks || []).map((s, idx) => ({ id: makeId('st'), text: s.text, done: false }))
             });
             showToast(`Следующий повтор создан на ${formatShortDate(nextRec.date)}`, 'green');
           }
@@ -4118,7 +4237,7 @@
 
     function restoreFocusTimer() {
       try {
-        const raw = localStorage.getItem(FOCUS_STORAGE_KEY);
+        const raw = safeStorageGet(FOCUS_STORAGE_KEY);
         if (!raw) return;
         const saved = JSON.parse(raw);
         focusState.mode = saved.mode === 'stopwatch' ? 'stopwatch' : 'pomodoro';
@@ -4317,7 +4436,7 @@
         }
         showToast('Счёт обновлён', 'green');
       } else {
-        state.wallets.push({ id: 'w_' + Date.now(), name, icon, initialBalance: targetBal });
+        state.wallets.push({ id: makeId('w'), name, icon, initialBalance: targetBal });
         showToast('Новый счёт добавлен', 'blue');
       }
       saveState();
@@ -4408,7 +4527,7 @@
         }
         showToast('Подписка обновлена', 'green');
       } else {
-        state.subscriptions.push({ id: 'sub_' + Date.now(), name, amount, cycle: 'monthly', category, walletId, nextDay, paidMonths: [] });
+        state.subscriptions.push({ id: makeId('sub'), name, amount, cycle: 'monthly', category, walletId, nextDay, paidMonths: [] });
         showToast('Регулярный платёж добавлен', 'blue');
       }
       saveState();
@@ -4432,7 +4551,7 @@
       const today = getLocalDateStr();
       const txDate = today.startsWith(targetMonth) ? today : `${targetMonth}-${String(Math.min(28, sub.nextDay || 1)).padStart(2, '0')}`;
       state.transactions.unshift({
-        id: 'tx_' + Date.now(),
+        id: makeId('tx'),
         type: 'expense',
         amount: Number(sub.amount),
         category: sub.category || 'Подписки',
@@ -4687,7 +4806,7 @@
       const g = state.goals.find(x => x.id === goalId);
       if (!g) return;
       if (!Array.isArray(g.milestones)) g.milestones = [];
-      g.milestones.push({ id: 'm_' + Date.now(), text, done: false });
+      g.milestones.push({ id: makeId('m'), text, done: false });
       const done = g.milestones.filter(x => x.done).length;
       g.progress = Math.round((done / g.milestones.length) * 100);
       saveState();
@@ -4806,7 +4925,7 @@
             <button type="submit" class="flex-1 bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
               Сохранить лимит
             </button>
-            <button type="button" onclick="deleteCategoryBudget('${escapeHTML(cat)}')" class="px-4 py-3 rounded-[14px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] text-[13px] font-semibold spring-tap">
+            <button type="button" onclick="deleteCategoryBudget(${escapeJsAttr(cat)})" class="px-4 py-3 rounded-[14px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] text-[13px] font-semibold spring-tap">
               Удалить
             </button>
           </div>
@@ -5131,6 +5250,7 @@
           </form>
         `;
       }
+      ensureControlNames(body);
     }
 
     function toggleTransferField(isTransfer) {
@@ -5152,7 +5272,7 @@
       if (!title) return;
 
       state.tasks.unshift({
-        id: 't_' + Date.now(),
+        id: makeId('t'),
         title,
         date,
         time,
@@ -5188,7 +5308,7 @@
       if (!amount || amount <= 0) return;
 
       state.transactions.unshift({
-        id: 'tx_' + Date.now(),
+        id: makeId('tx'),
         type,
         amount,
         category,
@@ -5214,7 +5334,7 @@
       if (!name) return;
 
       state.habits.push({
-        id: 'h_' + Date.now(),
+        id: makeId('h'),
         name,
         icon,
         color,
@@ -5237,13 +5357,13 @@
       if (!title) return;
 
       const milestones = stepsRaw
-        ? stepsRaw.split(',').map((s, i) => ({ id: 'm_' + Date.now() + '_' + i, text: s.trim(), done: false })).filter(x => x.text)
+        ? stepsRaw.split(',').map((s, i) => ({ id: makeId('m') + '_' + i, text: s.trim(), done: false })).filter(x => x.text)
         : [];
 
       const linkedWalletId = document.getElementById('f-goal-wallet')?.value || '';
       const targetAmount = parseFloat(document.getElementById('f-goal-target')?.value) || 0;
       state.goals.push({
-        id: 'g_' + Date.now(),
+        id: makeId('g'),
         title,
         category,
         deadline,
@@ -5379,7 +5499,7 @@
       const t = state.tasks.find(x => x.id === taskId);
       if (!t) return;
       if (!Array.isArray(t.subtasks)) t.subtasks = [];
-      t.subtasks.push({ id: 'st_' + Date.now(), text, done: false });
+      t.subtasks.push({ id: makeId('st'), text, done: false });
       saveState();
       openTaskDetail(taskId);
       renderCurrentView();
@@ -5775,17 +5895,17 @@
 
     // First-Launch Onboarding & PWA Install Hint
     function maybeShowOnboarding() {
-      const seen = localStorage.getItem('aura_onboarded_v1');
-      const hasSaved = localStorage.getItem(STORAGE_KEY);
+      const seen = safeStorageGet('aura_onboarded_v1');
+      const hasSaved = safeStorageGet(STORAGE_KEY);
       if (seen || hasSaved) {
-        localStorage.setItem('aura_onboarded_v1', '1');
+        safeStorageSet('aura_onboarded_v1', '1');
         return;
       }
       openModal('onboardingModal');
     }
 
     function completeOnboarding(choice) {
-      localStorage.setItem('aura_onboarded_v1', '1');
+      safeStorageSet('aura_onboarded_v1', '1');
       closeModal('onboardingModal');
       if (choice === 'clean') {
         state = normalizeState({ isDemo: false });
@@ -5805,7 +5925,7 @@
 
     function initPWAInstallHint() {
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      if (isStandalone || localStorage.getItem('aura_pwa_hint_dismissed') === '1') return;
+      if (isStandalone || safeStorageGet('aura_pwa_hint_dismissed') === '1') return;
 
       const banner = document.getElementById('pwa-install-banner');
       const txt = document.getElementById('pwa-install-text');
@@ -5822,7 +5942,7 @@
       window.addEventListener('beforeinstallprompt', (e) => {
         e.preventDefault();
         deferredInstallPrompt = e;
-        if (localStorage.getItem('aura_pwa_hint_dismissed') === '1') return;
+        if (safeStorageGet('aura_pwa_hint_dismissed') === '1') return;
         txt.innerHTML = 'Установите <strong>AURA</strong> на устройство для мгновенного запуска и работы офлайн';
         if (btn) btn.classList.remove('hidden');
         banner.classList.remove('hidden');
@@ -5842,7 +5962,7 @@
     }
 
     function dismissPWAHint() {
-      localStorage.setItem('aura_pwa_hint_dismissed', '1');
+      safeStorageSet('aura_pwa_hint_dismissed', '1');
       const banner = document.getElementById('pwa-install-banner');
       if (banner) banner.classList.add('hidden');
     }
@@ -6006,7 +6126,8 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      applyThemePreset(localStorage.getItem('aura_theme_preset_v2') || 'atelier');
+      applyThemePreset(safeStorageGet('aura_theme_preset_v2') || 'atelier');
+      ensureControlNames(document);
       updatePrivacyIconUI();
       restoreFocusTimer();
       document.addEventListener('visibilitychange', () => {
@@ -6027,6 +6148,9 @@
       setInterval(updateHeaderClock, 15000);
       updateNavBadges();
       updateCloudUI();
+      if (storageRecoveryNotice) {
+        showToast('Локальные данные повреждены. Исходный файл сохранён для восстановления; начат безопасный режим.', 'red');
+      }
       switchTab('overview');
       requestAnimationFrame(positionNavPills);
       initPWAInstallHint();

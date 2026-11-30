@@ -1,11 +1,11 @@
-const CACHE_NAME = 'aura-lifeos-v18';
+const CACHE_NAME = 'aura-lifeos-v20';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
 ];
 const EXTERNAL_ASSETS = [
-  { url: 'https://cdn.tailwindcss.com', mode: 'no-cors' },
-  { url: 'https://unpkg.com/lucide@latest', mode: 'no-cors' },
+  { url: 'https://cdn.tailwindcss.com/3.4.17', mode: 'no-cors' },
+  { url: 'https://unpkg.com/lucide@0.468.0', mode: 'no-cors' },
   { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', mode: 'no-cors' },
   { url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap', mode: 'cors' }
 ];
@@ -44,15 +44,18 @@ self.addEventListener('fetch', (event) => {
   if (isApi) return; // Never cache private/authenticated API traffic.
 
   if (url.origin !== self.location.origin) {
+    // Network-first for CDN assets: online clients receive current versions,
+    // while previously cached opaque/CORS responses remain available offline.
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
-      const cached = await cache.match(request);
-      if (cached) return cached;
       try {
         const response = await fetch(request);
-        if (response && (response.ok || response.type === 'opaque')) cache.put(request, response.clone()).catch(() => {});
+        if (response && (response.ok || response.type === 'opaque')) {
+          await cache.put(request, response.clone()).catch(() => {});
+        }
         return response;
       } catch (error) {
+        const cached = await cache.match(request);
         return cached || Response.error();
       }
     })());

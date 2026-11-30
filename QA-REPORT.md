@@ -1,39 +1,52 @@
-# AURA — QA и исправления
+# AURA — Release QA report
 
-Сборка: Responsive & PWA hardening (2026-11-30)
+Release: Quality & Reliability Update (2026-11-30)
 
-## Исправлено
+## Changes in this release
 
-- Удалены переопределения темы Atelier, которые меняли ширину боковой панели, левый отступ основного содержимого, максимальную ширину контейнера и вертикальные отступы шапки.
-- Удалены тематические правила, которые меняли высоту полей ввода и заголовков, а также обрезали содержимое карточек через `overflow: hidden`.
-- Приведены к общей системе отступы и адаптивные сетки на узких экранах.
-- Карточки сводки задач и привычек переходят на две колонки на телефонах, а основной показатель занимает всю ширину.
-- Добавлена защита от переполнения по горизонтали, учтены минимальная ширина 320 px и безопасные области мобильных устройств.
-- Обновлены PWA-иконки (192, 512 и Apple Touch), favicon, цвета темы и манифест. Убрано принудительное ограничение ориентации portrait.
-- Service Worker обновлён до `aura-lifeos-v18`: критические файлы кешируются при установке, внешние CDN-ресурсы и шрифты кешируются отдельно, API/auth/realtime-трафик не сохраняется в Cache Storage.
-- Ошибка установки Service Worker больше не маскируется пустым `.catch()` на обязательном наборе файлов.
+- Retained the shared layout geometry across all four themes.
+- Pinned Tailwind CDN to 3.4.17 and Lucide CDN to 0.468.0.
+- Updated Service Worker cache namespace to `aura-lifeos-v20`.
+- Changed CDN asset caching to network-first with cached offline fallback; API/auth/realtime requests remain excluded from Cache Storage.
+- Added safe local-storage wrappers for reads, writes and removals.
+- Preserved malformed local JSON in `aura_recovery_backup_v1` before fallback initialization.
+- Hardened state normalization for malformed records and untrusted record IDs, including nested subtasks and goal milestones.
+- Added collision-resistant UUID-based IDs for newly created records.
+- Serialized cloud writes using immutable snapshots, detected local edits during in-flight sync, guarded realtime replacement and added one bounded retry.
+- Added same-device cross-tab state propagation using newer `lastModified` versions only.
+- Improved accessible names for icon-only controls and dynamically generated form inputs.
 
-## Автоматические проверки
+## Static checks executed for this release
 
-- Все inline JavaScript-блоки: синтаксис Node.js — успешно.
-- Service Worker: синтаксис Node.js — успешно.
-- CSS: разбор `tinycss2`, синтаксических ошибок не обнаружено.
-- HTML: 47 ID, дубликатов нет.
-- `manifest.json`: валидный JSON, все заявленные локальные иконки присутствуют.
-- Геометрия макета при переключении Atelier / Obsidian / Noir / Daylight: совпадает на контрольных ширинах 1440, 1024, 768, 430, 390, 360 и 320 px.
-- Браузерный smoke test в Chromium: приложение инициализируется без JS-ошибок; открываются Overview, Tasks, Habits, Finance, Goals, Analytics; создаются задача, привычка, финансовая операция и цель; данные записываются в хранилище; переключение статуса задачи работает.
-- ZIP integrity: проверяется при сборке.
+- All inline JavaScript blocks: `node --check` — passed.
+- Service Worker: `node --check` — passed.
+- CSS parsing with `tinycss2` — no top-level syntax errors.
+- HTML IDs — 47 IDs, no duplicates.
+- `manifest.json` — valid JSON; all declared icons exist.
+- Icon-only buttons — no unnamed static buttons remain.
+- ZIP archive integrity — verified after packaging.
 
-## Ограничения проверки
+## Runtime and device testing status
 
-В этой среде недоступны внешние CDN и полноценная загрузка реального сайта в браузере. Поэтому браузерные smoke-тесты выполнялись с заглушками внешних библиотек и локальным хранилищем; они проверяют запуск и бизнес-логику приложения, но не подтверждают визуальную идентичность Tailwind-рендеринга. Геометрия тем проверена отдельным браузерным fixture с реальными CSS-правилами приложения и одинаковой базовой геометрией shell.
+A full Playwright/Chromium run was attempted, but browser navigation was blocked by the execution environment (`ERR_BLOCKED_BY_ADMINISTRATOR`) for both localhost and file URLs. This means this release does **not** claim a new real-browser or physical-device certification.
 
-Не выполнены физические проверки на iOS Safari, Android Chrome, iPadOS, установку PWA с реальным Service Worker, push/фоновые сценарии и синхронизацию с действующим Supabase-проектом. Эти пункты требуют доступа к развёрнутому сайту, сетевым ресурсам и устройствам. Данные и настройки Supabase не менялись.
+Cloud-sync note: writes are now serialized per browser tab and local/realtime races are guarded. However, the current Supabase design stores one JSON payload per user and still behaves as last-write-wins when two different devices make conflicting offline edits to the same records. Fully conflict-safe multi-device merging requires a server-side revision/merge strategy (including deletion tombstones); this release deliberately does not alter the user's Supabase schema.
 
-## Перед публикацией
+The following still require verification on the published HTTPS site:
 
-1. Заменить файлы проекта содержимым папки `aura-main` из архива.
-2. Опубликовать на GitHub Pages/HTTPS.
-3. Открыть сайт онлайн один раз, дождаться установки Service Worker, затем проверить перезагрузку в режиме Offline в DevTools.
-4. Проверить четыре темы на desktop и мобильном Safari/Chrome, включая ширины 320–430 px.
-5. Проверить авторизацию и синхронизацию на тестовой учётной записи, не используя реальные финансовые данные.
+1. Chrome/Edge desktop at 1440, 1024 and 768 px.
+2. Safari/Chrome mobile at 430, 390, 360 and 320 px.
+3. All four themes on desktop and mobile, including modal, form and chart states.
+4. First install, service-worker activation, update and offline reload.
+5. Supabase sign-in, password recovery, Realtime, offline edits and multi-device conflict behavior.
+6. Import/export round-trip using a copy of the user's own data.
+
+## Safe deployment
+
+1. Keep a copy of the currently deployed files and export a JSON backup from AURA.
+2. Replace repository files with the contents of this `aura-main` folder.
+3. Publish through GitHub Pages over HTTPS.
+4. Open AURA online once, then reload after the new Service Worker activates.
+5. Test with a separate test account and synthetic data before relying on cloud sync for important information.
+
+No Supabase schema or remote user data was changed by this release.
