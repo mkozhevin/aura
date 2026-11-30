@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v27';
+const CACHE_NAME = 'aura-lifeos-v28';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'

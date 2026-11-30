@@ -914,24 +914,19 @@
       <div class="ios-card-deep rounded-[26px] h-full flex flex-col justify-between p-3.5 overflow-hidden">
         <div>
           <!-- Brand Header -->
-          <div id="sidebar-brand-row" class="flex items-center justify-between px-2 pt-1 pb-4 border-b border-white/[0.07]">
-            <div class="flex items-center gap-3 min-w-0">
-              <div class="w-8 h-8 shrink-0 rounded-[10px] aura-cta flex items-center justify-center font-display font-bold text-[15px] tracking-tight">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
+          <div id="sidebar-brand-row" class="flex items-center justify-between gap-2 px-1.5 pt-1 pb-4 border-b border-white/[0.07]">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-9 h-9 shrink-0 rounded-[11px] aura-cta flex items-center justify-center font-display font-bold text-[15px] tracking-tight">
+                <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
               </div>
               <div class="sb-hide-collapsed min-w-0">
-                <div class="font-display font-bold text-[15px] tracking-tight text-white leading-tight">AURA</div>
-                <div class="text-[11px] text-[#8E8E93]">Личный планер</div>
+                <div class="font-display font-bold text-[15px] tracking-tight text-white leading-none whitespace-nowrap">AURA</div>
+                <div class="text-[11px] text-[#8E8E93] leading-tight mt-1 whitespace-nowrap">Личный планер</div>
               </div>
             </div>
-            <div class="flex items-center gap-1">
-              <button onclick="openCommandPalette()" title="Поиск (Ctrl+K)" aria-label="Открыть поиск (Ctrl+K)" class="sb-hide-collapsed w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
-                <i data-lucide="search" class="w-3.5 h-3.5"></i>
-              </button>
-              <button onclick="toggleSidebarCollapse()" title="Свернуть / развернуть панель" aria-label="Свернуть или развернуть боковую панель" class="w-8 h-8 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
-                <i id="sidebar-collapse-icon" data-lucide="panel-left-close" class="w-3.5 h-3.5 transition-transform duration-300"></i>
-              </button>
-            </div>
+            <button onclick="toggleSidebarCollapse()" title="Свернуть / развернуть панель" aria-label="Свернуть или развернуть боковую панель" class="w-8 h-8 shrink-0 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+              <i id="sidebar-collapse-icon" data-lucide="panel-left-close" class="w-3.5 h-3.5 transition-transform duration-300"></i>
+            </button>
           </div>
 
           <!-- Navigation with Sliding Pill -->
@@ -1037,27 +1032,27 @@
             </button>
           </div>
 
-          <div class="flex items-center flex-wrap sm:flex-nowrap gap-2 shrink-0">
+          <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-0.5">
             <!-- Privacy Mode Toggle (Hide Money) -->
-            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center spring-tap">
+            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
             </button>
 
-            <!-- 2-Mode Theme Switcher (Carbon / Paper) -->
-            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему (Carbon / Paper)" aria-label="Переключить тему" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
+            <!-- 2-Mode Theme Switcher (Mobile/Tablet only; Desktop uses sidebar switcher) -->
+            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему (Carbon / Paper)" aria-label="Переключить тему" class="lg:hidden ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 shrink-0 spring-tap">
               <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
               <span id="theme-label">Carbon</span>
             </button>
 
             <!-- Command Palette Trigger -->
-            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
+            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 shrink-0 spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
               <span>Поиск</span>
               <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">⌘K</kbd>
             </button>
 
-            <!-- Profile Menu Button -->
-            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="ios-card ios-card-hover pl-1.5 pr-3 py-1.5 rounded-full text-[12px] font-medium text-white flex items-center gap-2 spring-tap">
+            <!-- Profile Menu Button (Mobile/Tablet only; Desktop uses sidebar profile card) -->
+            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="lg:hidden ios-card ios-card-hover pl-1.5 pr-3 py-1.5 rounded-full text-[12px] font-medium text-white flex items-center gap-2 shrink-0 spring-tap">
               <span class="relative shrink-0">
                 <span id="header-profile-avatar" class="w-6 h-6 rounded-full aura-cta flex items-center justify-center text-[11px] font-bold uppercase">
                   <i data-lucide="user" class="w-3.5 h-3.5"></i>
@@ -1253,10 +1248,24 @@
     (function setupPWA() {
       try {
         if ('serviceWorker' in navigator && (window.location.protocol === 'https:' || window.location.hostname === 'localhost')) {
+          const hadController = Boolean(navigator.serviceWorker.controller);
+          let swReloading = false;
+          navigator.serviceWorker.addEventListener('controllerchange', () => {
+            if (!hadController || swReloading) return;
+            swReloading = true;
+            window.location.reload();
+          });
           window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch((err) => {
-              console.warn('SW registration skipped:', err);
-            });
+            navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+              .then((reg) => {
+                reg.update().catch(() => {});
+                document.addEventListener('visibilitychange', () => {
+                  if (!document.hidden) reg.update().catch(() => {});
+                });
+              })
+              .catch((err) => {
+                console.warn('SW registration skipped:', err);
+              });
           });
         }
       } catch (e) {}
