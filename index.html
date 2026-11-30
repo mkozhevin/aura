@@ -1331,15 +1331,362 @@
     const STORAGE_KEY = 'aura_lifeos_v3_state';
 
     const ROLLING_SNAPSHOTS_KEY = 'aura_rolling_snapshots_v1';
+    const SYNC_OUTBOX_KEY = 'aura_sync_outbox_v1';
+    const SYNC_CURSOR_KEY = 'aura_sync_cursor_v1';
+    const DEVICE_ID_KEY = 'aura_device_id_v1';
+
+    function getOrCreateDeviceId() {
+      let devId = safeStorageGet(DEVICE_ID_KEY);
+      if (!devId || !/^dev_[a-zA-Z0-9_-]{6,40}$/.test(devId)) {
+        devId = makeId('dev');
+        safeStorageSet(DEVICE_ID_KEY, devId);
+      }
+      return devId;
+    }
+
+    const CURRENT_DEVICE_ID = getOrCreateDeviceId();
     let supabaseClient = null;
     let currentUser = null;
     let realtimeChannel = null;
     let cloudSyncTimer = null;
     let cloudPullPromise = null;
     let isApplyingRemote = false;
-    let syncStatus = navigator.onLine ? 'idle' : 'offline'; // 'idle' | 'syncing' | 'saved' | 'offline' | 'error'
+    let lastKnownCloudUpdatedAt = '';
+    let lastKnownCloudRevision = 0;
+    let lastConflictMergedAt = 0;
+    let syncStatus = navigator.onLine ? 'idle' : 'offline'; // 'idle' | 'syncing' | 'merging' | 'pending' | 'saved' | 'offline' | 'error'
     let lastSyncedAt = Number(safeStorageGet('aura_last_synced_at')) || 0;
     let deferredInstallPrompt = null;
+
+    function getUserOutboxKey(userId = currentUser?.id) {
+      return userId ? `${SYNC_OUTBOX_KEY}:${userId}` : '';
+    }
+
+    function getUserCursorKey(userId = currentUser?.id) {
+      return userId ? `${SYNC_CURSOR_KEY}:${userId}` : '';
+    }
+
+    function readSyncOutbox(userId = currentUser?.id) {
+      const key = getUserOutboxKey(userId);
+      if (!key) return null;
+      try {
+        const raw = safeStorageGet(key);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        return (parsed && typeof parsed === 'object' && parsed.userId === userId) ? parsed : null;
+      } catch (e) { return null; }
+    }
+
+    function markSyncOutboxPending(userId, localRevision, localModified) {
+      const key = getUserOutboxKey(userId);
+      if (!key) return;
+      const prev = readSyncOutbox(userId);
+      const next = {
+        userId,
+        pending: true,
+        localRevision: Number(localRevision) || 0,
+        localModified: Number(localModified) || Date.now(),
+        pendingOps: (Number(prev?.pendingOps) || 0) + 1,
+        firstPendingAt: prev?.pending ? (Number(prev.firstPendingAt) || Date.now()) : Date.now(),
+        retryCount: Number(prev?.retryCount) || 0,
+        lastError: prev?.lastError || ''
+      };
+      safeStorageSet(key, JSON.stringify(next));
+    }
+
+    function updateSyncOutboxError(userId, errMsg, retryCount) {
+      const key = getUserOutboxKey(userId);
+      if (!key) return;
+      const prev = readSyncOutbox(userId) || {
+        userId,
+        pending: true,
+        localRevision: Number(state?.revision) || 0,
+        localModified: Number(state?.lastModified) || Date.now(),
+        pendingOps: 1,
+        firstPendingAt: Date.now()
+      };
+      prev.pending = true;
+      prev.retryCount = Number(retryCount) || 0;
+      prev.lastError = String(errMsg || '').slice(0, 140);
+      safeStorageSet(key, JSON.stringify(prev));
+    }
+
+    function clearSyncOutbox(userId = currentUser?.id) {
+      const key = getUserOutboxKey(userId);
+      if (!key) return;
+      safeStorageRemove(key);
+    }
+
+    function hasPendingSyncForUser(userId = currentUser?.id) {
+      if (!userId) return false;
+      const outbox = readSyncOutbox(userId);
+      if (outbox && outbox.pending) return true;
+      if (state && state.ownerUserId === userId && !state.isDemo && (Number(state.revision) || 0) > lastKnownCloudRevision) {
+        return true;
+      }
+      return false;
+    }
+
+    function loadSyncCursorForUser(userId = currentUser?.id) {
+      const key = getUserCursorKey(userId);
+      if (!key) {
+        lastKnownCloudUpdatedAt = '';
+        lastKnownCloudRevision = 0;
+        return;
+      }
+      try {
+        const raw = safeStorageGet(key);
+        if (!raw) {
+          lastKnownCloudUpdatedAt = '';
+          lastKnownCloudRevision = 0;
+          return;
+        }
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.userId === userId) {
+          lastKnownCloudUpdatedAt = typeof parsed.updatedAt === 'string' ? parsed.updatedAt : '';
+          lastKnownCloudRevision = Number(parsed.revision) || 0;
+        } else {
+          lastKnownCloudUpdatedAt = '';
+          lastKnownCloudRevision = 0;
+        }
+      } catch (e) {
+        lastKnownCloudUpdatedAt = '';
+        lastKnownCloudRevision = 0;
+      }
+    }
+
+    function saveSyncCursorForUser(userId, updatedAt, revision) {
+      if (!userId) return;
+      lastKnownCloudUpdatedAt = typeof updatedAt === 'string' ? updatedAt : '';
+      lastKnownCloudRevision = Number(revision) || 0;
+      const key = getUserCursorKey(userId);
+      if (key) {
+        safeStorageSet(key, JSON.stringify({
+          userId,
+          updatedAt: lastKnownCloudUpdatedAt,
+          revision: lastKnownCloudRevision,
+          savedAt: Date.now()
+        }));
+      }
+    }
+
+    function pruneTombstoneMap(mapObj, maxAgeMs = 30 * 24 * 60 * 60 * 1000, maxEntries = 500) {
+      if (!mapObj || typeof mapObj !== 'object' || Array.isArray(mapObj)) return {};
+      const cutoff = Date.now() - maxAgeMs;
+      const valid = Object.entries(mapObj)
+        .filter(([k, ts]) => typeof k === 'string' && k.length > 0 && Number(ts) > cutoff)
+        .sort((a, b) => Number(b[1]) - Number(a[1]))
+        .slice(0, maxEntries);
+      const out = {};
+      valid.forEach(([k, ts]) => { out[k] = Number(ts); });
+      return out;
+    }
+
+    function mergePlannerStates(localRaw, remoteRaw) {
+      const localSt = normalizeState(localRaw);
+      const remoteSt = normalizeState(remoteRaw);
+      const localTs = Number(localSt.lastModified) || 0;
+      const remoteTs = Number(remoteSt.lastModified) || 0;
+      const effectiveClearedAt = Math.max(Number(localSt.clearedAt) || 0, Number(remoteSt.clearedAt) || 0);
+
+      const mergedDeletedIds = pruneTombstoneMap({ ...remoteSt.deletedIds, ...localSt.deletedIds });
+      Object.keys(mergedDeletedIds).forEach(id => {
+        mergedDeletedIds[id] = Math.max(Number(localSt.deletedIds?.[id]) || 0, Number(remoteSt.deletedIds?.[id]) || 0);
+      });
+
+      const mergedDeletedBudgets = pruneTombstoneMap({ ...remoteSt.deletedBudgets, ...localSt.deletedBudgets });
+      Object.keys(mergedDeletedBudgets).forEach(cat => {
+        mergedDeletedBudgets[cat] = Math.max(Number(localSt.deletedBudgets?.[cat]) || 0, Number(remoteSt.deletedBudgets?.[cat]) || 0);
+      });
+
+      function mergeByIdCollection(localArr, remoteArr, itemMerger = null) {
+        const lMap = new Map((Array.isArray(localArr) ? localArr : []).map(it => [it.id, it]));
+        const rMap = new Map((Array.isArray(remoteArr) ? remoteArr : []).map(it => [it.id, it]));
+        const orderedIds = [];
+        const seen = new Set();
+        (Array.isArray(localArr) ? localArr : []).forEach(it => { if (it?.id && !seen.has(it.id)) { seen.add(it.id); orderedIds.push(it.id); } });
+        (Array.isArray(remoteArr) ? remoteArr : []).forEach(it => { if (it?.id && !seen.has(it.id)) { seen.add(it.id); orderedIds.push(it.id); } });
+
+        const out = [];
+        orderedIds.forEach(id => {
+          const lItem = lMap.get(id);
+          const rItem = rMap.get(id);
+          const lItemTs = lItem ? (Number(lItem.updatedAt) || localTs) : 0;
+          const rItemTs = rItem ? (Number(rItem.updatedAt) || remoteTs) : 0;
+          const maxTs = Math.max(lItemTs, rItemTs);
+
+          if (effectiveClearedAt > 0 && maxTs <= effectiveClearedAt) return;
+          if (mergedDeletedIds[id] && mergedDeletedIds[id] >= maxTs) return;
+
+          if (lItem && !rItem) {
+            out.push({ ...lItem, updatedAt: lItemTs || Date.now() });
+          } else if (rItem && !lItem) {
+            out.push({ ...rItem, updatedAt: rItemTs || Date.now() });
+          } else if (lItem && rItem) {
+            const merged = itemMerger
+              ? itemMerger(lItem, rItem, lItemTs, rItemTs)
+              : (lItemTs >= rItemTs ? { ...lItem } : { ...rItem });
+            merged.updatedAt = maxTs || Date.now();
+            out.push(merged);
+          }
+        });
+        return out;
+      }
+
+      const mergedTasks = mergeByIdCollection(localSt.tasks, remoteSt.tasks, (l, r, lT, rT) => {
+        const base = lT >= rT ? { ...l } : { ...r };
+        const subMap = new Map();
+        (Array.isArray(r.subtasks) ? r.subtasks : []).forEach(s => { if (s?.id) subMap.set(s.id, { ...s }); });
+        (Array.isArray(l.subtasks) ? l.subtasks : []).forEach(s => {
+          if (!s?.id) return;
+          const prev = subMap.get(s.id);
+          if (!prev) {
+            subMap.set(s.id, { ...s });
+          } else {
+            subMap.set(s.id, lT >= rT ? { ...s, done: Boolean(s.done || prev.done) } : { ...prev, done: Boolean(s.done || prev.done) });
+          }
+        });
+        base.subtasks = Array.from(subMap.values());
+        return base;
+      });
+
+      const mergedHabits = mergeByIdCollection(localSt.habits, remoteSt.habits, (l, r, lT, rT) => {
+        const base = lT >= rT ? { ...l } : { ...r };
+        const combinedHist = Array.from(new Set([...(Array.isArray(l.history) ? l.history : []), ...(Array.isArray(r.history) ? r.history : [])])).sort();
+        base.history = combinedHist;
+        return base;
+      });
+
+      const mergedWalletsRaw = mergeByIdCollection(localSt.wallets, remoteSt.wallets);
+      const mergedWallets = mergedWalletsRaw.length > 0 ? mergedWalletsRaw : localSt.wallets;
+
+      const mergedTransactions = mergeByIdCollection(localSt.transactions, remoteSt.transactions);
+
+      const mergedGoals = mergeByIdCollection(localSt.goals, remoteSt.goals, (l, r, lT, rT) => {
+        const base = lT >= rT ? { ...l } : { ...r };
+        const msMap = new Map();
+        (Array.isArray(r.milestones) ? r.milestones : []).forEach(m => { if (m?.id) msMap.set(m.id, { ...m }); });
+        (Array.isArray(l.milestones) ? l.milestones : []).forEach(m => {
+          if (!m?.id) return;
+          const prev = msMap.get(m.id);
+          if (!prev) msMap.set(m.id, { ...m });
+          else msMap.set(m.id, lT >= rT ? { ...m, done: Boolean(m.done || prev.done) } : { ...prev, done: Boolean(m.done || prev.done) });
+        });
+        base.milestones = Array.from(msMap.values());
+        if (base.milestones.length > 0) {
+          const done = base.milestones.filter(m => m.done).length;
+          base.progress = Math.round((done / base.milestones.length) * 100);
+        }
+        return base;
+      });
+
+      const mergedSubscriptions = mergeByIdCollection(localSt.subscriptions, remoteSt.subscriptions, (l, r, lT, rT) => {
+        const base = lT >= rT ? { ...l } : { ...r };
+        base.paidMonths = Array.from(new Set([...(Array.isArray(l.paidMonths) ? l.paidMonths : []), ...(Array.isArray(r.paidMonths) ? r.paidMonths : [])])).sort();
+        return base;
+      });
+
+      // Merge checkins by date key
+      const mergedCheckins = {};
+      const mergedCheckinMeta = {};
+      const allCheckinDates = new Set([...Object.keys(remoteSt.checkins || {}), ...Object.keys(localSt.checkins || {})]);
+      allCheckinDates.forEach(dateKey => {
+        const lEntry = localSt.checkins?.[dateKey];
+        const rEntry = remoteSt.checkins?.[dateKey];
+        const lMeta = lEntry ? (Number(localSt.checkinMeta?.[dateKey]) || localTs) : 0;
+        const rMeta = rEntry ? (Number(remoteSt.checkinMeta?.[dateKey]) || remoteTs) : 0;
+        const maxMeta = Math.max(lMeta, rMeta);
+        if (effectiveClearedAt > 0 && maxMeta <= effectiveClearedAt) return;
+        if (lEntry && !rEntry) {
+          mergedCheckins[dateKey] = { ...lEntry };
+          mergedCheckinMeta[dateKey] = lMeta;
+        } else if (rEntry && !lEntry) {
+          mergedCheckins[dateKey] = { ...rEntry };
+          mergedCheckinMeta[dateKey] = rMeta;
+        } else if (lEntry && rEntry) {
+          const primary = lMeta >= rMeta ? lEntry : rEntry;
+          const secondary = lMeta >= rMeta ? rEntry : lEntry;
+          mergedCheckins[dateKey] = {
+            energy: Number(primary.energy) || Number(secondary.energy) || 0,
+            note: String(primary.note || '').trim() ? primary.note : (secondary.note || '')
+          };
+          mergedCheckinMeta[dateKey] = maxMeta;
+        }
+      });
+
+      // Merge budgets by category key
+      const mergedBudgets = {};
+      const mergedBudgetMeta = {};
+      const allCats = new Set([...Object.keys(remoteSt.budgets || {}), ...Object.keys(localSt.budgets || {})]);
+      allCats.forEach(cat => {
+        const hasL = Object.prototype.hasOwnProperty.call(localSt.budgets || {}, cat);
+        const hasR = Object.prototype.hasOwnProperty.call(remoteSt.budgets || {}, cat);
+        const lMeta = hasL ? (Number(localSt.budgetMeta?.[cat]) || localTs) : 0;
+        const rMeta = hasR ? (Number(remoteSt.budgetMeta?.[cat]) || remoteTs) : 0;
+        const maxMeta = Math.max(lMeta, rMeta);
+        if (mergedDeletedBudgets[cat] && mergedDeletedBudgets[cat] >= maxMeta) return;
+        if (hasL && !hasR) {
+          mergedBudgets[cat] = Number(localSt.budgets[cat]) || 0;
+          mergedBudgetMeta[cat] = lMeta;
+        } else if (hasR && !hasL) {
+          mergedBudgets[cat] = Number(remoteSt.budgets[cat]) || 0;
+          mergedBudgetMeta[cat] = rMeta;
+        } else if (hasL && hasR) {
+          mergedBudgets[cat] = lMeta >= rMeta ? (Number(localSt.budgets[cat]) || 0) : (Number(remoteSt.budgets[cat]) || 0);
+          mergedBudgetMeta[cat] = maxMeta;
+        }
+      });
+
+      // Deduplicate focus logs
+      const focusSigSet = new Set();
+      const mergedFocusLogs = [];
+      [...(localSt.focusLogs || []), ...(remoteSt.focusLogs || [])].forEach(f => {
+        if (!f || typeof f !== 'object') return;
+        const fTs = Number(f.updatedAt) || Number(f.createdAt) || Math.max(localTs, remoteTs);
+        if (effectiveClearedAt > 0 && fTs <= effectiveClearedAt) return;
+        const sig = `${f.date || ''}|${f.taskId || ''}|${Number(f.minutes) || 0}|${f.mode || 'pomodoro'}|${f.id || f.createdAt || ''}`;
+        if (focusSigSet.has(sig)) return;
+        focusSigSet.add(sig);
+        mergedFocusLogs.push({ ...f });
+      });
+
+      // Resolve profileName
+      const lProfTs = Number(localSt.profileNameUpdatedAt) || (localSt.profileName ? localTs : 0);
+      const rProfTs = Number(remoteSt.profileNameUpdatedAt) || (remoteSt.profileName ? remoteTs : 0);
+      let resolvedProfileName = '';
+      if (localSt.profileName && remoteSt.profileName) {
+        resolvedProfileName = lProfTs >= rProfTs ? localSt.profileName : remoteSt.profileName;
+      } else {
+        resolvedProfileName = localSt.profileName || remoteSt.profileName || '';
+      }
+
+      const nextRevision = Math.max(Number(localSt.revision) || 0, Number(remoteSt.revision) || 0) + 1;
+      const nextLastModified = Math.max(Date.now(), localTs + 1, remoteTs + 1);
+
+      return normalizeState({
+        isDemo: false,
+        ownerUserId: currentUser?.id || localSt.ownerUserId || remoteSt.ownerUserId || '',
+        profileName: resolvedProfileName,
+        profileNameUpdatedAt: Math.max(lProfTs, rProfTs),
+        revision: nextRevision,
+        lastModified: nextLastModified,
+        clearedAt: effectiveClearedAt,
+        lastDeviceId: CURRENT_DEVICE_ID,
+        deletedIds: mergedDeletedIds,
+        deletedBudgets: mergedDeletedBudgets,
+        checkinMeta: mergedCheckinMeta,
+        budgetMeta: mergedBudgetMeta,
+        tasks: mergedTasks,
+        habits: mergedHabits,
+        wallets: mergedWallets,
+        budgets: mergedBudgets,
+        transactions: mergedTransactions,
+        goals: mergedGoals,
+        checkins: mergedCheckins,
+        focusLogs: mergedFocusLogs,
+        subscriptions: mergedSubscriptions
+      });
+    }
 
     function isStateEffectivelyEmpty(st) {
       if (!st || typeof st !== 'object') return true;
@@ -1511,6 +1858,7 @@
 
     async function handleAuthenticatedSession(user, { isRecovery = false, isEmailConfirm = false } = {}) {
       currentUser = user;
+      loadSyncCursorForUser(user?.id);
       if (isRecovery) {
         cloudAuthTab = 'newpassword';
         openModal('cloudModal');
@@ -1622,19 +1970,25 @@
       if (cloudPullPromise) return cloudPullPromise;
 
       cloudPullPromise = (async () => {
-        syncStatus = 'syncing';
+        const hadPendingAtStart = hasPendingSyncForUser(currentUser.id);
+        syncStatus = hadPendingAtStart ? 'merging' : 'syncing';
         updateCloudUI();
+        let needsPushAfterPull = false;
+
         try {
+          loadSyncCursorForUser(currentUser.id);
+
           // Account isolation: if local storage contains another user's data, back it up and isolate before syncing
           if (state.ownerUserId && state.ownerUserId !== currentUser.id) {
             recordRollingSnapshot(true);
+            clearSyncOutbox(currentUser.id);
             isApplyingRemote = true;
-            state = normalizeState({ isDemo: false, ownerUserId: currentUser.id, lastModified: 0 });
+            state = normalizeState({ isDemo: false, ownerUserId: currentUser.id, lastModified: 0, revision: 0 });
             safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+            syncTrackerCaptureBaseline(state);
             isApplyingRemote = false;
           }
 
-          const localVersionAtRequest = Number(state.lastModified) || 0;
           const { data, error } = await supabaseClient
             .from('user_planner_data')
             .select('payload, updated_at')
@@ -1648,67 +2002,107 @@
             return;
           }
 
-          if ((Number(state.lastModified) || 0) > localVersionAtRequest) {
-            // Local edits made while the network read was pending always win this pull.
-            state.ownerUserId = currentUser.id;
-            safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-            await pushToCloudImmediate();
-            return;
-          }
+          const localHasPending = hasPendingSyncForUser(currentUser.id);
 
           if (data && data.payload && Array.isArray(data.payload.tasks)) {
             const remoteState = normalizeState(data.payload);
-            const remoteTs = Number(remoteState.lastModified) || (data.updated_at ? Date.parse(data.updated_at) : 0) || 0;
+            const remoteUpdatedAt = typeof data.updated_at === 'string' ? data.updated_at : '';
+            const remoteRev = Number(remoteState.revision) || 0;
+            const remoteTs = Number(remoteState.lastModified) || (remoteUpdatedAt ? Date.parse(remoteUpdatedAt) : 0) || 0;
+            const localRev = Number(state.revision) || 0;
             const localTs = Number(state.lastModified) || 0;
             const localIsEmpty = isStateEffectivelyEmpty(state);
             const remoteIsEmpty = isStateEffectivelyEmpty(remoteState);
 
-            // Never let an empty local shell or demo state overwrite real cloud data!
-            const shouldPreferRemote =
-              (localIsEmpty && !remoteIsEmpty) ||
-              (state.isDemo && !remoteState.isDemo) ||
-              remoteTs >= localTs;
-
-            if (shouldPreferRemote) {
-              isApplyingRemote = true;
-              try {
-                state = remoteState;
-                state.ownerUserId = currentUser.id;
-                if (!state.lastModified) state.lastModified = remoteTs || Date.now();
-                safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-                recordRollingSnapshot(false);
-                lastSyncedAt = Date.now();
-                safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
-                syncStatus = 'saved';
-                renderCurrentView(false);
-                updateNavBadges();
-                updateCloudUI();
-              } finally {
-                isApplyingRemote = false;
+            // Case A: Local is empty/demo or has zero unsynced offline changes -> take remote cleanly
+            if ((localIsEmpty && !remoteIsEmpty) || (state.isDemo && !remoteState.isDemo) || !localHasPending) {
+              if (remoteTs >= localTs || remoteRev >= localRev || localIsEmpty || state.isDemo) {
+                isApplyingRemote = true;
+                try {
+                  state = remoteState;
+                  state.ownerUserId = currentUser.id;
+                  if (!state.lastModified) state.lastModified = remoteTs || Date.now();
+                  safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                  syncTrackerCaptureBaseline(state);
+                  saveSyncCursorForUser(currentUser.id, remoteUpdatedAt, remoteRev);
+                  clearSyncOutbox(currentUser.id);
+                  recordRollingSnapshot(false);
+                  lastSyncedAt = Date.now();
+                  safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
+                  syncStatus = 'saved';
+                  renderCurrentView(false);
+                  updateNavBadges();
+                  updateCloudUI();
+                } finally {
+                  isApplyingRemote = false;
+                }
+              } else {
+                // Local version is strictly ahead without outbox flag -> sync up
+                saveSyncCursorForUser(currentUser.id, remoteUpdatedAt, remoteRev);
+                markSyncOutboxPending(currentUser.id, localRev, localTs);
+                needsPushAfterPull = true;
               }
             } else {
-              // Local has genuine newer offline edits for this account -> push up without overwriting
-              state.ownerUserId = currentUser.id;
-              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-              await pushToCloudImmediate();
+              // Case B: Local has unsynced offline/in-flight edits!
+              const cloudChangedSinceBase =
+                (lastKnownCloudUpdatedAt && remoteUpdatedAt && remoteUpdatedAt !== lastKnownCloudUpdatedAt) ||
+                (remoteRev > lastKnownCloudRevision) ||
+                (!lastKnownCloudUpdatedAt && !remoteIsEmpty);
+
+              if (!cloudChangedSinceBase) {
+                // Cloud has not changed since our base cursor -> safe to push local directly
+                saveSyncCursorForUser(currentUser.id, remoteUpdatedAt, remoteRev);
+                state.ownerUserId = currentUser.id;
+                safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                needsPushAfterPull = true;
+              } else {
+                // True multi-device conflict! Three-way / item-level merge without losing either device's edits
+                syncStatus = 'merging';
+                updateCloudUI();
+                isApplyingRemote = true;
+                try {
+                  state = mergePlannerStates(state, remoteState);
+                  state.ownerUserId = currentUser.id;
+                  safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                  syncTrackerCaptureBaseline(state);
+                  saveSyncCursorForUser(currentUser.id, remoteUpdatedAt, remoteRev);
+                  markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
+                  recordRollingSnapshot(true);
+                  lastConflictMergedAt = Date.now();
+                  renderCurrentView(false);
+                  updateNavBadges();
+                  updateCloudUI();
+                } finally {
+                  isApplyingRemote = false;
+                }
+                needsPushAfterPull = true;
+              }
             }
           } else {
             // New cloud account: never upload demo template data into a fresh user's cloud DB
+            saveSyncCursorForUser(currentUser.id, '', 0);
             if (state.isDemo || isStateEffectivelyEmpty(state)) {
               isApplyingRemote = true;
-              state = normalizeState({ isDemo: false, ownerUserId: currentUser.id, lastModified: Date.now() });
-              safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-              renderCurrentView(false);
-              updateNavBadges();
-              isApplyingRemote = false;
+              try {
+                state = normalizeState({ isDemo: false, ownerUserId: currentUser.id, lastModified: Date.now(), revision: 1 });
+                safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                syncTrackerCaptureBaseline(state);
+                renderCurrentView(false);
+                updateNavBadges();
+              } finally {
+                isApplyingRemote = false;
+              }
               showToast('Профиль готов к работе', 'blue');
             } else {
               // User worked offline before signing up -> preserve their offline data and attach to new account
               state.ownerUserId = currentUser.id;
               if (!state.lastModified) state.lastModified = Date.now();
+              if (!state.revision) state.revision = 1;
               safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+              syncTrackerCaptureBaseline(state);
             }
-            await pushToCloudImmediate();
+            markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
+            needsPushAfterPull = true;
           }
         } catch (e) {
           console.error(e);
@@ -1716,6 +2110,10 @@
           updateCloudUI();
         } finally {
           cloudPullPromise = null;
+        }
+
+        if (needsPushAfterPull && navigator.onLine) {
+          await pushToCloudImmediate();
         }
       })();
 
@@ -1742,55 +2140,120 @@
       cloudPushInFlight = true;
       cloudPushRequested = false;
       const snapshot = JSON.parse(JSON.stringify(state));
+      snapshot.ownerUserId = currentUser.id;
+      snapshot.lastDeviceId = CURRENT_DEVICE_ID;
       const snapshotVersion = Number(snapshot.lastModified) || 0;
+      const snapshotRevision = Number(snapshot.revision) || 0;
+      const nextUpdatedAt = new Date().toISOString();
+
       syncStatus = 'syncing';
       updateCloudUI();
       let failed = false;
-      try {
-        const { error } = await supabaseClient
-          .from('user_planner_data')
-          .upsert({
-            user_id: currentUser.id,
-            payload: snapshot,
-            updated_at: new Date().toISOString()
-          }, { onConflict: 'user_id' });
+      let casConflictDetected = false;
 
-        if (error) {
-          failed = true;
-          console.error('Cloud upsert error:', error);
-          syncStatus = 'error';
+      try {
+        if (lastKnownCloudUpdatedAt) {
+          // Atomic Compare-and-Swap: update only if cloud row hasn't changed since lastKnownCloudUpdatedAt
+          const { data: updatedRows, error } = await supabaseClient
+            .from('user_planner_data')
+            .update({
+              payload: snapshot,
+              updated_at: nextUpdatedAt
+            })
+            .eq('user_id', currentUser.id)
+            .eq('updated_at', lastKnownCloudUpdatedAt)
+            .select('updated_at');
+
+          if (error) {
+            failed = true;
+            console.error('Cloud CAS update error:', error);
+            updateSyncOutboxError(currentUser.id, error.message || 'Ошибка сохранения', cloudRetryCount + 1);
+            syncStatus = 'error';
+          } else if (!Array.isArray(updatedRows) || updatedRows.length === 0) {
+            // Concurrent write happened on another device! Pull, merge, and retry cleanly.
+            casConflictDetected = true;
+            markSyncOutboxPending(currentUser.id, snapshotRevision, snapshotVersion);
+            syncStatus = 'merging';
+          } else {
+            cloudRetryCount = 0;
+            const committedUpdatedAt = updatedRows[0]?.updated_at || nextUpdatedAt;
+            saveSyncCursorForUser(currentUser.id, committedUpdatedAt, snapshotRevision);
+            lastSyncedAt = Date.now();
+            safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
+            recordRollingSnapshot(false);
+
+            const hasNewerLocalChanges = (Number(state.revision) || 0) > snapshotRevision || (Number(state.lastModified) || 0) > snapshotVersion;
+            if (hasNewerLocalChanges) {
+              markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
+              syncStatus = 'syncing';
+              cloudPushRequested = true;
+            } else {
+              clearSyncOutbox(currentUser.id);
+              syncStatus = 'saved';
+            }
+          }
         } else {
-          cloudRetryCount = 0;
-          lastSyncedAt = Date.now();
-          safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
-          recordRollingSnapshot(false);
-          // A user may have edited again while this request was in flight.
-          // Never mark the newer local version as fully synced.
-          const hasNewerLocalChanges = (Number(state.lastModified) || 0) > snapshotVersion;
-          syncStatus = hasNewerLocalChanges ? 'syncing' : 'saved';
-          cloudPushRequested = cloudPushRequested || hasNewerLocalChanges;
+          // Initial row creation when no prior cloud cursor exists
+          const { data: upsertedRows, error } = await supabaseClient
+            .from('user_planner_data')
+            .upsert({
+              user_id: currentUser.id,
+              payload: snapshot,
+              updated_at: nextUpdatedAt
+            }, { onConflict: 'user_id' })
+            .select('updated_at');
+
+          if (error) {
+            failed = true;
+            console.error('Cloud upsert error:', error);
+            updateSyncOutboxError(currentUser.id, error.message || 'Ошибка сохранения', cloudRetryCount + 1);
+            syncStatus = 'error';
+          } else {
+            cloudRetryCount = 0;
+            const committedUpdatedAt = (Array.isArray(upsertedRows) && upsertedRows[0]?.updated_at) || nextUpdatedAt;
+            saveSyncCursorForUser(currentUser.id, committedUpdatedAt, snapshotRevision);
+            lastSyncedAt = Date.now();
+            safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
+            recordRollingSnapshot(false);
+
+            const hasNewerLocalChanges = (Number(state.revision) || 0) > snapshotRevision || (Number(state.lastModified) || 0) > snapshotVersion;
+            if (hasNewerLocalChanges) {
+              markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
+              syncStatus = 'syncing';
+              cloudPushRequested = true;
+            } else {
+              clearSyncOutbox(currentUser.id);
+              syncStatus = 'saved';
+            }
+          }
         }
       } catch (error) {
         failed = true;
         console.error('Cloud sync failed:', error);
+        updateSyncOutboxError(currentUser.id, error?.message || 'Сбой сети', cloudRetryCount + 1);
         syncStatus = navigator.onLine ? 'error' : 'offline';
       } finally {
         cloudPushInFlight = false;
         updateCloudUI();
       }
 
+      if (casConflictDetected && navigator.onLine) {
+        clearTimeout(cloudRetryTimer);
+        await pullFromCloud();
+        return;
+      }
+
       if (cloudPushRequested && navigator.onLine) {
         cloudPushRequested = false;
         clearTimeout(cloudRetryTimer);
-        if (!failed || cloudRetryCount < 1) {
-          if (failed) cloudRetryCount += 1;
-          cloudRetryTimer = setTimeout(() => pushToCloudImmediate(), failed ? 2500 : 80);
-        }
-      } else if (failed && navigator.onLine && cloudRetryCount < 1) {
-        // One bounded retry; later edits or a reconnect start a fresh attempt.
+        cloudRetryTimer = setTimeout(() => pushToCloudImmediate(), 80);
+      } else if (failed && navigator.onLine && cloudRetryCount < 4) {
+        // Exponential backoff retry (2s -> 5s -> 12s -> 25s)
+        const delays = [2000, 5000, 12000, 25000];
+        const delayMs = delays[Math.min(cloudRetryCount, delays.length - 1)];
         cloudRetryCount += 1;
         clearTimeout(cloudRetryTimer);
-        cloudRetryTimer = setTimeout(() => pushToCloudImmediate(), 5000);
+        cloudRetryTimer = setTimeout(() => pushToCloudImmediate(), delayMs);
       }
     }
 
@@ -1812,7 +2275,7 @@
           clearTimeout(cloudSyncTimer);
           cloudSyncTimer = null;
           pushToCloudImmediate();
-        } else if (cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
+        } else if (cloudPushRequested || hasPendingSyncForUser(currentUser.id) || syncStatus === 'error' || syncStatus === 'offline') {
           pushToCloudImmediate();
         }
       } finally {
@@ -1836,13 +2299,34 @@
           },
           (payload) => {
             if (payload.new && payload.new.payload && Array.isArray(payload.new.payload.tasks)) {
-              const remoteTs = Number(payload.new.payload.lastModified) || (payload.new.updated_at ? Date.parse(payload.new.updated_at) : 0) || 0;
+              const remoteUpdatedAt = typeof payload.new.updated_at === 'string' ? payload.new.updated_at : '';
+              const remoteRev = Number(payload.new.payload.revision) || 0;
+              const remoteTs = Number(payload.new.payload.lastModified) || (remoteUpdatedAt ? Date.parse(remoteUpdatedAt) : 0) || 0;
+              const localRev = Number(state.revision) || 0;
               const localTs = Number(state.lastModified) || 0;
-              if (remoteTs <= localTs || cloudPushInFlight || cloudPushRequested) return;
+
+              // Ignore echo of our own committed write
+              if (remoteUpdatedAt && remoteUpdatedAt === lastKnownCloudUpdatedAt) return;
+              if (cloudPushInFlight || cloudPushRequested) return;
+
+              if (hasPendingSyncForUser(currentUser.id)) {
+                // Local unsynced edits exist -> pull & three-way merge instead of dropping or clobbering
+                pullFromCloud();
+                return;
+              }
+
+              if (remoteRev <= localRev && remoteTs <= localTs) return;
+
               isApplyingRemote = true;
               try {
                 state = normalizeState(payload.new.payload);
+                state.ownerUserId = currentUser.id;
                 safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+                syncTrackerCaptureBaseline(state);
+                saveSyncCursorForUser(currentUser.id, remoteUpdatedAt, remoteRev);
+                recordRollingSnapshot(false);
+                lastSyncedAt = Date.now();
+                safeStorageSet('aura_last_synced_at', String(lastSyncedAt));
                 renderCurrentView(false);
                 updateNavBadges();
                 syncStatus = 'saved';
@@ -1896,12 +2380,14 @@
       if (currentUser) {
         const displayName = getProfileDisplayName();
         const initial = getProfileInitial() || 'A';
-        const showAlertDot = syncStatus === 'offline' || syncStatus === 'error' || syncStatus === 'syncing';
+        const showAlertDot = syncStatus === 'offline' || syncStatus === 'error' || syncStatus === 'syncing' || syncStatus === 'merging' || syncStatus === 'pending';
         const dotColor = syncStatus === 'error'
           ? 'bg-[#FF453A]'
-          : syncStatus === 'syncing'
-            ? 'bg-[#FF9F0A] animate-pulse'
-            : 'bg-[#FF9F0A]';
+          : syncStatus === 'merging'
+            ? 'bg-[#0A84FF] animate-pulse'
+            : syncStatus === 'syncing'
+              ? 'bg-[#FF9F0A] animate-pulse'
+              : 'bg-[#FF9F0A]';
 
         if (hAvatar) hAvatar.textContent = initial;
         if (sAvatar) sAvatar.textContent = initial;
@@ -2280,39 +2766,173 @@
         isDemo: Boolean(raw.isDemo),
         ownerUserId: typeof raw.ownerUserId === 'string' ? raw.ownerUserId : '',
         profileName: typeof raw.profileName === 'string' ? raw.profileName.slice(0, 40) : '',
+        profileNameUpdatedAt: Number(raw.profileNameUpdatedAt) || 0,
+        revision: Number(raw.revision) || 0,
         lastModified: Number(raw.lastModified) || 0,
-        tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
-        habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h') })) : [],
-        wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w') })) : def.wallets,
+        clearedAt: Number(raw.clearedAt) || 0,
+        lastDeviceId: typeof raw.lastDeviceId === 'string' ? raw.lastDeviceId : '',
+        deletedIds: pruneTombstoneMap(raw.deletedIds),
+        deletedBudgets: pruneTombstoneMap(raw.deletedBudgets),
+        checkinMeta: raw.checkinMeta && typeof raw.checkinMeta === 'object' && !Array.isArray(raw.checkinMeta) ? raw.checkinMeta : {},
+        budgetMeta: raw.budgetMeta && typeof raw.budgetMeta === 'object' && !Array.isArray(raw.budgetMeta) ? raw.budgetMeta : {},
+        tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), updatedAt: Number(item.updatedAt) || 0, subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
+        habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h'), updatedAt: Number(item.updatedAt) || 0 })) : [],
+        wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w'), updatedAt: Number(item.updatedAt) || 0 })) : def.wallets,
         budgets: raw.budgets && typeof raw.budgets === 'object' && !Array.isArray(raw.budgets) ? raw.budgets : def.budgets,
-        transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
-        goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => { const { walletId: _legacyWalletId, ...rest } = item; const rawLinked = item.linkedWalletId || _legacyWalletId || ''; return { ...rest, id: normalizeSafeId(item.id, 'g'), linkedWalletId: rawLinked ? normalizeSafeId(rawLinked, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] }; }) : [],
+        transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
+        goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => { const { walletId: _legacyWalletId, ...rest } = item; const rawLinked = item.linkedWalletId || _legacyWalletId || ''; return { ...rest, id: normalizeSafeId(item.id, 'g'), updatedAt: Number(item.updatedAt) || 0, linkedWalletId: rawLinked ? normalizeSafeId(rawLinked, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] }; }) : [],
         checkins: raw.checkins && typeof raw.checkins === 'object' && !Array.isArray(raw.checkins) ? raw.checkins : {},
         focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, taskId: item.taskId ? normalizeSafeId(item.taskId, 't') : '' })) : [],
-        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'sub'), walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', paidMonths: Array.isArray(item.paidMonths) ? item.paidMonths : [] })) : []
+        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'sub'), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', paidMonths: Array.isArray(item.paidMonths) ? item.paidMonths : [] })) : []
       };
+    }
+
+    function itemFingerprint(item) {
+      if (!item || typeof item !== 'object') return '';
+      const { updatedAt, ...rest } = item;
+      return JSON.stringify(rest);
+    }
+
+    function buildStateFingerprintMap(st) {
+      const collections = {
+        tasks: new Map(),
+        habits: new Map(),
+        wallets: new Map(),
+        transactions: new Map(),
+        goals: new Map(),
+        subscriptions: new Map()
+      };
+      if (st && typeof st === 'object') {
+        Object.keys(collections).forEach(col => {
+          (Array.isArray(st[col]) ? st[col] : []).forEach(it => {
+            if (it?.id) collections[col].set(it.id, itemFingerprint(it));
+          });
+        });
+      }
+      const checkins = new Map();
+      Object.entries(st?.checkins || {}).forEach(([k, v]) => checkins.set(k, JSON.stringify(v)));
+      const budgets = new Map();
+      Object.entries(st?.budgets || {}).forEach(([k, v]) => budgets.set(k, String(Number(v) || 0)));
+      return {
+        collections,
+        checkins,
+        budgets,
+        profileName: String(st?.profileName || '')
+      };
+    }
+
+    let lastSavedBaseline = null;
+
+    function syncTrackerCaptureBaseline(st) {
+      lastSavedBaseline = buildStateFingerprintMap(st);
+    }
+
+    function applyEntityChangeTracking(st, nowTs) {
+      if (!lastSavedBaseline) {
+        syncTrackerCaptureBaseline(st);
+        return;
+      }
+      if (!st.deletedIds || typeof st.deletedIds !== 'object') st.deletedIds = {};
+      if (!st.deletedBudgets || typeof st.deletedBudgets !== 'object') st.deletedBudgets = {};
+      if (!st.checkinMeta || typeof st.checkinMeta !== 'object') st.checkinMeta = {};
+      if (!st.budgetMeta || typeof st.budgetMeta !== 'object') st.budgetMeta = {};
+
+      const colNames = ['tasks', 'habits', 'wallets', 'transactions', 'goals', 'subscriptions'];
+      colNames.forEach(col => {
+        const prevMap = lastSavedBaseline.collections[col] || new Map();
+        const currentIds = new Set();
+        (Array.isArray(st[col]) ? st[col] : []).forEach(it => {
+          if (!it?.id) return;
+          currentIds.add(it.id);
+          const fp = itemFingerprint(it);
+          const prevFp = prevMap.get(it.id);
+          if (prevFp === undefined || prevFp !== fp) {
+            it.updatedAt = nowTs;
+            delete st.deletedIds[it.id];
+          } else if (!it.updatedAt) {
+            it.updatedAt = nowTs;
+          }
+        });
+        prevMap.forEach((_, oldId) => {
+          if (!currentIds.has(oldId)) {
+            st.deletedIds[oldId] = nowTs;
+          }
+        });
+      });
+
+      // Track checkins per date
+      const currentCheckinDates = new Set();
+      Object.entries(st.checkins || {}).forEach(([dateKey, val]) => {
+        currentCheckinDates.add(dateKey);
+        const fp = JSON.stringify(val);
+        if (lastSavedBaseline.checkins.get(dateKey) !== fp) {
+          st.checkinMeta[dateKey] = nowTs;
+        }
+      });
+
+      // Track budgets per category
+      const currentBudgetCats = new Set();
+      Object.entries(st.budgets || {}).forEach(([cat, val]) => {
+        currentBudgetCats.add(cat);
+        const fp = String(Number(val) || 0);
+        if (lastSavedBaseline.budgets.get(cat) !== fp) {
+          st.budgetMeta[cat] = nowTs;
+          delete st.deletedBudgets[cat];
+        }
+      });
+      lastSavedBaseline.budgets.forEach((_, oldCat) => {
+        if (!currentBudgetCats.has(oldCat)) {
+          st.deletedBudgets[oldCat] = nowTs;
+          delete st.budgetMeta[oldCat];
+        }
+      });
+
+      if (String(st.profileName || '') !== lastSavedBaseline.profileName) {
+        st.profileNameUpdatedAt = nowTs;
+      }
+
+      st.deletedIds = pruneTombstoneMap(st.deletedIds);
+      st.deletedBudgets = pruneTombstoneMap(st.deletedBudgets);
+      syncTrackerCaptureBaseline(st);
     }
 
     let storageRecoveryNotice = false;
     function loadInitialState() {
       const saved = safeStorageGet(STORAGE_KEY);
       if (saved) {
-        try { return normalizeState(JSON.parse(saved)); }
+        try {
+          const st = normalizeState(JSON.parse(saved));
+          syncTrackerCaptureBaseline(st);
+          if (st.ownerUserId) {
+            loadSyncCursorForUser(st.ownerUserId);
+            const outbox = readSyncOutbox(st.ownerUserId);
+            if (outbox && outbox.pending) {
+              syncStatus = navigator.onLine ? 'pending' : 'offline';
+            }
+          }
+          return st;
+        }
         catch (error) {
           // Keep the original payload available for manual recovery; never silently overwrite it.
           safeStorageSet('aura_recovery_backup_v1', saved);
           storageRecoveryNotice = true;
         }
       }
-      return buildDemoState();
+      const demo = buildDemoState();
+      syncTrackerCaptureBaseline(demo);
+      return demo;
     }
 
     let state = loadInitialState();
     let storageWarningShown = false;
 
     function saveState() {
-      state.lastModified = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
+      const nowTs = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
+      state.lastModified = nowTs;
+      state.revision = (Number(state.revision) || 0) + 1;
+      state.lastDeviceId = CURRENT_DEVICE_ID;
       if (currentUser?.id) state.ownerUserId = currentUser.id;
+      applyEntityChangeTracking(state, nowTs);
       // Auto-dismiss demo flag once all demo items are removed
       if (state.isDemo) {
         const hasDemoIds =
@@ -2322,6 +2942,11 @@
       }
       const persisted = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
       recordRollingSnapshot(false);
+      if (currentUser?.id && !state.isDemo) {
+        markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
+        if (!navigator.onLine) syncStatus = 'offline';
+        else if (syncStatus !== 'syncing' && syncStatus !== 'merging') syncStatus = 'pending';
+      }
       if (persisted) {
         storageWarningShown = false;
       } else if (!storageWarningShown) {
@@ -2338,10 +2963,11 @@
       if (event.key !== STORAGE_KEY || !event.newValue || isApplyingRemote) return;
       try {
         const incoming = normalizeState(JSON.parse(event.newValue));
-        if ((Number(incoming.lastModified) || 0) <= (Number(state.lastModified) || 0)) return;
+        if ((Number(incoming.revision) || 0) <= (Number(state.revision) || 0) && (Number(incoming.lastModified) || 0) <= (Number(state.lastModified) || 0)) return;
         isApplyingRemote = true;
         try {
           state = incoming;
+          syncTrackerCaptureBaseline(state);
           renderCurrentView(false);
           updateNavBadges();
           updateCloudUI();
@@ -6564,18 +7190,27 @@
         const lastSyncLabel = lastSyncedAt
           ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
           : '';
-        const statusText = syncStatus === 'syncing'
-          ? 'Сохраняем изменения…'
-          : syncStatus === 'offline'
-            ? 'Нет интернета — сохранится позже'
-            : syncStatus === 'error'
-              ? 'Не удалось обновить — нажмите «Обновить»'
-              : (lastSyncLabel ? `Всё сохранено • ${lastSyncLabel}` : 'Данные синхронизированы');
+        const outboxInfo = readSyncOutbox(currentUser.id);
+        const pendingCount = Number(outboxInfo?.pendingOps) || 0;
+        const revLabel = Number(state.revision) > 0 ? ` • v${state.revision}` : '';
+        const statusText = syncStatus === 'merging'
+          ? 'Объединяем изменения с другого устройства…'
+          : syncStatus === 'syncing'
+            ? 'Синхронизация с облаком…'
+            : syncStatus === 'offline'
+              ? `Офлайн • в очереди: ${Math.max(1, pendingCount)}`
+              : syncStatus === 'pending'
+                ? `Ожидает отправки (${Math.max(1, pendingCount)})`
+                : syncStatus === 'error'
+                  ? 'Ошибка сети • автоповтор активен'
+                  : (lastSyncLabel ? `Всё сохранено • ${lastSyncLabel}${revLabel}` : `Данные синхронизированы${revLabel}`);
         const statusColor = syncStatus === 'error'
           ? 'text-[#FF453A]'
-          : (syncStatus === 'offline' || syncStatus === 'syncing')
-            ? 'text-[#FF9F0A]'
-            : 'text-[#30D158]';
+          : syncStatus === 'merging'
+            ? 'text-[#0A84FF]'
+            : (syncStatus === 'offline' || syncStatus === 'syncing' || syncStatus === 'pending')
+              ? 'text-[#FF9F0A]'
+              : 'text-[#30D158]';
         const snaps = getRollingSnapshots();
 
         const qrRaw = String(mfaPendingEnroll?.qrCode || '').trim();
@@ -7633,8 +8268,11 @@
         realtimeChannel = null;
       }
       // Reset local view to clean empty shell so another account on this device cannot inherit this user's data
-      state = normalizeState({ isDemo: false, lastModified: 0 });
+      lastKnownCloudUpdatedAt = '';
+      lastKnownCloudRevision = 0;
+      state = normalizeState({ isDemo: false, lastModified: 0, revision: 0 });
       safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      syncTrackerCaptureBaseline(state);
       updateNavBadges();
       updateCloudUI();
       renderCurrentView(false);
@@ -7643,8 +8281,18 @@
     }
 
     async function manualForceSync() {
-      await pushToCloudImmediate();
-      showToast('Данные обновлены', 'green');
+      if (!currentUser) return;
+      if (!navigator.onLine) {
+        showToast('Нет подключения к интернету', 'orange');
+        return;
+      }
+      await pullFromCloud();
+      if (hasPendingSyncForUser(currentUser.id)) {
+        await pushToCloudImmediate();
+      }
+      if (syncStatus === 'saved') {
+        showToast('Все устройства синхронизированы', 'green');
+      }
     }
 
     function startCleanSlate() {
@@ -7662,7 +8310,7 @@
       recordRollingSnapshot(true);
       captureUndoSnapshot();
       confirmCleanSlatePending = false;
-      state = normalizeState({ isDemo: false });
+      state = normalizeState({ isDemo: false, clearedAt: Date.now() });
       saveState();
       closeModal('cloudModal');
       triggerHaptic(16);
@@ -7808,8 +8456,9 @@
         } else {
           if (focusState.running) syncFocusTimerUI();
           if (currentUser && navigator.onLine) {
-            if (cloudSyncTimer || cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
-              flushCloudSyncNow();
+            if (cloudSyncTimer || cloudPushRequested || hasPendingSyncForUser(currentUser.id) || syncStatus === 'error' || syncStatus === 'offline') {
+              pullFromCloud();
+              if (!realtimeChannel) subscribeRealtime();
             } else {
               pullFromCloud();
               if (!realtimeChannel) subscribeRealtime();
@@ -7821,18 +8470,18 @@
       window.addEventListener('beforeunload', () => flushCloudSyncNow());
       window.addEventListener('focus', () => {
         if (currentUser && navigator.onLine) {
-          if (cloudSyncTimer || cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
-            flushCloudSyncNow();
+          if (cloudSyncTimer || cloudPushRequested || hasPendingSyncForUser(currentUser.id) || syncStatus === 'error' || syncStatus === 'offline') {
+            pullFromCloud();
           } else {
             pullFromCloud();
           }
         }
       });
       setInterval(() => {
-        if (currentUser && navigator.onLine && !document.hidden && (cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline')) {
-          pushToCloudImmediate();
+        if (currentUser && navigator.onLine && !document.hidden && (cloudPushRequested || hasPendingSyncForUser(currentUser.id) || syncStatus === 'error' || syncStatus === 'offline')) {
+          pullFromCloud();
         }
-      }, 45000);
+      }, 30000);
       window.addEventListener('online', () => {
         syncStatus = currentUser ? 'syncing' : 'idle';
         updateCloudUI();
