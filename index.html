@@ -336,6 +336,17 @@
       color: var(--cta-fg) !important;
     }
 
+    /* Paper light-mode contrast fixes for translucent dark-first utilities */
+    html[data-theme="paper"] .text-\[\#FFD60A\] { color: #B45309 !important; }
+    html[data-theme="paper"] .bg-white\/\[0\.08\],
+    html[data-theme="paper"] .bg-white\/10 {
+      background-color: rgba(20, 20, 19, 0.06) !important;
+    }
+    html[data-theme="paper"] .hover\:bg-white\/\[0\.08\]:hover,
+    html[data-theme="paper"] .hover\:bg-white\/10:hover {
+      background-color: rgba(20, 20, 19, 0.09) !important;
+    }
+
     /* Toast & Dynamic Focus Island stay crisp inverted */
     #toast-stack .ios-glass,
     #dynamic-focus-island {
@@ -1328,24 +1339,37 @@
       showToast('Автокопия восстановлена и отправляется в облако', 'green', true);
     }
 
+    let isBackgroundFlush = false;
+
     function auraKeepaliveFetch(input, init = {}) {
       const method = String(init?.method || 'GET').toUpperCase();
       const nextInit = { ...init };
-      if ((method === 'POST' || method === 'PATCH' || method === 'PUT') && typeof nextInit.body === 'string' && nextInit.body.length < 60000) {
+      if (isBackgroundFlush && (method === 'POST' || method === 'PATCH' || method === 'PUT') && typeof nextInit.body === 'string' && nextInit.body.length < 60000) {
         nextInit.keepalive = true;
       }
       return window.fetch(input, nextInit);
     }
 
-    async function initSupabase() {
-      if (!window.supabase) {
-        updateCloudUI();
-        return;
-      }
+    function ensureSupabaseClient() {
+      if (supabaseClient) return supabaseClient;
+      if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
       try {
         supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
           global: { fetch: auraKeepaliveFetch }
         });
+        return supabaseClient;
+      } catch (err) {
+        console.error('Supabase createClient error:', err);
+        return null;
+      }
+    }
+
+    async function initSupabase() {
+      if (!ensureSupabaseClient()) {
+        updateCloudUI();
+        return;
+      }
+      try {
         const { data: { session } } = await supabaseClient.auth.getSession();
         if (session?.user) {
           currentUser = session.user;
@@ -1567,12 +1591,17 @@
 
     function flushCloudSyncNow() {
       if (!supabaseClient || !currentUser || isApplyingRemote) return;
-      if (cloudSyncTimer) {
-        clearTimeout(cloudSyncTimer);
-        cloudSyncTimer = null;
-        pushToCloudImmediate();
-      } else if (cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
-        pushToCloudImmediate();
+      isBackgroundFlush = true;
+      try {
+        if (cloudSyncTimer) {
+          clearTimeout(cloudSyncTimer);
+          cloudSyncTimer = null;
+          pushToCloudImmediate();
+        } else if (cloudPushRequested || syncStatus === 'error' || syncStatus === 'offline') {
+          pushToCloudImmediate();
+        }
+      } finally {
+        setTimeout(() => { isBackgroundFlush = false; }, 100);
       }
     }
 
@@ -2319,45 +2348,50 @@
 
     // Desktop subtle 3D magnetic tilt + universal Spotlight Border sheen
     function attachTiltPhysics() {
-      if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      document.querySelectorAll('#view-root .ios-card').forEach(card => {
-        card.classList.add('aura-spotlight');
-        const isTilt = card.classList.contains('tilt-card');
-        card.addEventListener('mousemove', (e) => {
-          const rect = card.getBoundingClientRect();
-          const x = e.clientX - rect.left;
-          const y = e.clientY - rect.top;
-          card.style.setProperty('--mx', `${x}px`);
-          card.style.setProperty('--my', `${y}px`);
+      try {
+        if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        document.querySelectorAll('#view-root .ios-card').forEach(card => {
+          card.classList.add('aura-spotlight');
+          card.addEventListener('mousemove', (e) => {
+            const rect = card.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            card.style.setProperty('--mx', `${x}px`);
+            card.style.setProperty('--my', `${y}px`);
+          });
         });
-      });
+      } catch (e) {}
     }
 
-    // Smooth ease-out roll-up for numeric KPI counters (respects privacyMode)
+    // Smooth ease-out roll-up for numeric KPI counters (safe selector, respects privacyMode)
     function animateMetricNumbers(root) {
-      if (!root || privacyMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const targets = root.querySelectorAll('.text-\[24px\].font-bold, .text-\[22px\].font-bold');
-      targets.forEach(el => {
-        if (el.children.length > 0) return;
-        const raw = el.textContent.trim();
-        const m = raw.match(/^([+-]?)([\d\s ]+)( ₽|%| дн\.| мин)$/);
-        if (!m) return;
-        const sign = m[1];
-        const endVal = parseInt(m[2].replace(/[\s ]/g, ''), 10);
-        const suffix = m[3];
-        if (!Number.isFinite(endVal) || endVal <= 0 || endVal > 99999999) return;
-        const start = performance.now();
-        const dur = 420;
-        const fmt = new Intl.NumberFormat('ru-RU');
-        function step(now) {
-          const p = Math.min(1, (now - start) / dur);
-          const eased = 1 - Math.pow(1 - p, 3);
-          const cur = Math.round(endVal * eased);
-          el.textContent = `${sign}${fmt.format(cur)}${suffix}`;
-          if (p < 1) requestAnimationFrame(step);
-        }
-        requestAnimationFrame(step);
-      });
+      try {
+        if (!root || privacyMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const targets = Array.from(root.querySelectorAll('.font-bold')).filter(
+          el => el.classList.contains('text-[24px]') || el.classList.contains('text-[22px]')
+        );
+        targets.forEach(el => {
+          if (el.children.length > 0) return;
+          const raw = el.textContent.trim();
+          const m = raw.match(/^([+-]?)([\d\s\u00A0]+)( ₽|%| дн\.| мин)$/);
+          if (!m) return;
+          const sign = m[1];
+          const endVal = parseInt(m[2].replace(/[\s\u00A0]/g, ''), 10);
+          const suffix = m[3];
+          if (!Number.isFinite(endVal) || endVal <= 0 || endVal > 99999999) return;
+          const start = performance.now();
+          const dur = 420;
+          const fmt = new Intl.NumberFormat('ru-RU');
+          function step(now) {
+            const p = Math.min(1, (now - start) / dur);
+            const eased = 1 - Math.pow(1 - p, 3);
+            const cur = Math.round(endVal * eased);
+            el.textContent = `${sign}${fmt.format(cur)}${suffix}`;
+            if (p < 1) requestAnimationFrame(step);
+          }
+          requestAnimationFrame(step);
+        });
+      } catch (e) {}
     }
 
     // Collapsible Desktop Sidebar (macOS / Notion style)
@@ -2776,10 +2810,6 @@
       const overdueCount = state.tasks.filter(t => !t.completed && t.date && t.date < today).length;
       const doneToday = todayTasks.filter(t => t.completed).length;
       const pctToday = todayTasks.length > 0 ? Math.round((doneToday / todayTasks.length) * 100) : 0;
-
-      const r = 23;
-      const circ = 2 * Math.PI * r;
-      const offset = circ - (pctToday / 100) * circ;
 
       const { total: totalBalance } = getWalletBalances();
       const monthExpense = state.transactions
@@ -3595,7 +3625,7 @@
                 <div class="flex justify-center my-3">
                   <div class="relative w-36 h-36 flex items-center justify-center">
                     <svg class="w-36 h-36 -rotate-90" viewBox="0 0 136 136">
-                      <circle cx="68" cy="68" r="${r}" fill="none" stroke="#2C2C2E" stroke-width="14" />
+                      <circle cx="68" cy="68" r="${r}" fill="none" stroke="var(--ring-track)" stroke-width="14" />
                       ${arcs}
                     </svg>
                     <div class="absolute text-center">
@@ -6277,12 +6307,18 @@
 
     async function submitCloudAuth(e) {
       e.preventDefault();
-      if (!supabaseClient) return;
       const email = document.getElementById('c-auth-email').value.trim();
       const password = document.getElementById('c-auth-pass').value;
       const errEl = document.getElementById('c-auth-err');
       const okEl = document.getElementById('c-auth-ok');
       const btn = document.getElementById('c-auth-btn');
+      if (!ensureSupabaseClient()) {
+        if (errEl) {
+          errEl.textContent = 'Не удалось подключить сервис авторизации. Проверьте интернет или обновите страницу.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
 
       errEl.classList.add('hidden');
       if (okEl) okEl.classList.add('hidden');
@@ -6329,9 +6365,15 @@
 
     async function submitPasswordReset(e) {
       e.preventDefault();
-      if (!supabaseClient) return;
       const email = document.getElementById('c-reset-email').value.trim();
       const errEl = document.getElementById('c-auth-err');
+      if (!ensureSupabaseClient()) {
+        if (errEl) {
+          errEl.textContent = 'Не удалось подключить сервис авторизации. Проверьте интернет или обновите страницу.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
       const okEl = document.getElementById('c-auth-ok');
       const btn = document.getElementById('c-auth-btn');
 
@@ -6361,9 +6403,15 @@
 
     async function submitNewPassword(e) {
       e.preventDefault();
-      if (!supabaseClient) return;
       const password = document.getElementById('c-new-pass').value;
       const errEl = document.getElementById('c-auth-err');
+      if (!ensureSupabaseClient()) {
+        if (errEl) {
+          errEl.textContent = 'Не удалось подключить сервис авторизации. Проверьте интернет или обновите страницу.';
+          errEl.classList.remove('hidden');
+        }
+        return;
+      }
       const btn = document.getElementById('c-auth-btn');
 
       errEl.classList.add('hidden');
@@ -6698,10 +6746,10 @@
       if (storageRecoveryNotice) {
         showToast('Локальные данные повреждены. Исходный файл сохранён для восстановления; начат безопасный режим.', 'red');
       }
-      switchTab('overview');
+      try { switchTab('overview'); } catch (err) { console.error('Initial view render error:', err); }
       requestAnimationFrame(positionNavPills);
-      initPWAInstallHint();
-      maybeShowOnboarding();
+      try { initPWAInstallHint(); } catch (e) {}
+      try { maybeShowOnboarding(); } catch (e) {}
       await initSupabase();
     });
   </script>
