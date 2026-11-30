@@ -1,12 +1,12 @@
 {
-  "name": "AURA — Personal Planner",
+  "name": "AURA — Personal Life OS",
   "short_name": "AURA",
-  "description": "Простой личный планер: задачи, привычки, финансы, цели и фокус в одном пространстве.",
+  "description": "Личная операционная система: задачи, привычки, финансы, цели, фокус-таймер и годовая аналитика.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#F5F6F1",
-  "theme_color": "#F5F6F1",
+  "background_color": "#09090B",
+  "theme_color": "#09090B",
   "orientation": "any",
   "icons": [
     {

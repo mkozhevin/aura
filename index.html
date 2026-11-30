@@ -1,16 +1,20 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="atelier">
+<html lang="ru" data-theme="carbon" class="dark">
 <head>
   <meta charset="UTF-8" />
   <script>
     (function () {
       try {
-        var t = window.localStorage.getItem('aura_theme_preset_v2') || window.localStorage.getItem('aura_theme_preset') || 'atelier';
-        if (['atelier', 'obsidian', 'noir', 'daylight'].indexOf(t) === -1) t = 'atelier';
-        document.documentElement.setAttribute('data-theme', t);
-        document.documentElement.classList.toggle('dark', t === 'obsidian' || t === 'noir');
+        var raw = window.localStorage.getItem('aura_theme_mode_v3')
+          || window.localStorage.getItem('aura_theme_preset_v2')
+          || window.localStorage.getItem('aura_theme_preset')
+          || 'carbon';
+        var mode = (raw === 'paper' || raw === 'atelier' || raw === 'daylight' || raw === 'light') ? 'paper' : 'carbon';
+        document.documentElement.setAttribute('data-theme', mode);
+        document.documentElement.classList.toggle('dark', mode === 'carbon');
       } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'atelier');
+        document.documentElement.setAttribute('data-theme', 'carbon');
+        document.documentElement.classList.add('dark');
       }
     })();
   </script>
@@ -20,30 +24,30 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AURA" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta id="meta-theme-color" name="theme-color" content="#F5F6F1" />
-  <meta name="description" content="AURA — простой личный планер: задачи, привычки, финансы, цели и фокус в одном пространстве." />
+  <meta id="meta-theme-color" name="theme-color" content="#09090B" />
+  <meta name="description" content="AURA — личная операционная система: задачи, привычки, финансы, цели, фокус-таймер и годовая аналитика." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
-  <meta property="og:title" content="AURA — Personal Planner" />
-  <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
+  <meta property="og:title" content="AURA — Personal Life OS" />
+  <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном пространстве." />
   <meta property="og:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="AURA — Personal Planner" />
-  <meta name="twitter:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном приложении." />
+  <meta name="twitter:title" content="AURA — Personal Life OS" />
+  <meta name="twitter:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном пространстве." />
   <meta name="twitter:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.json" />
-  <title>AURA — Personal Planner</title>
+  <title>AURA — Personal Life OS</title>
 
-  <!-- Inter fallback for non-Apple devices -->
+  <!-- Typography: Plus Jakarta Sans + Inter + JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
 
-  <!-- Tailwind CSS -->
+  <!-- Tailwind CSS (pinned) -->
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script>
     tailwind.config = {
@@ -51,156 +55,642 @@
       theme: {
         extend: {
           fontFamily: {
-            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
-            mono: ['"SF Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
+            sans: ['"Inter"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Text"', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"Inter"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', '"SF Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'monospace'],
           },
           colors: {
-            obsidian: '#000000',
-            surface1: '#141416',
-            surface2: '#1C1C1E',
-            surface3: '#2C2C2E',
-            surface4: '#3A3A3C',
-            iosBlue: '#0A84FF',
-            iosGreen: '#30D158',
-            iosOrange: '#FF9F0A',
-            iosRed: '#FF453A',
-            iosIndigo: '#BF5AF2',
-            iosTeal: '#64D2FF',
+            obsidian: '#09090B',
+            surface1: '#111114',
+            surface2: '#16161A',
+            surface3: '#222228',
+            surface4: '#2E2E36',
+            iosBlue: '#3B82F6',
+            iosGreen: '#22C55E',
+            iosOrange: '#F59E0B',
+            iosRed: '#EF4444',
+            iosIndigo: '#8B5CF6',
+            iosTeal: '#06B6D4',
           }
         }
       }
     };
   </script>
 
-  <!-- Lucide Icons -->
+  <!-- Lucide Icons (pinned) -->
   <script src="https://unpkg.com/lucide@0.468.0"></script>
   <!-- Supabase JS v2 -->
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
   <style>
-    :root {
-      --bg-canvas: #000000;
-      --bg-surface-1: #141416;
-      --bg-surface-2: #1C1C1E;
-      --bg-surface-3: #2C2C2E;
-      --hairline: rgba(255, 255, 255, 0.08);
-      --hairline-hover: rgba(255, 255, 255, 0.16);
-      --ios-blue: #0A84FF;
-      --ios-green: #30D158;
-      --ios-orange: #FF9F0A;
-      --ios-red: #FF453A;
-      --ios-indigo: #BF5AF2;
-      --spring-ease: cubic-bezier(0.32, 0.72, 0, 1);
-      --bounce-ease: cubic-bezier(0.22, 1.15, 0.36, 1);
+    /* =====================================================================
+       AURA 2.0 — FLAGSHIP DESIGN SYSTEM (CARBON DARK × PAPER LIGHT)
+       Zero AI-slop. Pure craft inspired by Linear, Things 3 & Notion.
+       ===================================================================== */
+    :root,
+    html[data-theme="carbon"] {
+      color-scheme: dark;
+      --canvas: #09090B;
+      --surface-rail: #0E0E11;
+      --surface: #121216;
+      --surface-elevated: #18181D;
+      --surface-subtle: #1C1C22;
+      --surface-hover: #23232B;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.055);
+      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.24);
+      --shadow-float: 0 20px 56px rgba(0, 0, 0, 0.58);
+      --ink: #F5F5F7;
+      --ink-secondary: #A1A1AA;
+      --ink-muted: #71717A;
+      --cta-bg: #F5F5F7;
+      --cta-fg: #09090B;
+      --cta-hover: #E4E4E7;
+      --accent: #3B82F6;
+      --accent-soft: rgba(59, 130, 246, 0.14);
+      --green: #22C55E;
+      --amber: #F59E0B;
+      --red: #EF4444;
+      --glass-bg: rgba(16, 16, 20, 0.80);
+      --ring-track: rgba(255, 255, 255, 0.12);
+      --ring-fill: #F5F5F7;
+      --ring-core: #121216;
+      --dot-grid: rgba(255, 255, 255, 0.045);
+      --spring: cubic-bezier(0.22, 1, 0.36, 1);
+      --spring-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
     }
 
-    * {
+    html[data-theme="paper"] {
+      color-scheme: light;
+      --canvas: #F7F7F5;
+      --surface-rail: #F1F1EE;
+      --surface: #FFFFFF;
+      --surface-elevated: #FFFFFF;
+      --surface-subtle: #F0F0EC;
+      --surface-hover: #E7E7E2;
+      --border: rgba(20, 20, 19, 0.08);
+      --border-strong: rgba(20, 20, 19, 0.15);
+      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.03), 0 6px 20px rgba(20, 20, 19, 0.025);
+      --shadow-float: 0 18px 48px rgba(20, 20, 19, 0.14);
+      --ink: #141413;
+      --ink-secondary: #575753;
+      --ink-muted: #8A8A84;
+      --cta-bg: #141413;
+      --cta-fg: #FFFFFF;
+      --cta-hover: #2A2A28;
+      --accent: #2563EB;
+      --accent-soft: rgba(37, 99, 235, 0.10);
+      --green: #16A34A;
+      --amber: #D97706;
+      --red: #DC2626;
+      --glass-bg: rgba(255, 255, 255, 0.84);
+      --ring-track: rgba(20, 20, 19, 0.09);
+      --ring-fill: #141413;
+      --ring-core: #FFFFFF;
+      --dot-grid: rgba(20, 20, 19, 0.055);
+    }
+
+    *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
     }
 
     html, body {
-      background-color: var(--bg-canvas);
-      color: #F5F5F7;
-      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      min-width: 320px;
+      width: 100%;
+      min-height: 100vh;
+      background-color: var(--canvas);
+      color: var(--ink);
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
       font-variant-numeric: tabular-nums;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
       overflow-x: hidden;
-      min-height: 100vh;
+      transition: background-color 0.25s ease, color 0.25s ease;
     }
 
-    /* Elevated Apple Surfaces */
-    .ios-card {
-      background-color: var(--bg-surface-2);
-      border: 1px solid var(--hairline);
-      transition: transform 0.35s var(--spring-ease), border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.35s var(--spring-ease);
+    h1, h2, h3, .font-display {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", sans-serif;
+      letter-spacing: -0.025em;
     }
 
-    .ios-card-deep {
-      background-color: var(--bg-surface-1);
-      border: 1px solid var(--hairline);
-    }
-
-    .ios-card-hover:hover {
-      border-color: var(--hairline-hover);
-      background-color: #212124;
-    }
-
-    /* Specular Tilt Card for Desktop */
-    .tilt-card {
-      position: relative;
+    .aura-sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
       overflow: hidden;
-      transform-style: preserve-3d;
-      will-change: transform;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
     }
-    .tilt-card::after {
+
+    /* Native View Transitions API */
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation-duration: 0.24s;
+      animation-timing-function: var(--spring);
+    }
+
+    /* Core Surface System */
+    .ios-card {
+      position: relative;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-card);
+      transition: transform 0.28s var(--spring), border-color 0.2s ease, background-color 0.2s ease, box-shadow 0.28s var(--spring);
+    }
+    .ios-card-deep {
+      background-color: var(--surface-rail);
+      border: 1px solid var(--border);
+      box-shadow: var(--specular);
+    }
+    .ios-card-hover:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .ios-glass {
+      background-color: var(--glass-bg);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+      border-color: var(--border);
+    }
+
+    /* Subtle Spotlight Sheen on Desktop Hover */
+    .ios-card.aura-spotlight::before {
       content: '';
       position: absolute;
       inset: 0;
+      border-radius: inherit;
       pointer-events: none;
-      background: radial-gradient(360px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.065), transparent 65%);
       opacity: 0;
-      transition: opacity 0.3s ease;
+      transition: opacity 0.25s ease;
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.04), transparent 65%);
+      z-index: 0;
     }
-    .tilt-card:hover::after {
-      opacity: 1;
+    html[data-theme="paper"] .ios-card.aura-spotlight::before {
+      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 20, 19, 0.03), transparent 65%);
     }
+    .ios-card.aura-spotlight:hover::before { opacity: 1; }
 
-    /* Frosted Glass Bar */
-    .ios-glass {
-      background-color: rgba(20, 20, 22, 0.82);
-      backdrop-filter: blur(28px) saturate(190%);
-      -webkit-backdrop-filter: blur(28px) saturate(190%);
-      border-color: rgba(255, 255, 255, 0.1);
-    }
-
-    /* Spring Tap Physics */
+    /* Tactile Spring Interactions */
     .spring-tap {
-      transition: transform 0.24s var(--spring-ease), background-color 0.2s ease, opacity 0.2s ease, color 0.2s ease;
+      transition: transform 0.2s var(--spring), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
       cursor: pointer;
+      touch-action: manipulation;
     }
-    .spring-tap:active {
-      transform: scale(0.965);
-    }
+    .spring-tap:active { transform: scale(0.97); }
 
-    /* Staggered Card Entrance Choreography */
-    @keyframes cardSpringIn {
-      0% {
-        opacity: 0;
-        transform: translateY(14px) scale(0.985);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-      }
+    /* Crisp Stagger Entrance (No blurry lag) */
+    @keyframes cardEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
     }
-
     .stagger-item {
       opacity: 0;
-      animation: cardSpringIn 0.48s var(--spring-ease) forwards;
+      animation: cardEnter 0.4s var(--spring) forwards;
     }
     .no-stagger .stagger-item {
       opacity: 1 !important;
       animation: none !important;
     }
     .stagger-1 { animation-delay: 0.02s; }
-    .stagger-2 { animation-delay: 0.06s; }
-    .stagger-3 { animation-delay: 0.10s; }
-    .stagger-4 { animation-delay: 0.14s; }
-    .stagger-5 { animation-delay: 0.18s; }
-    .stagger-6 { animation-delay: 0.22s; }
+    .stagger-2 { animation-delay: 0.05s; }
+    .stagger-3 { animation-delay: 0.08s; }
+    .stagger-4 { animation-delay: 0.11s; }
+    .stagger-5 { animation-delay: 0.14s; }
+    .stagger-6 { animation-delay: 0.17s; }
 
-    /* Sliding Navigation Pill */
-    .nav-pill-bg {
-      transition: transform 0.38s var(--spring-ease), width 0.38s var(--spring-ease), height 0.38s var(--spring-ease);
+    /* =====================================================================
+       FLAGSHIP PRIMARY CTA & BUTTON HARMONIZATION
+       ===================================================================== */
+    .aura-cta {
+      background-color: var(--cta-bg) !important;
+      color: var(--cta-fg) !important;
+      font-weight: 600;
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
+    }
+    .aura-cta:hover { background-color: var(--cta-hover) !important; }
+    .aura-cta span, .aura-cta svg { color: var(--cta-fg) !important; }
+
+    /* =====================================================================
+       UNIFIED TOKEN MAPPING FOR LIGHT (PAPER) & DARK (CARBON)
+       Ensures 100% crisp contrast across every modal, chart, input & card
+       ===================================================================== */
+    .text-white { color: var(--ink) !important; }
+    .text-\[\#E5E5EA\] { color: var(--ink) !important; }
+    .text-\[\#AEAEB2\] { color: var(--ink-secondary) !important; }
+    .text-\[\#8E8E93\] { color: var(--ink-muted) !important; }
+
+    .bg-\[\#1C1C1E\] { background-color: var(--surface) !important; }
+    .bg-\[\#2C2C2E\],
+    .bg-\[\#2C2C2E\]\/80,
+    .bg-\[\#2C2C2E\]\/75,
+    .bg-\[\#2C2C2E\]\/70,
+    .bg-\[\#2C2C2E\]\/65,
+    .bg-\[\#2C2C2E\]\/40 {
+      background-color: var(--surface-subtle) !important;
+    }
+    .bg-\[\#3A3A3C\] { background-color: var(--surface-hover) !important; }
+    .hover\:bg-\[\#2C2C2E\]:hover,
+    .hover\:bg-\[\#3A3A3C\]:hover,
+    .hover\:bg-\[\#242427\]:hover {
+      background-color: var(--surface-hover) !important;
+    }
+    .hover\:text-white:hover { color: var(--ink) !important; }
+    .border-white\/\[0\.06\],
+    .border-white\/\[0\.07\],
+    .border-white\/\[0\.08\],
+    .border-white\/\[0\.12\],
+    .border-white\/\[0\.14\],
+    .border-white\/\[0\.15\],
+    .divide-white\/\[0\.06\] > :not([hidden]) ~ :not([hidden]) {
+      border-color: var(--border) !important;
     }
 
-    /* Task Completion Strikethrough */
-    .task-strike {
+    /* Primary action buttons inside views & modals */
+    button.bg-\[\#0A84FF\],
+    .bg-\[\#0A84FF\].text-white {
+      background-color: var(--cta-bg) !important;
+      color: var(--cta-fg) !important;
+    }
+    button.bg-\[\#0A84FF\]:hover { background-color: var(--cta-hover) !important; }
+    button.bg-\[\#0A84FF\] span,
+    button.bg-\[\#0A84FF\] svg { color: var(--cta-fg) !important; }
+
+    /* Keep semantic accent text & pills crisp */
+    .text-\[\#0A84FF\] { color: var(--accent) !important; }
+    .text-\[\#30D158\] { color: var(--green) !important; }
+    .text-\[\#FF9F0A\] { color: var(--amber) !important; }
+    .text-\[\#FF453A\] { color: var(--red) !important; }
+    .bg-\[\#FF453A\] { background-color: var(--red) !important; color: #FFFFFF !important; }
+    .bg-\[\#FF453A\] span { color: #FFFFFF !important; }
+    .bg-\[\#30D158\] { background-color: var(--green) !important; color: #FFFFFF !important; }
+
+    /* White pill filter active state */
+    .bg-white.text-black {
+      background-color: var(--cta-bg) !important;
+      color: var(--cta-fg) !important;
+    }
+
+    /* Toast & Dynamic Focus Island stay crisp inverted */
+    #toast-stack .ios-glass,
+    #dynamic-focus-island {
+      background-color: #141416 !important;
+      border-color: rgba(255, 255, 255, 0.12) !important;
+      color: #FFFFFF !important;
+      box-shadow: var(--shadow-float);
+    }
+    #toast-stack .text-white,
+    #dynamic-focus-island .text-white { color: #FFFFFF !important; }
+
+    /* =====================================================================
+       EDITORIAL HERO & SECTION INTRO CARDS (ZERO NEUROSLOP)
+       ===================================================================== */
+    .aura-day-hero {
       position: relative;
-      transition: color 0.25s ease;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 26px 28px;
+      margin: 0 0 20px;
+      border-radius: 24px;
+      background-color: var(--surface);
+      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
+      background-size: 18px 18px;
+      border: 1px solid var(--border);
+      box-shadow: var(--specular), var(--shadow-card);
     }
+    .aura-day-copy, .aura-hero-progress { position: relative; z-index: 2; }
+    .aura-hero-decoration { display: none !important; }
+    .aura-eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--ink-muted);
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: capitalize;
+    }
+    .aura-live-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
+    }
+    .aura-day-copy h2 {
+      margin: 8px 0 4px;
+      color: var(--ink);
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.12;
+      letter-spacing: -0.035em;
+      font-weight: 700;
+    }
+    .aura-day-copy p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 13.5px;
+      max-width: 520px;
+    }
+
+    /* Apple Watch Progress Ring Pill */
+    .aura-hero-progress {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 10px 16px 10px 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      border-radius: 18px;
+      flex-shrink: 0;
+    }
+    .aura-progress-ring {
+      width: 56px;
+      height: 56px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      background: conic-gradient(var(--ring-fill) var(--progress), var(--ring-track) 0);
+      position: relative;
+      flex-shrink: 0;
+    }
+    .aura-progress-ring:before {
+      content: "";
+      position: absolute;
+      inset: 5px;
+      border-radius: 50%;
+      background: var(--ring-core);
+    }
+    .aura-progress-ring > span {
+      position: relative;
+      z-index: 1;
+      display: inline-flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 1px;
+      color: var(--ink);
+      font-family: "JetBrains Mono", monospace;
+      font-size: 16px;
+      font-weight: 700;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+    .aura-progress-ring > span.is-full { font-size: 13px; }
+    .aura-progress-ring > span > small {
+      display: inline;
+      margin: 0;
+      font-size: 0.62em;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+    .aura-hero-progress > div > strong {
+      display: block;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+    .aura-hero-progress > div > small {
+      display: block;
+      margin-top: 2px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    /* Unified Insight & Section Intro Strips (Tasks, Habits, Finance, Goals, Analytics) */
+    .atelier-insight-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin: 0 0 20px;
+    }
+    .atelier-insight {
+      min-width: 0;
+      padding: 16px 18px;
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      background: var(--surface);
+      box-shadow: var(--specular), var(--shadow-card);
+    }
+    .atelier-insight-primary {
+      border-color: var(--border-strong);
+      background: var(--surface-elevated);
+    }
+    .atelier-insight-label, .atelier-kicker {
+      display: block;
+      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+    .atelier-kicker { margin-bottom: 6px; }
+    .atelier-insight-value {
+      margin-top: 8px;
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      font-size: 26px;
+      line-height: 1.05;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .atelier-insight-foot {
+      margin-top: 6px;
+      color: var(--ink-muted);
+      font-size: 12px;
+    }
+    .atelier-insight-track {
+      height: 5px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      overflow: hidden;
+      margin-top: 10px;
+    }
+    .atelier-insight-track > span {
+      display: block;
+      height: 100%;
+      border-radius: 999px;
+      background: var(--ink);
+      transition: width 0.5s var(--spring);
+    }
+
+    .atelier-finance-intro,
+    .atelier-goals-intro,
+    .atelier-analytics-intro {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      margin: 0 0 20px;
+      padding: 22px 24px;
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      background: var(--surface);
+      box-shadow: var(--specular), var(--shadow-card);
+    }
+    .atelier-finance-intro h3,
+    .atelier-goals-intro h3,
+    .atelier-analytics-intro h3 {
+      margin: 0 0 4px;
+      color: var(--ink);
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+    }
+    .atelier-finance-intro p,
+    .atelier-goals-intro p,
+    .atelier-analytics-intro p {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 13px;
+    }
+    .atelier-finance-summary {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .atelier-finance-metric {
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      min-width: 118px;
+    }
+    .atelier-finance-metric span {
+      display: block;
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .atelier-finance-metric strong {
+      display: block;
+      margin-top: 2px;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+    .atelier-finance-net {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+    }
+    .atelier-goals-counts {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-shrink: 0;
+    }
+    .atelier-goals-counts > div { text-align: right; }
+    .atelier-goals-counts strong {
+      display: block;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--ink);
+      line-height: 1.1;
+    }
+    .atelier-goals-counts span {
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+    .atelier-analytics-mark {
+      display: flex;
+      align-items: flex-end;
+      gap: 5px;
+      height: 44px;
+      padding: 8px 12px;
+      border-radius: 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+    .atelier-analytics-mark span {
+      width: 6px;
+      border-radius: 3px;
+      background: var(--ink);
+      opacity: 0.25;
+    }
+    .atelier-analytics-mark span:last-child { opacity: 0.9; }
+
+    /* =====================================================================
+       SIDEBAR, NAVIGATION PILLS & FLOATING MOBILE DOCK
+       ===================================================================== */
+    .nav-pill-bg {
+      background-color: var(--surface-subtle) !important;
+      border: 1px solid var(--border);
+      transition: transform 0.34s var(--spring), width 0.34s var(--spring), height 0.34s var(--spring);
+    }
+
+    #desktop-sidebar { transition: width 0.32s var(--spring); }
+    #main-shell { transition: padding-left 0.32s var(--spring); }
+    @media (min-width: 1024px) {
+      body.sidebar-collapsed #desktop-sidebar { width: 80px !important; }
+      body.sidebar-collapsed #main-shell { padding-left: 80px !important; }
+      body.sidebar-collapsed .sb-hide-collapsed { display: none !important; }
+      body.sidebar-collapsed .desk-nav-btn { justify-content: center; padding-left: 0; padding-right: 0; }
+      body.sidebar-collapsed #sidebar-brand-row { justify-content: center; padding-left: 0; padding-right: 0; }
+      body.sidebar-collapsed #sidebar-collapse-icon { transform: rotate(180deg); }
+    }
+
+    /* Segmented 2-Mode Theme Switcher */
+    .theme-seg {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 3px;
+      padding: 3px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+    .theme-seg-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 9px;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-muted);
+      transition: background-color 0.2s ease, color 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+    }
+    .theme-seg-btn.is-active {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+    }
+
+    /* Floating Glass Mobile Dock */
+    #mobile-floating-dock {
+      left: 12px;
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      border-radius: 22px;
+      border: 1px solid var(--border-strong);
+      box-shadow: var(--shadow-float), var(--specular);
+      padding: 5px 6px;
+      max-width: 520px;
+      margin: 0 auto;
+    }
+    .mob-nav-btn { color: var(--ink-muted); }
+    .mob-nav-btn[aria-current="page"] { color: var(--ink) !important; font-weight: 600; }
+
+    /* =====================================================================
+       TASK CARDS, SWIPE GESTURES, SLIDERS & NOTION SIDE PEEK
+       ===================================================================== */
+    .task-strike { position: relative; transition: color 0.22s ease; }
     .task-strike::after {
       content: '';
       position: absolute;
@@ -208,22 +698,18 @@
       top: 52%;
       height: 1.5px;
       width: 0%;
-      background-color: #8E8E93;
-      transition: width 0.32s var(--spring-ease);
+      background-color: var(--ink-muted);
+      transition: width 0.28s var(--spring);
     }
-    .is-done .task-strike {
-      color: #8E8E93;
-    }
-    .is-done .task-strike::after {
-      width: 100%;
-    }
+    .is-done .task-strike { color: var(--ink-muted); }
+    .is-done .task-strike::after { width: 100%; }
 
-    /* Mobile Touch Swipe Container */
     .swipe-wrapper {
       position: relative;
       overflow: hidden;
-      border-radius: 16px;
+      border-radius: 15px;
       touch-action: pan-y;
+      border-color: var(--border) !important;
     }
     .swipe-actions-left, .swipe-actions-right {
       position: absolute;
@@ -235,676 +721,54 @@
     }
     .swipe-actions-left {
       left: 0;
-      background-color: #30D158;
+      background-color: var(--green);
       padding-left: 18px;
       padding-right: 24px;
     }
-    .swipe-actions-right {
-      right: 0;
-    }
+    .swipe-actions-right { right: 0; }
     .swipe-foreground {
       position: relative;
       z-index: 2;
-      background-color: #1C1C1E;
-      transition: transform 0.32s var(--spring-ease);
+      background-color: var(--surface);
+      transition: transform 0.3s var(--spring), background-color 0.18s ease;
       will-change: transform;
     }
-    .swipe-foreground.dragging {
-      transition: none;
-    }
+    .swipe-foreground:hover { background-color: var(--surface-elevated); }
+    .swipe-foreground.dragging { transition: none; }
 
-    /* Custom Range Slider */
+    /* Range Slider */
     input[type="range"] {
       -webkit-appearance: none;
       appearance: none;
       width: 100%;
-      height: 6px;
-      background: #2C2C2E;
+      height: 5px;
+      background: var(--surface-subtle);
       border-radius: 999px;
       outline: none;
     }
     input[type="range"]::-webkit-slider-thumb {
       -webkit-appearance: none;
       appearance: none;
-      width: 22px;
-      height: 22px;
+      width: 18px;
+      height: 18px;
       border-radius: 50%;
-      background: #FFFFFF;
-      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+      background: var(--cta-bg);
+      border: 2px solid var(--surface);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
       cursor: pointer;
-      transition: transform 0.2s var(--spring-ease);
+      transition: transform 0.18s var(--spring);
     }
-    input[type="range"]::-webkit-slider-thumb:active {
-      transform: scale(1.15);
-    }
+    input[type="range"]::-webkit-slider-thumb:active { transform: scale(1.15); }
 
-    /* Modal Spring Transitions */
+    /* Modals & Notion Side Peek Drawer */
     @keyframes sheetSlideUp {
-      from { opacity: 0; transform: translateY(28px) scale(0.98); }
+      from { opacity: 0; transform: translateY(22px) scale(0.985); }
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
-    .sheet-animate {
-      animation: sheetSlideUp 0.34s var(--spring-ease) forwards;
-    }
+    .sheet-animate { animation: sheetSlideUp 0.28s var(--spring) forwards; }
 
-    /* Particle Burst */
-    @keyframes burstParticle {
-      0% { transform: translate(0, 0) scale(1); opacity: 1; }
-      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
-    }
-    .particle-dot {
-      position: fixed;
-      width: 6px;
-      height: 6px;
-      border-radius: 50%;
-      pointer-events: none;
-      z-index: 9999;
-      animation: burstParticle 0.55s var(--spring-ease) forwards;
-    }
-
-    /* Hide scrollbars cleanly where needed */
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-
-    ::-webkit-scrollbar { width: 5px; height: 5px; }
-    ::-webkit-scrollbar-track { background: transparent; }
-    ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.14); border-radius: 999px; }
-
-    /* Ambient Aura Background Glow */
-    .ambient-orb {
-      position: fixed;
-      border-radius: 9999px;
-      filter: blur(115px);
-      pointer-events: none;
-      z-index: 0;
-      transition: background 0.9s var(--spring-ease), transform 1.2s var(--spring-ease), opacity 0.6s ease;
-    }
-
-    /* Theme Presets */
-    html[data-theme="noir"] {
-      --bg-canvas: #000000;
-      --bg-surface-1: #070708;
-      --bg-surface-2: #0D0E10;
-      --bg-surface-3: #17191D;
-      --hairline: rgba(255, 255, 255, 0.12);
-      --hairline-hover: rgba(10, 132, 255, 0.45);
-    }
-    html[data-theme="noir"] .ios-card {
-      border-radius: 14px !important;
-      font-family: "SF Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    html[data-theme="daylight"] {
-      --bg-canvas: #F2F2F7;
-      --bg-surface-1: #FFFFFF;
-      --bg-surface-2: #FFFFFF;
-      --bg-surface-3: #E5E5EA;
-      --hairline: rgba(0, 0, 0, 0.08);
-      --hairline-hover: rgba(0, 0, 0, 0.18);
-    }
-    html[data-theme="daylight"] body {
-      background-color: #F2F2F7 !important;
-      color: #1C1C1E !important;
-    }
-    html[data-theme="daylight"] .text-white { color: #1C1C1E !important; }
-    html[data-theme="daylight"] .text-\[\#E5E5EA\] { color: #2C2C2E !important; }
-    html[data-theme="daylight"] .text-\[\#AEAEB2\] { color: #48484A !important; }
-    html[data-theme="daylight"] .text-\[\#8E8E93\] { color: #636366 !important; }
-    html[data-theme="daylight"] .bg-\[\#2C2C2E\],
-    html[data-theme="daylight"] .bg-\[\#2C2C2E\]\/80,
-    html[data-theme="daylight"] .bg-\[\#2C2C2E\]\/75,
-    html[data-theme="daylight"] .bg-\[\#2C2C2E\]\/65 {
-      background-color: #E5E5EA !important;
-    }
-    html[data-theme="daylight"] .bg-\[\#3A3A3C\] { background-color: #D1D1D6 !important; }
-    html[data-theme="daylight"] .bg-\[\#1C1C1E\] { background-color: #FFFFFF !important; }
-    html[data-theme="daylight"] .swipe-foreground { background-color: #FFFFFF !important; }
-    html[data-theme="daylight"] .ios-glass {
-      background-color: rgba(255, 255, 255, 0.85) !important;
-      border-color: rgba(0, 0, 0, 0.08) !important;
-    }
-    html[data-theme="daylight"] .ios-card-hover:hover {
-      background-color: #F2F2F7 !important;
-      border-color: rgba(0, 0, 0, 0.16) !important;
-    }
-    html[data-theme="daylight"] .hover\:bg-\[\#2C2C2E\]:hover,
-    html[data-theme="daylight"] .hover\:bg-\[\#3A3A3C\]:hover,
-    html[data-theme="daylight"] .hover\:bg-\[\#242427\]:hover {
-      background-color: #E5E5EA !important;
-    }
-    html[data-theme="daylight"] .hover\:text-white:hover { color: #000000 !important; }
-    html[data-theme="daylight"] .ambient-orb { opacity: 0.13 !important; }
-    html[data-theme="daylight"] .bg-\[\#0A84FF\],
-    html[data-theme="daylight"] .bg-\[\#0A84FF\] .text-white,
-    html[data-theme="daylight"] .bg-\[\#0A84FF\] span,
-    html[data-theme="daylight"] button.bg-\[\#0A84FF\],
-    html[data-theme="daylight"] .bg-\[\#FF453A\],
-    html[data-theme="daylight"] .bg-\[\#FF453A\] span { color: #FFFFFF !important; }
-    html[data-theme="daylight"] .bg-white.text-black {
-      background-color: #1C1C1E !important;
-      color: #FFFFFF !important;
-    }
-    html[data-theme="daylight"] #toast-stack .ios-glass {
-      background-color: rgba(28, 28, 30, 0.92) !important;
-      color: #FFFFFF !important;
-    }
-    html[data-theme="daylight"] #toast-stack .text-white { color: #FFFFFF !important; }
-    html[data-theme="daylight"] #dynamic-focus-island {
-      background-color: rgba(28, 28, 30, 0.92) !important;
-    }
-    html[data-theme="daylight"] #dynamic-focus-island .text-white { color: #FFFFFF !important; }
-
-    /* iOS Standalone PWA Safe-Area Support */
-    .ios-safe-top-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: env(safe-area-inset-top, 0px);
-      background-color: rgba(0, 0, 0, 0.86);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
-      z-index: 45;
-      pointer-events: none;
-      transition: background-color 0.25s ease;
-    }
-    html[data-theme="daylight"] .ios-safe-top-bar {
-      background-color: rgba(242, 242, 247, 0.88);
-    }
-    .ios-main-wrap {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
-      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
-    }
-    @media (min-width: 1024px) {
-      .ios-main-wrap {
-        padding-top: 28px;
-        padding-bottom: 48px;
-      }
-    }
-    @media (display-mode: standalone) and (max-width: 1023px) {
-      .ios-main-wrap {
-        padding-top: max(64px, calc(env(safe-area-inset-top, 0px) + 16px));
-      }
-      #toast-stack {
-        top: max(60px, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
-      }
-      #dynamic-focus-island {
-        top: max(58px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
-      }
-    }
-
-    /* Accessibility: visible keyboard focus and respect reduced-motion preferences. */
-    :where(button, a, input, select, textarea, [tabindex]):focus-visible {
-      outline: 2px solid var(--ios-blue);
-      outline-offset: 3px;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after {
-        scroll-behavior: auto !important;
-        animation-duration: 0.01ms !important;
-        animation-iteration-count: 1 !important;
-        transition-duration: 0.01ms !important;
-      }
-    }
-    @media (hover: none) {
-      .tilt-card { transform: none !important; }
-    }
-
-    /* Final polish: comfortable touch targets, readable controls and safe-area scrolling. */
-    @media (max-width: 639px) {
-      .ios-main-wrap { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 108px); }
-      #view-root button, #view-root [role="button"] { touch-action: manipulation; }
-      #view-root input, #view-root select, #view-root textarea { font-size: max(16px, 1em); }
-      #view-root .grid-cols-7 { column-gap: 4px; }
-      #view-root input[type="date"] { min-height: 40px; }
-    }
-    .aura-sr-only {
-      position: absolute !important; width: 1px !important; height: 1px !important;
-      padding: 0 !important; margin: -1px !important; overflow: hidden !important;
-      clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
-    }
-
-    button:disabled { cursor: not-allowed; }
-
-    /* AURA 2026 redesign: Atelier — warm editorial surfaces, forest accent. */
-    html[data-theme="atelier"] {
-      color-scheme: light;
-      --bg-canvas: #F4F3EE;
-      --bg-surface-1: #FBFAF7;
-      --bg-surface-2: #FFFFFF;
-      --bg-surface-3: #EEEDE7;
-      --hairline: rgba(32, 48, 40, .09);
-      --hairline-hover: rgba(32, 91, 67, .22);
-      --ios-blue: #287A59;
-      --ios-green: #2F8B62;
-      --ios-orange: #C68A3A;
-      --ios-red: #C45D50;
-      --ios-indigo: #7667A8;
-    }
-    html[data-theme="atelier"] body {
-      background: #F4F3EE !important;
-      color: #202A25 !important;
-      background-image: radial-gradient(ellipse at 18% 0%, rgba(80,139,105,.10), transparent 34%), radial-gradient(ellipse at 92% 18%, rgba(190,166,121,.10), transparent 30%) !important;
-    }
-    html[data-theme="atelier"] .ambient-orb { opacity: .055 !important; filter: blur(130px); }
-    html[data-theme="atelier"] .ios-safe-top-bar { background: rgba(244,243,238,.92); }
-    html[data-theme="atelier"] .ios-card,
-    html[data-theme="atelier"] .ios-card-deep {
-      background: rgba(255,255,255,.88) !important;
-      border: 1px solid rgba(32,48,40,.085) !important;
-      box-shadow: 0 2px 5px rgba(34,48,39,.025), 0 12px 32px rgba(34,48,39,.035);
-      border-radius: 22px;
-    }
-    html[data-theme="atelier"] .ios-card-hover:hover {
-      background: #FFFFFF !important;
-      border-color: rgba(40,122,89,.25) !important;
-      box-shadow: 0 10px 28px rgba(34,72,52,.075);
-      transform: translateY(-1px);
-    }
-    html[data-theme="atelier"] .ios-glass {
-      background: rgba(250,249,245,.90) !important;
-      backdrop-filter: blur(24px) saturate(145%);
-      -webkit-backdrop-filter: blur(24px) saturate(145%);
-      border-color: rgba(32,48,40,.10) !important;
-      color: #26342D !important;
-    }
-    html[data-theme="atelier"] #desktop-nav-container #desktop-nav-pill { background: #E8F0E9 !important; }
-    html[data-theme="atelier"] .desk-nav-btn { color: #77827B !important; }
-    html[data-theme="atelier"] .desk-nav-btn[aria-current="page"] { color: #246B4D !important; font-weight: 700; }
-    html[data-theme="atelier"] .mob-nav-btn { color: #7C877F !important; }
-    html[data-theme="atelier"] .mob-nav-btn[aria-current="page"] { color: #287A59 !important; }
-    html[data-theme="atelier"] #mobile-nav-pill { background: #E6EFE8 !important; }
-    html[data-theme="atelier"] #desktop-nav button:hover { color: #246B4D !important; }
-    html[data-theme="atelier"] .text-white { color: #24312A !important; }
-    html[data-theme="atelier"] .text-\[\#E5E5EA\],
-    html[data-theme="atelier"] .text-\[\#AEAEB2\] { color: #58665E !important; }
-    html[data-theme="atelier"] .text-\[\#8E8E93\] { color: #7C877F !important; }
-    html[data-theme="atelier"] .text-\[\#636366\] { color: #89938C !important; }
-    html[data-theme="atelier"] .bg-\[\#1C1C1E\],
-    html[data-theme="atelier"] .bg-\[\#141416\] { background-color: #FFFFFF !important; }
-    html[data-theme="atelier"] .bg-\[\#2C2C2E\],
-    html[data-theme="atelier"] .bg-\[\#2C2C2E\]\/80,
-    html[data-theme="atelier"] .bg-\[\#2C2C2E\]\/75,
-    html[data-theme="atelier"] .bg-\[\#2C2C2E\]\/65 { background-color: #F0F2ED !important; }
-    html[data-theme="atelier"] .bg-\[\#3A3A3C\] { background-color: #E6EAE4 !important; }
-    html[data-theme="atelier"] .hover\:bg-\[\#2C2C2E\]:hover,
-    html[data-theme="atelier"] .hover\:bg-\[\#3A3A3C\]:hover,
-    html[data-theme="atelier"] .hover\:bg-\[\#242427\]:hover { background-color: #E8EEE8 !important; }
-    html[data-theme="atelier"] .bg-\[\#0A84FF\],
-    html[data-theme="atelier"] button.bg-\[\#0A84FF\],
-    html[data-theme="atelier"] .bg-\[\#30D158\],
-    html[data-theme="atelier"] .bg-\[\#FF9F0A\] { background-color: #287A59 !important; color: #FFFFFF !important; }
-    html[data-theme="atelier"] .bg-\[\#0A84FF\] .text-white,
-    html[data-theme="atelier"] .bg-\[\#30D158\] .text-white,
-    html[data-theme="atelier"] button.bg-\[\#0A84FF\] span { color: #FFFFFF !important; }
-    html[data-theme="atelier"] .text-\[\#0A84FF\] { color: #287A59 !important; }
-    html[data-theme="atelier"] .text-\[\#30D158\] { color: #2F8B62 !important; }
-    html[data-theme="atelier"] .text-\[\#FF9F0A\] { color: #A56A25 !important; }
-    html[data-theme="atelier"] .text-\[\#FF453A\] { color: #B84E43 !important; }
-    html[data-theme="atelier"] .text-\[\#BF5AF2\] { color: #7667A8 !important; }
-    html[data-theme="atelier"] input:not([type="checkbox"]):not([type="radio"]),
-    html[data-theme="atelier"] textarea,
-    html[data-theme="atelier"] select {
-      background-color: #F2F4EF !important;
-      color: #24312A !important;
-      border: 1px solid rgba(32,48,40,.09);
-      border-radius: 12px;
-    }
-    html[data-theme="atelier"] input::placeholder,
-    html[data-theme="atelier"] textarea::placeholder { color: #929C94 !important; }
-    html[data-theme="atelier"] input:focus,
-    html[data-theme="atelier"] textarea:focus,
-    html[data-theme="atelier"] select:focus { outline: none; border-color: rgba(40,122,89,.48); box-shadow: 0 0 0 3px rgba(40,122,89,.10); }
-    html[data-theme="atelier"] kbd { background: #EEF1EB !important; color: #6C786F !important; }
-    html[data-theme="atelier"] .swipe-foreground { background: #FFFFFF !important; }
-    html[data-theme="atelier"] .ios-card .border-white\/\[0\.07\],
-    html[data-theme="atelier"] .ios-card .border-white\/\[0\.08\] { border-color: rgba(32,48,40,.09) !important; }
-    html[data-theme="atelier"] #toast-stack .ios-glass,
-    html[data-theme="atelier"] #dynamic-focus-island { background: rgba(36,49,42,.94) !important; color: #FFFFFF !important; }
-    html[data-theme="atelier"] #toast-stack .text-white,
-    html[data-theme="atelier"] #dynamic-focus-island .text-white { color: #FFFFFF !important; }
-    html[data-theme="atelier"] #view-root .stagger-item { animation-duration: .38s; }
-    html[data-theme="atelier"] input[type="range"] { background: #DDE5DC; }
-    html[data-theme="atelier"] input[type="range"]::-webkit-slider-thumb { background: #287A59; box-shadow: 0 2px 8px rgba(40,122,89,.24); }
-    html[data-theme="atelier"] ::-webkit-scrollbar-thumb { background: rgba(40,80,56,.20); }
-    @media (min-width: 1024px) {
-      html[data-theme="atelier"] aside > div { border-radius: 26px; }
-    }
-    @media (max-width: 639px) {
-      html[data-theme="atelier"] .ios-glass { border-radius: 20px 20px 0 0; }
-      html[data-theme="atelier"] #view-root .ios-card { border-radius: 19px !important; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      html[data-theme="atelier"] .ios-card, html[data-theme="atelier"] .spring-tap { transition: none !important; }
-    }
-
-    /* AURA Atelier — Stage 2: screen-level visual system */
-    html[data-theme="atelier"] { --aura-ink:#24352B; --aura-muted:#7B887F; --aura-line:rgba(37,67,48,.10); --aura-accent:#287A59; }
-    html[data-theme="atelier"] aside > div { background:rgba(250,251,247,.86) !important; border:1px solid rgba(37,67,48,.09) !important; box-shadow:0 18px 55px rgba(38,63,45,.06); }
-    html[data-theme="atelier"] .desk-nav-btn, html[data-theme="atelier"] .mob-nav-btn { transition:background .2s ease,color .2s ease,transform .2s ease; }
-    html[data-theme="atelier"] .desk-nav-btn[aria-current="page"] { background:#E8F1E9; }
-    html[data-theme="atelier"] .desk-nav-btn:hover { background:#F0F4EF; }
-    html[data-theme="atelier"] #view-root { color:#26372D; }
-    html[data-theme="atelier"] #view-root .ios-card { box-shadow:0 2px 3px rgba(32,54,39,.025),0 12px 30px rgba(32,54,39,.045); }
-    html[data-theme="atelier"] #view-root .ios-card:hover { border-color:rgba(40,122,89,.18) !important; }
-    html[data-theme="atelier"] #view-root h2 { color:#23372B !important; }
-    html[data-theme="atelier"] #view-root button:not(.bg-\[\#287A59\]) { transition:transform .18s ease,background-color .18s ease,border-color .18s ease; }
-    html[data-theme="atelier"] #view-root button:focus-visible, html[data-theme="atelier"] header button:focus-visible { outline:3px solid rgba(40,122,89,.35); outline-offset:2px; }
-    .aura-day-hero { position:relative; isolation:isolate; overflow:hidden; display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:176px; padding:28px 32px; margin:0 0 22px; border-radius:28px; color:#F7FBF6; background:linear-gradient(112deg,#244C39 0%,#326B4D 55%,#5A8865 100%); box-shadow:0 18px 44px rgba(37,83,55,.16); }
-    .aura-day-copy,.aura-hero-progress { position:relative; z-index:2; }
-    .aura-eyebrow { display:flex; align-items:center; gap:9px; color:rgba(247,251,246,.72); font-size:12px; font-weight:650; letter-spacing:.08em; text-transform:capitalize; }
-    .aura-live-dot { width:7px; height:7px; border-radius:50%; background:#C5E6B9; box-shadow:0 0 0 4px rgba(197,230,185,.13); }
-    .aura-day-copy h2 { margin:12px 0 5px; color:#fff !important; font-size:clamp(27px,3.2vw,38px); line-height:1.08; letter-spacing:-.045em; font-weight:750; }
-    .aura-day-copy p { margin:0; color:rgba(247,251,246,.76); font-size:14px; }
-    .aura-hero-progress { display:flex; align-items:center; gap:14px; padding:12px 16px 12px 12px; border:1px solid rgba(255,255,255,.17); background:rgba(255,255,255,.10); border-radius:20px; backdrop-filter:blur(14px); }
-    .aura-progress-ring { width:62px; height:62px; border-radius:50%; display:grid; place-items:center; background:conic-gradient(#D8EBCB var(--progress),rgba(255,255,255,.18) 0); position:relative; flex-shrink:0; }
-    .aura-progress-ring:before { content:""; position:absolute; inset:5px; border-radius:50%; background:#326B4D; }
-    .aura-progress-ring > span { position:relative; z-index:1; display:inline-flex; align-items:baseline; justify-content:center; gap:1px; color:#fff; font-size:18px; font-weight:750; line-height:1; letter-spacing:-0.03em; white-space:nowrap; font-variant-numeric:tabular-nums; }
-    .aura-progress-ring > span.is-full { font-size:14.5px; letter-spacing:-0.04em; }
-    .aura-progress-ring > span > small { display:inline; margin:0; font-size:0.62em; font-weight:650; color:rgba(255,255,255,.72); }
-    .aura-hero-progress > div > strong,.aura-hero-progress > div > small { display:block; white-space:nowrap; }
-    .aura-hero-progress > div > strong { font-size:13px; color:#fff; }
-    .aura-hero-progress > div > small { margin-top:4px; font-size:11px; color:rgba(255,255,255,.68); }
-    .aura-hero-decoration { position:absolute; z-index:1; width:290px; height:290px; right:17%; top:-190px; border:1px solid rgba(255,255,255,.11); border-radius:50%; box-shadow:0 0 0 28px rgba(255,255,255,.035),0 0 0 58px rgba(255,255,255,.025); }
-    html[data-theme="atelier"] #view-root .grid > .ios-card, html[data-theme="atelier"] #view-root .ios-card { backdrop-filter:saturate(115%); }
-    html[data-theme="atelier"] #view-root .bg-\[\#0A84FF\], html[data-theme="atelier"] #view-root .bg-\[\#30D158\] { background:#287A59 !important; color:white !important; }
-    html[data-theme="atelier"] #view-root .text-\[\#0A84FF\] { color:#287A59 !important; }
-    html[data-theme="atelier"] #view-root .text-\[\#30D158\] { color:#39845B !important; }
-    html[data-theme="atelier"] #view-root .border-white\/\[0\.08\], html[data-theme="atelier"] #view-root .border-white\/\[0\.07\] { border-color:var(--aura-line) !important; }
-    @media(max-width:700px) { .aura-day-hero { align-items:flex-start; flex-direction:column; gap:18px; padding:23px 22px; min-height:0; border-radius:23px; } .aura-hero-progress { padding:9px 13px 9px 9px; } .aura-hero-decoration { right:-80px; top:-210px; } }
-    
-    @media(prefers-reduced-motion:reduce) { .aura-day-hero *, .aura-day-hero { animation:none !important; transition:none !important; } }
-
-
-    /* Stage 3 — editorial insight panels for Tasks and Habits */
-    .atelier-insight-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:0 0 22px; }
-    .atelier-insight { min-width:0; padding:17px 18px; border:1px solid rgba(105,125,109,.16); border-radius:20px; background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(244,247,241,.92)); box-shadow:0 8px 26px rgba(32,54,39,.045); }
-    .atelier-insight-primary { background:linear-gradient(145deg,#edf5ed,#e4eee5); border-color:rgba(40,122,89,.18); }
-    .atelier-insight-label { color:#718076; font-size:11px; font-weight:700; letter-spacing:.075em; text-transform:uppercase; }
-    .atelier-insight-value { margin-top:9px; color:#24352b; font-size:30px; line-height:1; font-weight:750; letter-spacing:-.055em; }
-    .atelier-insight-value span { color:#8b998f; font-size:16px; font-weight:600; letter-spacing:-.02em; }
-    .atelier-insight-foot { margin-top:8px; color:#758279; font-size:11px; font-weight:550; }
-    .atelier-insight-track { height:5px; margin-top:13px; overflow:hidden; border-radius:99px; background:rgba(53,91,64,.12); }
-    .atelier-insight-track span { display:block; height:100%; border-radius:99px; background:#39845f; transition:width .35s ease; }
-    html:not([data-theme="atelier"]) .atelier-insight { background:var(--bg-surface-2,#1c1c1e); border-color:var(--hairline,rgba(255,255,255,.08)); }
-    html:not([data-theme="atelier"]) .atelier-insight-primary { background:var(--bg-surface-3,#2c2c2e); }
-    html:not([data-theme="atelier"]) .atelier-insight-value { color:inherit; }
-    html:not([data-theme="atelier"]) .atelier-insight-label, html:not([data-theme="atelier"]) .atelier-insight-foot { color:#92929a; }
-    @media (max-width:640px) { .atelier-insight-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin-bottom:16px; } .atelier-insight-primary { grid-column:1/-1; } .atelier-insight { padding:13px 12px; border-radius:16px; } .atelier-insight-value { font-size:24px; } .atelier-insight-value span { font-size:13px; } .atelier-insight-label { font-size:9px; letter-spacing:.045em; } .atelier-insight-foot { font-size:10px; } }
-    @media (max-width:370px) { .atelier-insight { padding:12px 10px; } .atelier-insight-value { font-size:22px; } }
-
-
-    /* AURA Atelier — complete visual polish */
-    html[data-theme="atelier"] {
-      --aura-paper:#F5F6F1; --aura-panel:#FFFFFF; --aura-ink:#22352A;
-      --aura-muted:#78857C; --aura-line:rgba(38,68,48,.10); --aura-accent:#287A59;
-    }
-    html[data-theme="atelier"] body { background:var(--aura-paper) !important; color:var(--aura-ink); }
-    html[data-theme="atelier"] #view-root .ios-card,
-    html[data-theme="atelier"] #view-root .ios-card-deep {
-      border:1px solid var(--aura-line) !important; border-radius:22px !important;
-      background:var(--aura-panel) !important;
-      box-shadow:0 2px 4px rgba(35,55,42,.025),0 14px 36px rgba(35,55,42,.045) !important;
-    }
-    html[data-theme="atelier"] #view-root .ios-card:hover { border-color:rgba(40,122,89,.22) !important; box-shadow:0 8px 26px rgba(35,55,42,.07) !important; }
-    html[data-theme="atelier"] #view-root h2, html[data-theme="atelier"] #view-root h3 { color:#23372B !important; }
-    html[data-theme="atelier"] #view-root .text-white { color:#26372D !important; }
-    html[data-theme="atelier"] #view-root .text-\[\#8E8E93\], html[data-theme="atelier"] #view-root .text-\[\#AEAEB2\] { color:#78857C !important; }
-    html[data-theme="atelier"] #view-root .bg-\[\#1C1C1E\], html[data-theme="atelier"] #view-root .bg-\[\#141416\] { background:#FFFFFF !important; }
-    html[data-theme="atelier"] #view-root .bg-\[\#2C2C2E\], html[data-theme="atelier"] #view-root .bg-\[\#3A3A3C\] { background:#EDF1EB !important; }
-    html[data-theme="atelier"] #view-root .border-white\/\[0\.08\], html[data-theme="atelier"] #view-root .border-white\/\[0\.07\] { border-color:var(--aura-line) !important; }
-    html[data-theme="atelier"] #view-root input:not([type="checkbox"]):not([type="radio"]), html[data-theme="atelier"] #view-root textarea, html[data-theme="atelier"] #view-root select { background:#F8FAF7 !important; color:#26372D !important; border:1px solid rgba(38,68,48,.13) !important; border-radius:12px !important; }
-    html[data-theme="atelier"] #view-root button.bg-\[\#0A84FF\], html[data-theme="atelier"] #view-root .bg-\[\#0A84FF\] { background:#287A59 !important; color:#fff !important; }
-    html[data-theme="atelier"] #view-root .aura-day-hero { border-radius:28px; box-shadow:0 18px 48px rgba(39,85,57,.10); }
-    html[data-theme="atelier"] #view-root .aura-insight, html[data-theme="atelier"] #view-root .atelier-insight { border-radius:20px; }
-    .atelier-kicker { display:block; margin-bottom:9px; color:#718477; font-size:10px; font-weight:800; letter-spacing:.13em; }
-    .atelier-finance-intro, .atelier-goals-intro, .atelier-analytics-intro {
-      display:flex; align-items:center; justify-content:space-between; gap:24px; margin:0 0 22px; padding:25px 27px;
-      border:1px solid rgba(47,91,61,.10); border-radius:26px;
-      background:radial-gradient(circle at 88% 10%,rgba(180,207,178,.32),transparent 35%),linear-gradient(125deg,#F0F5EE,#FBFCF9 72%);
-      box-shadow:0 12px 32px rgba(40,65,46,.045);
-    }
-    .atelier-finance-intro h3, .atelier-goals-intro h3, .atelier-analytics-intro h3 { margin:0 0 7px; color:#24382C; font-size:25px; font-weight:760; letter-spacing:-.045em; }
-    .atelier-finance-intro p, .atelier-goals-intro p, .atelier-analytics-intro p { margin:0; color:#78857C; font-size:13px; }
-    .atelier-finance-summary { display:grid; grid-template-columns:repeat(3,minmax(100px,1fr)); gap:10px; min-width:min(54%,430px); }
-    .atelier-finance-metric { padding:13px 15px; border:1px solid rgba(47,91,61,.08); border-radius:16px; background:rgba(255,255,255,.76); }
-    .atelier-finance-metric span, .atelier-goals-counts span { display:block; color:#819087; font-size:10px; font-weight:700; letter-spacing:.04em; }
-    .atelier-finance-metric strong { display:block; margin-top:5px; color:#263A2E; font-size:17px; font-weight:750; letter-spacing:-.035em; white-space:nowrap; }
-    .atelier-finance-metric:first-child strong { color:#32845E; }
-    .atelier-finance-metric:nth-child(2) strong { color:#B66D56; }
-    .atelier-goals-counts { display:flex; gap:24px; }
-    .atelier-goals-counts > div { min-width:76px; }
-    .atelier-goals-counts strong { display:block; color:#287A59; font-size:28px; line-height:1.1; font-weight:800; letter-spacing:-.06em; }
-    .atelier-analytics-mark { display:grid; place-items:center; width:64px; height:64px; flex:0 0 64px; border-radius:20px; background:#E1EEE2; color:#287A59; }
-    .atelier-analytics-mark svg { width:29px; height:29px; }
-    html:not([data-theme="atelier"]) .atelier-finance-intro, html:not([data-theme="atelier"]) .atelier-goals-intro, html:not([data-theme="atelier"]) .atelier-analytics-intro { background:var(--bg-surface-2,#1c1c1e); border-color:var(--hairline,rgba(255,255,255,.08)); }
-    html:not([data-theme="atelier"]) .atelier-finance-intro h3, html:not([data-theme="atelier"]) .atelier-goals-intro h3, html:not([data-theme="atelier"]) .atelier-analytics-intro h3 { color:inherit; }
-    html:not([data-theme="atelier"]) .atelier-finance-metric { background:rgba(255,255,255,.04); border-color:var(--hairline,rgba(255,255,255,.08)); }
-    html:not([data-theme="atelier"]) .atelier-finance-metric strong { color:inherit; }
-    @media(max-width:720px) {
-      .atelier-finance-intro, .atelier-goals-intro, .atelier-analytics-intro { align-items:flex-start; flex-direction:column; gap:16px; padding:20px; border-radius:22px; }
-      .atelier-finance-summary { width:100%; min-width:0; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
-      .atelier-finance-metric { padding:11px 9px; }
-      .atelier-finance-metric strong { font-size:13px; white-space:normal; overflow-wrap:anywhere; }
-      .atelier-goals-counts { width:100%; justify-content:space-between; gap:10px; }
-      .atelier-goals-counts strong { font-size:24px; }
-      .atelier-analytics-mark { display:none; }
-    }
-    @media(prefers-reduced-motion:reduce) { .atelier-finance-intro *, .atelier-goals-intro *, .atelier-analytics-intro * { transition:none !important; animation:none !important; } }
-
-
-    /* AURA responsive hardening — shared across every theme. */
-    *, *::before, *::after { box-sizing: border-box; }
-    html, body { min-width: 320px; width: 100%; }
-    body { overflow-x: hidden; }
-    #view-root, #view-root > *, .ios-main-wrap { min-width: 0; }
-    img, svg, canvas, video { max-width: 100%; }
-    button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
-    button, [role="button"] { touch-action: manipulation; }
-    @media (max-width: 639px) {
-      .ios-main-wrap { padding-left: 14px !important; padding-right: 14px !important; }
-      #view-root .ios-card { min-width: 0; }
-      #view-root .grid-cols-3 { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      #view-root .grid-cols-4 { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      #view-root .atelier-insight-grid { grid-template-columns: repeat(2,minmax(0,1fr)); }
-      #view-root .atelier-insight-primary { grid-column: 1 / -1; }
-      #view-root input, #view-root select, #view-root textarea { max-width: 100%; }
-      header { min-width: 0; }
-    }
-    @media (max-width: 370px) {
-      .ios-main-wrap { padding-left: 12px !important; padding-right: 12px !important; }
-      #mobile-nav-grid button { min-width: 0; }
-      #mobile-nav-grid button span { font-size: 9px; }
-    }
-    @media (min-width: 640px) and (max-width: 1023px) {
-      .ios-main-wrap { max-width: 900px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; }
-    }
-
-    /* =====================================================================
-       AURA REDESIGN v4 — APPLE SPATIAL GLASS × NOTION EDITORIAL
-       ===================================================================== */
-    :root {
-      --spring-smooth: cubic-bezier(0.22, 1, 0.36, 1);
-      --spring-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
-      --sidebar-w: 268px;
-    }
-
-    /* Native View Transitions API */
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation-duration: 0.28s;
-      animation-timing-function: var(--spring-smooth);
-    }
-
-    /* Refined Obsidian (Apple Pro Spatial Glass) */
-    html[data-theme="obsidian"] {
-      --bg-canvas: #070709;
-      --bg-surface-1: rgba(18, 18, 22, 0.76);
-      --bg-surface-2: rgba(24, 24, 29, 0.72);
-      --bg-surface-3: rgba(39, 39, 46, 0.78);
-      --hairline: rgba(255, 255, 255, 0.085);
-      --hairline-hover: rgba(255, 255, 255, 0.18);
-    }
-    html[data-theme="obsidian"] body {
-      background: radial-gradient(1200px 600px at 15% -10%, rgba(10, 132, 255, 0.10), transparent 60%),
-                  radial-gradient(900px 540px at 90% 15%, rgba(191, 90, 242, 0.08), transparent 60%),
-                  #070709 !important;
-    }
-    html[data-theme="obsidian"] .ios-card,
-    html[data-theme="obsidian"] .ios-card-deep {
-      backdrop-filter: blur(28px) saturate(175%);
-      -webkit-backdrop-filter: blur(28px) saturate(175%);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.09), 0 12px 34px rgba(0, 0, 0, 0.34);
-    }
-    html[data-theme="obsidian"] .ios-card-hover:hover {
-      background-color: rgba(32, 32, 39, 0.84);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), 0 18px 42px rgba(0, 0, 0, 0.48);
-      transform: translateY(-2px);
-    }
-
-    /* Refined Atelier (Notion Paper Editorial) */
-    html[data-theme="atelier"] {
-      --bg-canvas: #FBFBFA;
-      --bg-surface-1: rgba(255, 255, 255, 0.92);
-      --bg-surface-2: #FFFFFF;
-      --bg-surface-3: #F1F1EE;
-      --hairline: rgba(25, 35, 30, 0.075);
-      --hairline-hover: rgba(36, 91, 67, 0.24);
-    }
-    html[data-theme="atelier"] body {
-      background: radial-gradient(1100px 520px at 8% -12%, rgba(211, 232, 207, 0.36), transparent 60%),
-                  #FBFBFA !important;
-    }
-    html[data-theme="atelier"] .ios-card {
-      box-shadow: 0 1px 2px rgba(20, 32, 26, 0.03), 0 8px 24px rgba(20, 32, 26, 0.035);
-    }
-    html[data-theme="atelier"] .ios-card-hover:hover {
-      box-shadow: 0 2px 6px rgba(20, 32, 26, 0.045), 0 14px 32px rgba(36, 91, 67, 0.08);
-      transform: translateY(-2px);
-    }
-
-    /* Refined Daylight (iOS 18 Clean) */
-    html[data-theme="daylight"] .ios-card {
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.035);
-    }
-    html[data-theme="daylight"] .ios-card-hover:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06), 0 14px 30px rgba(0, 0, 0, 0.06);
-    }
-
-    /* Universal Mouse-Tracked Spotlight Sheen on Cards */
-    .ios-card {
-      position: relative;
-      transition: transform 0.34s var(--spring-smooth), border-color 0.24s ease, background-color 0.24s ease, box-shadow 0.34s var(--spring-smooth);
-    }
-    .ios-card.aura-spotlight::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.3s ease;
-      background: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.055), transparent 65%);
-      z-index: 0;
-    }
-    html[data-theme="atelier"] .ios-card.aura-spotlight::before,
-    html[data-theme="daylight"] .ios-card.aura-spotlight::before {
-      background: radial-gradient(300px circle at var(--mx, 50%) var(--my, 50%), rgba(40, 122, 89, 0.055), transparent 65%);
-    }
-    .ios-card.aura-spotlight:hover::before {
-      opacity: 1;
-    }
-
-    /* Upgraded Stagger Entrance with Soft Focus Pull */
-    @keyframes cardSpringInV4 {
-      0% {
-        opacity: 0;
-        transform: translateY(16px) scale(0.982);
-        filter: blur(3px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        filter: blur(0);
-      }
-    }
-    .stagger-item {
-      opacity: 0;
-      animation: cardSpringInV4 0.52s var(--spring-smooth) forwards;
-    }
-
-    /* Spring Pop on Checkboxes & Habit Pills */
-    @keyframes checkPop {
-      0% { transform: scale(0.82); }
-      55% { transform: scale(1.14); }
-      100% { transform: scale(1); }
-    }
-    .spring-pop {
-      animation: checkPop 0.34s var(--spring-pop);
-    }
-
-    /* Collapsible macOS / Notion Sidebar */
-    #desktop-sidebar {
-      transition: width 0.36s var(--spring-smooth);
-    }
-    #main-shell {
-      transition: padding-left 0.36s var(--spring-smooth);
-    }
-    @media (min-width: 1024px) {
-      body.sidebar-collapsed #desktop-sidebar {
-        width: 88px !important;
-      }
-      body.sidebar-collapsed #main-shell {
-        padding-left: 88px !important;
-      }
-      body.sidebar-collapsed .sb-hide-collapsed {
-        display: none !important;
-      }
-      body.sidebar-collapsed .desk-nav-btn {
-        justify-content: center;
-        padding-left: 0;
-        padding-right: 0;
-      }
-      body.sidebar-collapsed #sidebar-brand-row {
-        justify-content: center;
-        padding-left: 0;
-        padding-right: 0;
-      }
-      body.sidebar-collapsed #sidebar-collapse-icon {
-        transform: rotate(180deg);
-      }
-    }
-
-    /* Floating Glass Mobile Dock (iOS 18 / visionOS) */
-    #mobile-floating-dock {
-      left: 12px;
-      right: 12px;
-      bottom: max(12px, env(safe-area-inset-bottom));
-      border-radius: 24px;
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      box-shadow: 0 14px 38px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
-      padding: 6px 8px;
-      max-width: 520px;
-      margin: 0 auto;
-    }
-    html[data-theme="atelier"] #mobile-floating-dock,
-    html[data-theme="daylight"] #mobile-floating-dock {
-      background-color: rgba(255, 255, 255, 0.86) !important;
-      border-color: rgba(25, 35, 30, 0.10) !important;
-      box-shadow: 0 12px 32px rgba(20, 32, 26, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
-    }
-    html[data-theme="atelier"] #mobile-nav-pill,
-    html[data-theme="daylight"] #mobile-nav-pill {
-      background-color: rgba(40, 122, 89, 0.12) !important;
-    }
-
-    /* Notion-Style Side Peek Drawer for Task Details on Desktop */
     @keyframes sidePeekIn {
-      from { opacity: 0; transform: translateX(36px); }
+      from { opacity: 0; transform: translateX(32px); }
       to { opacity: 1; transform: translateX(0); }
     }
     @media (min-width: 640px) {
@@ -917,71 +781,111 @@
         max-width: 460px !important;
         height: calc(100vh - 28px) !important;
         max-height: none !important;
-        border-radius: 24px !important;
-        animation: sidePeekIn 0.36s var(--spring-smooth) forwards !important;
-        box-shadow: -16px 0 48px rgba(0, 0, 0, 0.35);
+        border-radius: 22px !important;
+        animation: sidePeekIn 0.32s var(--spring) forwards !important;
+        box-shadow: var(--shadow-float);
       }
     }
 
-    /* Notion-Style Slash Command Popover */
+    /* Slash Command Popover */
     #slash-cmd-menu {
       position: absolute;
       left: 0;
       right: 0;
       top: calc(100% + 8px);
       z-index: 45;
-      border-radius: 18px;
+      border-radius: 16px;
       padding: 6px;
-      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.36);
-      animation: sheetSlideUp 0.22s var(--spring-smooth) forwards;
-    }
-    html[data-theme="atelier"] #slash-cmd-menu,
-    html[data-theme="daylight"] #slash-cmd-menu {
-      box-shadow: 0 14px 36px rgba(20, 32, 26, 0.14);
+      box-shadow: var(--shadow-float);
+      animation: sheetSlideUp 0.18s var(--spring) forwards;
     }
 
-    /* Elevated Header Typography */
-    #header-title {
-      letter-spacing: -0.035em;
+    /* Particle Burst */
+    @keyframes burstParticle {
+      0% { transform: translate(0, 0) scale(1); opacity: 1; }
+      100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+    }
+    .particle-dot {
+      position: fixed;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      pointer-events: none;
+      z-index: 9999;
+      animation: burstParticle 0.5s var(--spring) forwards;
     }
 
-    /* Premium Hero Card Depth across Dark Themes too */
-    html[data-theme="obsidian"] .aura-day-hero,
-    html[data-theme="noir"] .aura-day-hero {
-      background: linear-gradient(125deg, rgba(16, 26, 44, 0.92) 0%, rgba(18, 22, 34, 0.88) 55%, rgba(28, 22, 48, 0.86) 100%);
-      border: 1px solid rgba(255, 255, 255, 0.11);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 20px 50px rgba(0, 0, 0, 0.45);
+    /* Scrollbars */
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+
+    /* iOS Standalone PWA Safe-Area */
+    .ios-safe-top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: env(safe-area-inset-top, 0px);
+      background-color: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 45;
+      pointer-events: none;
     }
-    html[data-theme="obsidian"] .aura-progress-ring:before,
-    html[data-theme="noir"] .aura-progress-ring:before {
-      background: #141926;
+    .ios-main-wrap {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
     }
-    html[data-theme="obsidian"] .aura-progress-ring,
-    html[data-theme="noir"] .aura-progress-ring {
-      background: conic-gradient(#0A84FF var(--progress), rgba(255, 255, 255, 0.14) 0);
+    @media (min-width: 1024px) {
+      .ios-main-wrap { padding-top: 26px; padding-bottom: 48px; }
     }
-    html[data-theme="obsidian"] .aura-live-dot,
-    html[data-theme="noir"] .aura-live-dot {
-      background: #30D158;
-      box-shadow: 0 0 0 4px rgba(48, 209, 88, 0.18);
+    @media (display-mode: standalone) and (max-width: 1023px) {
+      .ios-main-wrap { padding-top: max(62px, calc(env(safe-area-inset-top, 0px) + 16px)); }
+      #toast-stack { top: max(58px, calc(env(safe-area-inset-top, 0px) + 12px)) !important; }
+      #dynamic-focus-island { top: max(56px, calc(env(safe-area-inset-top, 0px) + 10px)) !important; }
     }
 
-    /* Reduce motion safety */
+    /* Responsive Polish */
+    #view-root, #view-root > *, .ios-main-wrap, header { min-width: 0; }
+    img, svg, canvas, video { max-width: 100%; }
+    @media (max-width: 700px) {
+      .aura-day-hero,
+      .atelier-finance-intro,
+      .atelier-goals-intro,
+      .atelier-analytics-intro {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 16px;
+        padding: 20px;
+      }
+      .atelier-goals-counts { width: 100%; justify-content: space-between; }
+      .atelier-analytics-mark { display: none; }
+    }
+    @media (max-width: 639px) {
+      .ios-main-wrap { padding-left: 14px !important; padding-right: 14px !important; }
+      #view-root .grid-cols-3,
+      #view-root .grid-cols-4,
+      #view-root .atelier-insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      #view-root .atelier-insight-primary { grid-column: 1 / -1; }
+      #view-root input, #view-root select, #view-root textarea { max-width: 100%; }
+    }
+    @media (max-width: 370px) {
+      .ios-main-wrap { padding-left: 12px !important; padding-right: 12px !important; }
+      #mobile-nav-grid button span { font-size: 9px; }
+    }
     @media (prefers-reduced-motion: reduce) {
-      .stagger-item { animation: none !important; opacity: 1 !important; filter: none !important; }
-      .ios-card-hover:hover { transform: none !important; }
+      *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+      .stagger-item { opacity: 1 !important; }
     }
-
   </style>
 </head>
-<body class="selection:bg-[#0A84FF]/30 selection:text-white">
+<body class="selection:bg-[#3B82F6]/25">
 
   <!-- iOS Status Bar Safe-Area Cap -->
   <div class="ios-safe-top-bar" aria-hidden="true"></div>
-
-  <!-- Ambient Aura Glow Orbs -->
-  <div id="ambient-orb-1" class="ambient-orb w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] -top-24 -left-16 opacity-25" style="background: #0A84FF;"></div>
-  <div id="ambient-orb-2" class="ambient-orb w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] top-[38%] -right-24 opacity-20" style="background: #5E5CE6;"></div>
 
   <!-- Dynamic Focus Island (Appears when Focus Timer runs) -->
   <div id="dynamic-focus-island" style="top: calc(env(safe-area-inset-top, 0px) + 12px);" class="hidden fixed left-1/2 -translate-x-1/2 z-[65] ios-glass border border-white/[0.15] rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-3 sheet-animate">
@@ -1001,12 +905,12 @@
           <!-- Brand Header -->
           <div id="sidebar-brand-row" class="flex items-center justify-between px-2 pt-1 pb-4 border-b border-white/[0.07]">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-9 h-9 shrink-0 rounded-[11px] bg-[#287A59] flex items-center justify-center text-white font-bold text-[18px] tracking-tight shadow-sm">
-                A
+              <div class="w-8 h-8 shrink-0 rounded-[10px] aura-cta flex items-center justify-center font-display font-bold text-[15px] tracking-tight">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
               </div>
               <div class="sb-hide-collapsed min-w-0">
-                <div class="font-semibold text-[16px] tracking-tight text-white leading-tight">AURA</div>
-                <div class="text-[11px] text-[#8E8E93]">Life OS • 2026</div>
+                <div class="font-display font-bold text-[15px] tracking-tight text-white leading-tight">AURA</div>
+                <div class="text-[11px] text-[#8E8E93]">Personal OS</div>
               </div>
             </div>
             <div class="flex items-center gap-1">
@@ -1052,8 +956,18 @@
           </div>
         </div>
 
-        <!-- Bottom Focus & Cloud Widgets -->
+        <!-- Bottom Theme, Focus & Cloud Widgets -->
         <div class="space-y-2.5 pt-3 border-t border-white/[0.07]">
+          <div class="sb-hide-collapsed theme-seg" role="group" aria-label="Выбор темы">
+            <button type="button" onclick="applyThemePreset('carbon')" id="tseg-carbon" class="theme-seg-btn">
+              <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+              <span>Carbon</span>
+            </button>
+            <button type="button" onclick="applyThemePreset('paper')" id="tseg-paper" class="theme-seg-btn">
+              <i data-lucide="sun" class="w-3.5 h-3.5"></i>
+              <span>Paper</span>
+            </button>
+          </div>
           <!-- Mini Focus Status -->
           <div role="button" tabindex="0" aria-label="Открыть фокус-таймер" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();switchTab('overview')}" onclick="switchTab('overview')" class="p-3 rounded-[16px] bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-between cursor-pointer hover:border-white/[0.14] transition-colors spring-tap">
             <div class="flex items-center gap-2.5">
@@ -1115,10 +1029,10 @@
               <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
             </button>
 
-            <!-- Theme Preset Switcher -->
-            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Сменить оформление AURA" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
-              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
-              <span id="theme-label">Obsidian</span>
+            <!-- 2-Mode Theme Switcher (Carbon / Paper) -->
+            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему (Carbon / Paper)" aria-label="Переключить тему" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
+              <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
+              <span id="theme-label">Carbon</span>
             </button>
 
             <!-- Command Palette Trigger -->
@@ -2415,14 +2329,6 @@
           const y = e.clientY - rect.top;
           card.style.setProperty('--mx', `${x}px`);
           card.style.setProperty('--my', `${y}px`);
-          if (isTilt) {
-            const rx = ((y / rect.height) - 0.5) * -2.6;
-            const ry = ((x / rect.width) - 0.5) * 2.6;
-            card.style.transform = `perspective(950px) translateY(-2px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg)`;
-          }
-        });
-        card.addEventListener('mouseleave', () => {
-          if (isTilt) card.style.transform = '';
         });
       });
     }
@@ -2738,50 +2644,47 @@
       }
     }
 
-    const TAB_AMBIENT_COLORS = {
-      overview: ['#0A84FF', '#5E5CE6'],
-      tasks: ['#0A84FF', '#32ADE6'],
-      habits: ['#30D158', '#32D74B'],
-      finance: ['#FF9F0A', '#30D158'],
-      goals: ['#BF5AF2', '#0A84FF'],
-      analytics: ['#BF5AF2', '#64D2FF']
-    };
-
     const THEME_PRESETS = [
-      { id: 'atelier', name: 'Atelier' },
-      { id: 'obsidian', name: 'Obsidian' },
-      { id: 'noir', name: 'Noir' },
-      { id: 'daylight', name: 'Daylight' }
+      { id: 'carbon', name: 'Carbon' },
+      { id: 'paper', name: 'Paper' }
     ];
     let currentThemeIdx = 0;
 
+    function normalizeThemeMode(raw) {
+      if (raw === 'paper' || raw === 'atelier' || raw === 'daylight' || raw === 'light') return 'paper';
+      return 'carbon';
+    }
+
     function applyThemePreset(themeId) {
-      const idx = THEME_PRESETS.findIndex(t => t.id === themeId);
-      currentThemeIdx = idx >= 0 ? idx : 0;
+      const mode = normalizeThemeMode(themeId);
+      currentThemeIdx = mode === 'paper' ? 1 : 0;
       const preset = THEME_PRESETS[currentThemeIdx];
       document.documentElement.setAttribute('data-theme', preset.id);
-      document.documentElement.classList.toggle('dark', preset.id === 'obsidian' || preset.id === 'noir');
-      safeStorageSet('aura_theme_preset_v2', preset.id);
+      document.documentElement.classList.toggle('dark', preset.id === 'carbon');
+      safeStorageSet('aura_theme_mode_v3', preset.id);
       const lbl = document.getElementById('theme-label');
       if (lbl) lbl.textContent = preset.name;
+      const btn = document.getElementById('theme-toggle-btn');
+      if (btn) {
+        btn.innerHTML = `<i id="theme-toggle-icon" data-lucide="${preset.id === 'carbon' ? 'moon' : 'sun'}" class="w-3.5 h-3.5"></i><span id="theme-label">${preset.name}</span>`;
+      }
+      const segC = document.getElementById('tseg-carbon');
+      const segP = document.getElementById('tseg-paper');
+      if (segC) segC.classList.toggle('is-active', preset.id === 'carbon');
+      if (segP) segP.classList.toggle('is-active', preset.id === 'paper');
       const metaTheme = document.getElementById('meta-theme-color');
-      if (metaTheme) metaTheme.setAttribute('content', ['daylight', 'atelier'].includes(preset.id) ? (preset.id === 'atelier' ? '#F5F6F1' : '#F2F2F7') : '#000000');
+      if (metaTheme) metaTheme.setAttribute('content', preset.id === 'paper' ? '#F7F7F5' : '#09090B');
+      if (window.lucide) lucide.createIcons();
     }
 
     function cycleThemePreset() {
       const next = THEME_PRESETS[(currentThemeIdx + 1) % THEME_PRESETS.length];
       applyThemePreset(next.id);
       triggerHaptic(10);
-      showToast(`Тема: ${next.name}`, 'blue');
+      showToast(`Режим: ${next.name}`, 'blue');
     }
 
-    function updateAmbientGlow(tab) {
-      const pair = TAB_AMBIENT_COLORS[tab] || ['#0A84FF', '#5E5CE6'];
-      const o1 = document.getElementById('ambient-orb-1');
-      const o2 = document.getElementById('ambient-orb-2');
-      if (o1) o1.style.background = pair[0];
-      if (o2) o2.style.background = pair[1];
-    }
+    function updateAmbientGlow() {}
 
     function switchTab(tab) {
       activeTab = tab;
@@ -2927,21 +2830,14 @@
 
         <!-- 4 Tactile Bento KPI Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 mb-6">
-          <!-- KPI 1: Day Ring -->
-          <div onclick="switchTab('tasks')" class="stagger-item stagger-1 ios-card ios-card-hover tilt-card rounded-[22px] p-5 cursor-pointer flex items-center justify-between spring-tap">
-            <div>
-              <div class="text-[12px] font-medium text-[#8E8E93] mb-1">План на сегодня</div>
-              <div class="text-[24px] font-bold text-white tracking-tight">${doneToday} / ${todayTasks.length}</div>
-              <div class="text-[12px] text-[#0A84FF] font-medium mt-0.5">${pctToday}% выполнено</div>
+          <!-- KPI 1: Today Tasks -->
+          <div onclick="switchTab('tasks')" class="stagger-item stagger-1 ios-card ios-card-hover rounded-[20px] p-5 cursor-pointer spring-tap">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[12px] font-medium text-[#8E8E93]">Задачи на сегодня</span>
+              <i data-lucide="check-circle-2" class="w-4 h-4 text-[#8E8E93]"></i>
             </div>
-            <div class="relative w-14 h-14 flex items-center justify-center shrink-0">
-              <svg class="w-14 h-14 -rotate-90" viewBox="0 0 56 56">
-                <circle cx="28" cy="28" r="${r}" stroke="#2C2C2E" stroke-width="5" fill="none" />
-                <circle cx="28" cy="28" r="${r}" stroke="#0A84FF" stroke-width="5" fill="none" stroke-linecap="round"
-                  stroke-dasharray="${circ}" stroke-dashoffset="${offset}" style="transition: stroke-dashoffset 0.6s var(--spring-ease);" />
-              </svg>
-              <span class="absolute text-[11px] font-bold text-white">${pctToday}%</span>
-            </div>
+            <div class="text-[24px] font-bold text-white tracking-tight">${doneToday} / ${todayTasks.length}</div>
+            <div class="text-[12px] text-[#0A84FF] font-medium mt-0.5">${todayTasks.length - doneToday > 0 ? `Осталось: ${todayTasks.length - doneToday}` : 'Всё закрыто'}</div>
           </div>
 
           <!-- KPI 2: Net Worth & Month Spend -->
@@ -6745,7 +6641,7 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      applyThemePreset(safeStorageGet('aura_theme_preset_v2') || safeStorageGet('aura_theme_preset') || 'atelier');
+      applyThemePreset(safeStorageGet('aura_theme_mode_v3') || safeStorageGet('aura_theme_preset_v2') || safeStorageGet('aura_theme_preset') || 'carbon');
       if (safeStorageGet('aura_sidebar_collapsed') === '1') {
         document.body.classList.add('sidebar-collapsed');
       }
