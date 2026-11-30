@@ -3,12 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="AURA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta id="meta-theme-color" name="theme-color" content="#000000" />
-  <meta name="description" content="AURA — личная система задач, привычек, финансов, целей и глубокой аналитики с облачной синхронизацией." />
+  <meta name="description" content="AURA — простой личный планер: задачи, привычки, финансы, цели и фокус в одном пространстве." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
   <meta property="og:title" content="AURA — Personal Life OS & Analytics" />
@@ -436,6 +437,21 @@
     @media (hover: none) {
       .tilt-card { transform: none !important; }
     }
+
+    /* Final polish: comfortable touch targets, readable controls and safe-area scrolling. */
+    @media (max-width: 639px) {
+      .ios-main-wrap { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 108px); }
+      #view-root button, #view-root [role="button"] { touch-action: manipulation; }
+      #view-root input, #view-root select, #view-root textarea { font-size: max(16px, 1em); }
+      #view-root .grid-cols-7 { column-gap: 4px; }
+      #view-root input[type="date"] { min-height: 40px; }
+    }
+    .aura-sr-only {
+      position: absolute !important; width: 1px !important; height: 1px !important;
+      padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+    }
+    button:disabled { cursor: not-allowed; }
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
@@ -658,6 +674,7 @@
 
   <!-- TOAST NOTIFICATION STACK -->
   <div id="toast-stack" style="top: calc(env(safe-area-inset-top, 0px) + 14px);" class="fixed left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+  <div id="aura-live-region" class="aura-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ==================== MODAL: COMMAND PALETTE (Cmd/Ctrl + K) ==================== -->
   <div id="cmdModal" style="padding-top: max(10vh, calc(env(safe-area-inset-top, 0px) + 20px));" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
@@ -1351,6 +1368,7 @@
     }
 
     let state = loadInitialState();
+    let storageWarningShown = false;
 
     function saveState() {
       state.lastModified = Date.now();
@@ -1363,7 +1381,13 @@
       }
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+        storageWarningShown = false;
+      } catch (e) {
+        if (!storageWarningShown) {
+          storageWarningShown = true;
+          showToast('Не удалось сохранить данные на устройстве. Освободите место и скачайте резервную копию.', 'red');
+        }
+      }
       updateNavBadges();
       updateCloudUI();
       scheduleCloudSync();
@@ -1472,6 +1496,17 @@
       return Array.from(new Set([...base, ...custom]));
     }
 
+    // Keep urgent work visible without changing the order stored in the user's data.
+    function compareTasksForPlanning(a, b) {
+      if (!!a.completed !== !!b.completed) return Number(!!a.completed) - Number(!!b.completed);
+      const priorityRank = { high: 0, medium: 1, low: 2 };
+      const priorityDiff = (priorityRank[a.priority] ?? 1) - (priorityRank[b.priority] ?? 1);
+      if (priorityDiff) return priorityDiff;
+      const timeDiff = (a.time || '99:99').localeCompare(b.time || '99:99');
+      if (timeDiff) return timeDiff;
+      return String(a.title || '').localeCompare(String(b.title || ''), 'ru');
+    }
+
     function getGoalEffectiveProgress(g, walletBalancesMap = null) {
       if (g && g.linkedWalletId && Number(g.targetAmount) > 0) {
         const balances = walletBalancesMap || getWalletBalances().balances;
@@ -1569,6 +1604,8 @@
     function showToast(message, tone = 'blue', withUndo = false) {
       const stack = document.getElementById('toast-stack');
       if (!stack) return;
+      const liveRegion = document.getElementById('aura-live-region');
+      if (liveRegion) liveRegion.textContent = String(message || '');
       const el = document.createElement('div');
       const dotColor = tone === 'green' ? 'bg-[#30D158]' : tone === 'red' ? 'bg-[#FF453A]' : tone === 'orange' ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]';
       el.className = 'pointer-events-auto ios-glass border px-4 py-2.5 rounded-full text-[13px] font-medium text-white flex items-center gap-2.5 shadow-2xl sheet-animate';
@@ -2080,7 +2117,7 @@
               <div class="py-10 text-center text-[13px] text-[#8E8E93]">На сегодня задач нет — можно отдохнуть или разобрать бэклог</div>
             ` : `
               <div class="space-y-2">
-                ${todayTasks.sort((a, b) => Number(a.completed) - Number(b.completed)).map(t => renderSwipeableTaskCard(t)).join('')}
+                ${todayTasks.sort(compareTasksForPlanning).map(t => renderSwipeableTaskCard(t)).join('')}
               </div>
             `}
           </div>
@@ -2166,10 +2203,7 @@
         `${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU').includes(normalizedTaskQuery)
       );
 
-      displayed.sort((a, b) => {
-        if (a.completed !== b.completed) return Number(a.completed) - Number(b.completed);
-        return (a.time || '99:99').localeCompare(b.time || '99:99');
-      });
+      displayed.sort(compareTasksForPlanning);
 
       const categories = ['all', ...getAllTaskCategories()];
 
@@ -2390,10 +2424,17 @@
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
-          <button onclick="openCreateModal('habit')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
-            <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Привычка</span>
-          </button>
+          <div class="flex items-center gap-2">
+            ${state.habits.length > 0 && state.habits.some(h => !h.history.includes(todayStr)) ? `
+              <button onclick="markAllHabitsToday()" class="px-3 py-2 rounded-full bg-[#30D158]/12 border border-[#30D158]/25 text-[#30D158] text-[12px] font-semibold spring-tap" title="Отметить все привычки выполненными за сегодня">
+                <i data-lucide="check-check" class="w-3.5 h-3.5 inline-block mr-1 align-[-2px]"></i>Все выполнено
+              </button>
+            ` : ''}
+            <button onclick="openCreateModal('habit')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Привычка</span>
+            </button>
+          </div>
         </div>
 
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -2451,6 +2492,7 @@
                     const checked = h.history.includes(d.dStr);
                     return `
                       <button onclick="toggleHabitDate('${h.id}', '${d.dStr}', event)"
+                        aria-label="${escapeHTML(h.name)}: ${d.dStr}, ${checked ? 'выполнено' : 'не выполнено'}" aria-pressed="${checked ? 'true' : 'false'}"
                         class="flex flex-col items-center gap-1.5 py-2 rounded-[12px] transition-colors spring-tap ${
                           d.isToday ? 'bg-[#2C2C2E]/80' : 'hover:bg-[#2C2C2E]/40'
                         }">
@@ -3616,6 +3658,24 @@
     function setTaskCategoryFilter(cat) {
       taskCategoryFilter = cat;
       renderCurrentView();
+    }
+
+    function markAllHabitsToday() {
+      const today = getLocalDateStr();
+      const pending = state.habits.filter(h => !Array.isArray(h.history) || !h.history.includes(today));
+      if (!pending.length) {
+        showToast('Все привычки уже отмечены', 'green');
+        return;
+      }
+      captureUndoSnapshot();
+      pending.forEach(h => {
+        if (!Array.isArray(h.history)) h.history = [];
+        h.history.push(today);
+      });
+      saveState();
+      triggerHaptic(18);
+      showToast(`Отмечено привычек: ${pending.length}`, 'green', true);
+      renderCurrentView(false);
     }
 
     function toggleHabitDate(habitId, dStr, event = null) {
