@@ -1,5 +1,7 @@
-# QA report — AURA Security 2.6
+# QA report — AURA Security 2.6.1
 
-Static validation performed: inline JavaScript syntax, service-worker syntax, CSS parsing, manifest JSON, referenced icon assets, and ZIP integrity.
+Static validation: JavaScript syntax, Service Worker syntax, CSS parsing, manifest JSON, referenced assets, and ZIP integrity.
 
-Not performed: live Supabase email delivery or real account password-change test. Before deploying, configure Supabase Auth > Security and enable both **Secure password change** (reauthentication) and **Require current password when changing password**. Ensure the Supabase **Reauthentication** email template includes the one-time token `{{ .Token }}` in a clearly visible 6-digit code. The project must use a confirmed email address.
+Password flow: client now expects an 8-digit Supabase reauthentication OTP and passes nonce + current_password to auth.updateUser.
+
+Not performed: live SMTP delivery, real Supabase reauthentication, and password update against the user's project. Those require project SMTP/template settings and a real account.

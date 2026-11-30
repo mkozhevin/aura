@@ -1,8 +1,9 @@
-# AURA Security 2.6 — secure password change
+# AURA Security 2.6.1 — password change hotfix
 
-- Added authenticated password-change flow: current password, one-time reauthentication code sent to the confirmed email, new password and confirmation.
-- Uses Supabase Auth `reauthenticate()` then `updateUser({ password, current_password, nonce })`; Supabase validates the current password and email nonce together before applying the change.
-- Current password is held in JavaScript memory only for this flow and is never written to local storage.
-- Password recovery remains separate and continues to use the existing email recovery flow.
-- Pinned supabase-js to v2.102.0, including the Service Worker CDN asset, and bumped cache to v33.
-- No database schema, planner data, or service-role credentials changed.
+- Corrected Supabase reauthentication OTP length to 8 digits (the standard reauthentication template uses an 8-digit token).
+- Added explicit diagnostics for reauthentication email delivery failures, including SMTP and Reauthentication template guidance.
+- Added targeted handling for email rate limits, unconfirmed email, invalid nonce, incorrect current password, and same-password errors.
+- Added safe console diagnostics (error code/status/message only; never logs password or OTP).
+- Service Worker cache bumped to v34.
+
+The server-side SMTP provider and Supabase Dashboard settings cannot be changed from a static frontend build. No user data or database schema is changed.

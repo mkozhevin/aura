@@ -6345,11 +6345,11 @@
         }
         body.innerHTML = `
           <form onsubmit="submitPasswordChange(event)" class="space-y-3 mb-2">
-            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Введите 6-значный код из письма и новый пароль. Supabase проверит текущий пароль и код вместе перед сохранением.</p>
+            <p class="text-[12px] text-[#AEAEB2] leading-relaxed">Введите 8-значный код из письма и новый пароль. Supabase проверит текущий пароль и код вместе перед сохранением.</p>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Код из письма</label>
-              <input id="c-change-email-code" required type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="000000"
-                class="w-full bg-[#2C2C2E] rounded-[12px] px-4 py-3 text-center font-mono text-[22px] tracking-[0.35em] text-white focus:outline-none" />
+              <input id="c-change-email-code" required type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{8}" maxlength="8" placeholder="00000000"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-4 py-3 text-center font-mono text-[22px] tracking-[0.25em] text-white focus:outline-none" />
             </div>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Новый пароль</label>
@@ -6830,6 +6830,35 @@
       renderCloudModalBody();
     }
 
+    function translatePasswordChangeError(error) {
+      const message = String(error?.message || error || '').trim();
+      const lower = message.toLowerCase();
+      const code = String(error?.code || '').toLowerCase();
+
+      if (lower.includes('error sending reauthentication email') || lower.includes('reauthentication email')) {
+        return 'Supabase не смог отправить письмо с кодом. Проверьте SMTP в Authentication → SMTP Settings и шаблон Authentication → Email Templates → Reauthentication. В шаблоне обязательно должна быть переменная {{ .Token }}. Если используется стандартная отправка Supabase, проверьте её лимиты.';
+      }
+      if (code === 'over_email_send_rate_limit' || lower.includes('rate limit') || lower.includes('too many requests')) {
+        return 'Слишком много писем или попыток. Подождите несколько минут и попробуйте снова.';
+      }
+      if (code === 'email_not_confirmed' || lower.includes('email not confirmed')) {
+        return 'Сначала подтвердите адрес электронной почты аккаунта.';
+      }
+      if (code === 'reauthentication_not_valid' || lower.includes('reauthentication_not_valid')) {
+        return 'Код неверный или устарел. Запросите новый код и попробуйте снова.';
+      }
+      if (code === 'current_password_mismatch' || lower.includes('current password')) {
+        return 'Текущий пароль указан неверно. Начните смену пароля заново.';
+      }
+      if (code === 'same_password' || lower.includes('same_password')) {
+        return 'Новый пароль должен отличаться от текущего.';
+      }
+      if (lower.includes('network') || lower.includes('fetch')) {
+        return 'Нет связи с Supabase. Проверьте интернет и попробуйте снова.';
+      }
+      return translateAuthError(message) || 'Не удалось выполнить смену пароля.';
+    }
+
     function translateAuthError(msg) {
       const m = String(msg || '').toLowerCase();
       if (m.includes('invalid login credentials')) return 'Неверный email или пароль';
@@ -7037,9 +7066,10 @@
         passwordChangeCurrentPassword = pass;
         await sendPasswordChangeCode();
       } catch (err) {
+        console.error('AURA password reauthentication email failed', { code: err?.code, status: err?.status, message: err?.message });
         passwordChangeCurrentPassword = '';
         if (errEl) {
-          errEl.textContent = translateAuthError(err?.message || 'Не удалось отправить код. Проверьте настройки почты Supabase.');
+          errEl.textContent = translatePasswordChangeError(err);
           errEl.classList.remove('hidden');
         }
         if (btn) { btn.disabled = false; btn.textContent = 'Отправить код на почту'; }
@@ -7054,8 +7084,9 @@
       try {
         await sendPasswordChangeCode();
       } catch (err) {
+        console.error('AURA password reauthentication resend failed', { code: err?.code, status: err?.status, message: err?.message });
         if (errEl) {
-          errEl.textContent = translateAuthError(err?.message || 'Не удалось отправить новый код.');
+          errEl.textContent = translatePasswordChangeError(err);
           errEl.classList.remove('hidden');
         }
       }
@@ -7068,8 +7099,8 @@
       const confirm = document.getElementById('c-change-new-pass-confirm')?.value || '';
       const errEl = document.getElementById('c-auth-err');
       const btn = document.getElementById('c-auth-btn');
-      if (!/^\d{6}$/.test(code)) {
-        errEl.textContent = 'Введите 6-значный код из письма.';
+      if (!/^\d{8}$/.test(code)) {
+        errEl.textContent = 'Введите 8-значный код из письма.';
         errEl.classList.remove('hidden');
         return;
       }
@@ -7107,7 +7138,7 @@
         updateCloudUI();
       } catch (err) {
         if (errEl) {
-          errEl.textContent = translateAuthError(err?.message || 'Не удалось изменить пароль. Проверьте текущий пароль и код из письма.');
+          errEl.textContent = translatePasswordChangeError(err);
           errEl.classList.remove('hidden');
         }
         if (btn) { btn.disabled = false; btn.textContent = 'Подтвердить и сменить пароль'; }
