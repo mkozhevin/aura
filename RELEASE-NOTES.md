@@ -1,10 +1,8 @@
-# AURA 2.5 — UI reliability hotfix
+# AURA Security 2.6 — secure password change
 
-- TOTP QR SVG is decoded from the Supabase data URI and converted to a Blob URL.
-- The image source is assigned only after modal DOM insertion; raw SVG is no longer interpolated into an HTML attribute.
-- Added explicit QR rendering fallback; manual secret key remains available.
-- Rebuilt compact desktop sidebar geometry, brand/collapse arrangement, nav icon centering, and bottom focus/account controls.
-- Disabled the moving nav pill while the sidebar is collapsed.
-- Service worker cache version bumped to v32.
-
-No user data, Supabase schema, or authentication settings changed.
+- Added authenticated password-change flow: current password, one-time reauthentication code sent to the confirmed email, new password and confirmation.
+- Uses Supabase Auth `reauthenticate()` then `updateUser({ password, current_password, nonce })`; Supabase validates the current password and email nonce together before applying the change.
+- Current password is held in JavaScript memory only for this flow and is never written to local storage.
+- Password recovery remains separate and continues to use the existing email recovery flow.
+- Pinned supabase-js to v2.102.0, including the Service Worker CDN asset, and bumped cache to v33.
+- No database schema, planner data, or service-role credentials changed.

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v29';
+const CACHE_NAME = 'aura-lifeos-v33';
 const CORE_ASSETS = [
   './', './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
@@ -6,7 +6,7 @@ const CORE_ASSETS = [
 const EXTERNAL_ASSETS = [
   { url: 'https://cdn.tailwindcss.com/3.4.17', mode: 'no-cors' },
   { url: 'https://unpkg.com/lucide@0.468.0', mode: 'no-cors' },
-  { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2', mode: 'no-cors' },
+  { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0', mode: 'no-cors' },
   { url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap', mode: 'cors' }
 ];
 
