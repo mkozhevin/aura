@@ -6766,6 +6766,49 @@
       }
     }
 
+    let lastUserProfileRefreshAt = 0;
+
+    async function syncCurrentUserProfile({ force = false, notifyIfChanged = true } = {}) {
+      if (!supabaseClient || !currentUser || !navigator.onLine) return false;
+      const now = Date.now();
+      if (!force && (now - lastUserProfileRefreshAt) < 8000) return false;
+      lastUserProfileRefreshAt = now;
+      try {
+        const { data, error } = await supabaseClient.auth.getUser();
+        if (error || !data?.user) return false;
+        const prevEmail = String(currentUser.email || '').toLowerCase();
+        const freshEmail = String(data.user.email || '').toLowerCase();
+        const prevConfirmed = Boolean(currentUser.email_confirmed_at || currentUser.confirmed_at);
+        const freshConfirmed = Boolean(data.user.email_confirmed_at || data.user.confirmed_at);
+        currentUser = data.user;
+
+        if (freshEmail && prevEmail && freshEmail !== prevEmail) {
+          // Refresh local session token so the new email claim persists across reloads
+          await supabaseClient.auth.refreshSession().catch(() => {});
+          lastEmailChangeTarget = '';
+          lastEmailChangeStep1Confirmed = false;
+          updateCloudUI();
+          const modalEl = document.getElementById('cloudModal');
+          if (modalEl && !modalEl.classList.contains('hidden')) {
+            if (cloudAuthTab === 'change_email_sent' || cloudAuthTab === 'change_email') {
+              cloudAuthTab = 'profile';
+            }
+            renderCloudModalBody();
+          }
+          if (notifyIfChanged) {
+            showToast(`Почта обновлена: ${data.user.email}`, 'green');
+          }
+          return true;
+        }
+        if (freshConfirmed && !prevConfirmed) {
+          updateCloudUI();
+          const modalEl = document.getElementById('cloudModal');
+          if (modalEl && !modalEl.classList.contains('hidden')) renderCloudModalBody();
+        }
+      } catch (e) {}
+      return false;
+    }
+
     function openModal(id) {
       const el = document.getElementById(id);
       if (!el) return;
@@ -6779,8 +6822,11 @@
         confirmPurgeTracesPending = false;
         appLockSetupOpen = false;
         renderCloudModalBody();
-        if (currentUser && !mfaChallengeRequired && !mfaStatusLoaded) {
-          refreshMfaStatus().then(() => renderCloudModalBody());
+        if (currentUser && !mfaChallengeRequired) {
+          if (!mfaStatusLoaded) {
+            refreshMfaStatus().then(() => renderCloudModalBody());
+          }
+          syncCurrentUserProfile({ force: true, notifyIfChanged: true });
         }
       }
       if (window.lucide) lucide.createIcons();
@@ -7487,7 +7533,10 @@
                   : `Мы отправили ссылку подтверждения на <strong class="text-white">${escapeHTML(targetAddr)}</strong>. Если включена двойная защита, подтвердите ссылку также в письме на текущей почте.`}
               </p>
             </div>
-            <button type="button" onclick="cloudAuthTab='profile'; renderCloudModalBody();" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            <button type="button" onclick="syncCurrentUserProfile({ force: true, notifyIfChanged: true })" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+              Проверить статус смены
+            </button>
+            <button type="button" onclick="cloudAuthTab='profile'; renderCloudModalBody();" class="w-full py-2 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
               Вернуться в профиль
             </button>
           </div>
@@ -8901,6 +8950,7 @@
         showToast('Нет подключения к интернету', 'orange');
         return;
       }
+      await syncCurrentUserProfile({ force: true, notifyIfChanged: true });
       await pullFromCloud();
       if (hasPendingSyncForUser(currentUser.id)) {
         await pushToCloudImmediate();
@@ -9093,13 +9143,9 @@
         } else {
           if (focusState.running) syncFocusTimerUI();
           if (currentUser && navigator.onLine) {
-            if (cloudSyncTimer || cloudPushRequested || hasPendingSyncForUser(currentUser.id) || syncStatus === 'error' || syncStatus === 'offline') {
-              pullFromCloud();
-              if (!realtimeChannel) subscribeRealtime();
-            } else {
-              pullFromCloud();
-              if (!realtimeChannel) subscribeRealtime();
-            }
+            syncCurrentUserProfile({ force: false, notifyIfChanged: true });
+            pullFromCloud();
+            if (!realtimeChannel) subscribeRealtime();
           }
         }
       });
@@ -9107,11 +9153,8 @@
       window.addEventListener('beforeunload', () => flushCloudSyncNow());
       window.addEventListener('focus', () => {
         if (currentUser && navigator.onLine) {
-          if (cloudSyncTimer || cloudPushRequested || hasPendingSyncForUser(currentUser.id) || syncStatus === 'error' || syncStatus === 'offline') {
-            pullFromCloud();
-          } else {
-            pullFromCloud();
-          }
+          syncCurrentUserProfile({ force: false, notifyIfChanged: true });
+          pullFromCloud();
         }
       });
       setInterval(() => {
