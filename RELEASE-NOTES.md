@@ -1,6 +1,8 @@
-# AURA Security 2.4.1
+# AURA Security 2.4.2 — UI reliability hotfix
 
-- Fixed 2FA QR rendering when Supabase returns a data URI containing SVG markup.
-- Improved fallback behavior if the QR image cannot load; the manual secret remains available.
-- Fixed icon alignment and active-tab indicator positioning in the collapsed desktop sidebar.
-- Bumped the service-worker cache to v30 so clients fetch the updated assets.
+- Raw Supabase TOTP SVG is rendered through a Blob URL; existing image data URIs and HTTP(S) image URLs are preserved.
+- Added a clear fallback message when QR rendering fails; the manual TOTP secret remains available.
+- Rebuilt collapsed desktop navigation as a stable grid, removed the moving pill in compact mode, and explicitly targets Lucide-generated SVG icons.
+- Bumped the service-worker cache version to v31.
+
+No Supabase schema or user data changes.
