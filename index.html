@@ -366,16 +366,54 @@
       background-color: rgba(28, 28, 30, 0.92) !important;
     }
     html[data-theme="daylight"] #dynamic-focus-island .text-white { color: #FFFFFF !important; }
+
+    /* iOS Standalone PWA Safe-Area Support */
+    .ios-safe-top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: env(safe-area-inset-top, 0px);
+      background-color: rgba(0, 0, 0, 0.86);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      z-index: 45;
+      pointer-events: none;
+    }
+    .ios-main-wrap {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
+    }
+    @media (min-width: 1024px) {
+      .ios-main-wrap {
+        padding-top: 28px;
+        padding-bottom: 48px;
+      }
+    }
+    @media (display-mode: standalone) and (max-width: 1023px) {
+      .ios-main-wrap {
+        padding-top: max(64px, calc(env(safe-area-inset-top, 0px) + 16px));
+      }
+      #toast-stack {
+        top: max(60px, calc(env(safe-area-inset-top, 0px) + 12px)) !important;
+      }
+      #dynamic-focus-island {
+        top: max(58px, calc(env(safe-area-inset-top, 0px) + 10px)) !important;
+      }
+    }
   </style>
 </head>
 <body class="selection:bg-[#0A84FF]/30 selection:text-white">
+
+  <!-- iOS Status Bar Safe-Area Cap -->
+  <div class="ios-safe-top-bar" aria-hidden="true"></div>
 
   <!-- Ambient Aura Glow Orbs -->
   <div id="ambient-orb-1" class="ambient-orb w-[340px] h-[340px] sm:w-[460px] sm:h-[460px] -top-24 -left-16 opacity-25" style="background: #0A84FF;"></div>
   <div id="ambient-orb-2" class="ambient-orb w-[300px] h-[300px] sm:w-[420px] sm:h-[420px] top-[38%] -right-24 opacity-20" style="background: #5E5CE6;"></div>
 
   <!-- Dynamic Focus Island (Appears when Focus Timer runs) -->
-  <div id="dynamic-focus-island" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[65] ios-glass border border-white/[0.15] rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-3 sheet-animate">
+  <div id="dynamic-focus-island" style="top: calc(env(safe-area-inset-top, 0px) + 12px);" class="hidden fixed left-1/2 -translate-x-1/2 z-[65] ios-glass border border-white/[0.15] rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-3 sheet-animate">
     <span class="w-2 h-2 rounded-full bg-[#30D158] animate-pulse"></span>
     <span class="text-[11px] font-medium text-[#AEAEB2] hidden sm:inline">Фокус</span>
     <span id="island-timer-clock" class="font-mono text-[13px] font-bold text-white">25:00</span>
@@ -470,47 +508,55 @@
     </aside>
 
     <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main class="flex-1 lg:pl-[264px] pb-28 lg:pb-12">
-      <div class="max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+    <main class="flex-1 lg:pl-[264px]">
+      <div class="ios-main-wrap max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8">
 
         <!-- TOP HEADER -->
-        <header class="flex items-center justify-between gap-3 mb-6">
-          <div>
-            <div class="flex items-center gap-2 text-[12px] font-medium text-[#8E8E93] mb-0.5">
-              <span id="header-date">Воскресенье, 29 ноября</span>
-              <span>•</span>
-              <span id="header-time" class="font-mono text-[#AEAEB2]">21:08</span>
-              <button type="button" id="demo-badge" onclick="openModal('cloudModal')" title="Демо-данные — нажмите, чтобы очистить" class="hidden px-2 py-0.5 rounded-full bg-[#FF9F0A]/15 hover:bg-[#FF9F0A]/25 text-[#FF9F0A] text-[10px] font-semibold uppercase tracking-wide spring-tap">Демо ✕</button>
+        <header class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 mb-6">
+          <div class="flex items-start justify-between gap-3 min-w-0">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-[#8E8E93] mb-0.5">
+                <span id="header-date">Воскресенье, 29 ноября</span>
+                <span>•</span>
+                <span id="header-time" class="font-mono text-[#AEAEB2]">21:08</span>
+                <button type="button" id="demo-badge" onclick="openModal('cloudModal')" title="Демо-данные — нажмите, чтобы очистить" class="hidden px-2 py-0.5 rounded-full bg-[#FF9F0A]/15 hover:bg-[#FF9F0A]/25 text-[#FF9F0A] text-[10px] font-semibold uppercase tracking-wide spring-tap">Демо ✕</button>
+              </div>
+              <h1 id="header-title" class="text-[26px] sm:text-[32px] font-bold tracking-tight text-white leading-tight truncate">
+                Обзор
+              </h1>
             </div>
-            <h1 id="header-title" class="text-[26px] sm:text-[32px] font-bold tracking-tight text-white leading-tight">
-              Обзор
-            </h1>
+
+            <!-- Mobile Primary Action Button -->
+            <button onclick="openCreateModal()" class="sm:hidden shrink-0 bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold px-3.5 py-2 rounded-full text-[13px] flex items-center gap-1.5 spring-tap shadow-sm mt-1">
+              <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
+              <span>Создать</span>
+            </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex items-center flex-wrap sm:flex-nowrap gap-2 shrink-0">
             <!-- Theme Preset Switcher -->
             <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Сменить тему (Obsidian / Noir / Daylight)" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
               <i data-lucide="sparkles" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
-              <span id="theme-label" class="hidden md:inline">Obsidian</span>
+              <span id="theme-label">Obsidian</span>
             </button>
 
             <!-- Command Palette Trigger -->
-            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-2 spring-tap">
+            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
-              <span class="hidden sm:inline">Поиск</span>
+              <span>Поиск</span>
               <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">⌘K</kbd>
             </button>
 
             <!-- Cloud Status Button -->
-            <button onclick="openModal('cloudModal')" class="ios-card ios-card-hover px-3.5 py-2 rounded-full text-[12px] font-medium text-white flex items-center gap-2 spring-tap">
+            <button onclick="openModal('cloudModal')" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-white flex items-center gap-1.5 spring-tap">
               <span id="header-cloud-dot" class="w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
               <span id="header-cloud-text" class="max-w-[110px] truncate">Облако</span>
             </button>
 
-            <!-- Primary Action Button -->
-            <button onclick="openCreateModal()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold px-4 py-2 rounded-full text-[13px] flex items-center gap-1.5 spring-tap shadow-sm">
+            <!-- Desktop Primary Action Button -->
+            <button onclick="openCreateModal()" class="hidden sm:flex bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold px-4 py-2 rounded-full text-[13px] items-center gap-1.5 spring-tap shadow-sm">
               <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-              <span class="hidden sm:inline">Создать</span>
+              <span>Создать</span>
             </button>
           </div>
         </header>
@@ -555,10 +601,10 @@
   </div>
 
   <!-- TOAST NOTIFICATION STACK -->
-  <div id="toast-stack" class="fixed top-4 left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+  <div id="toast-stack" style="top: calc(env(safe-area-inset-top, 0px) + 14px);" class="fixed left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
 
   <!-- ==================== MODAL: COMMAND PALETTE (Cmd/Ctrl + K) ==================== -->
-  <div id="cmdModal" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md pt-[10vh] px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
+  <div id="cmdModal" style="padding-top: max(10vh, calc(env(safe-area-inset-top, 0px) + 20px));" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
     <div class="ios-card sheet-animate w-full max-w-lg rounded-[22px] overflow-hidden shadow-2xl border border-white/[0.12]">
       <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
         <i data-lucide="search" class="w-4 h-4 text-[#0A84FF]"></i>
