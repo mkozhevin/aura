@@ -1390,46 +1390,46 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-1.5 px-0.5">
+          <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto max-w-full overflow-x-auto no-scrollbar py-1.5 px-0.5 pr-1">
             <!-- Daily Streak Flame Pill -->
-            <button onclick="openStreakModal()" id="streak-flame-btn" title="Огонёк серии AURA" aria-label="Огонёк серии AURA" class="aura-flame-pill relative ios-card ios-card-hover px-2.5 py-1.5 rounded-full text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
+            <button onclick="openStreakModal()" id="streak-flame-btn" title="Огонёк серии AURA" aria-label="Огонёк серии AURA" class="aura-flame-pill relative ios-card ios-card-hover px-2 sm:px-2.5 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
               <span id="streak-flame-icon" class="text-[13px] leading-none">🔥</span>
               <span id="streak-flame-count">0</span>
             </button>
 
             <!-- Reminders & Notifications Center -->
-            <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
+            <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative ios-card ios-card-hover px-2 sm:px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i data-lucide="bell" class="w-3.5 h-3.5"></i>
               <span id="notif-bell-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF453A] text-white text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm">0</span>
             </button>
 
             <!-- Privacy Mode Toggle (Hide Money) -->
-            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" aria-label="Скрыть или показать суммы" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
+            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" aria-label="Скрыть или показать суммы" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2 sm:px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
             </button>
 
             <!-- 2-Mode Theme Switcher (Mobile/Tablet only; Desktop uses sidebar switcher) -->
-            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему (Carbon / Paper)" aria-label="Переключить тему" class="lg:hidden ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 shrink-0 spring-tap">
+            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему (Carbon / Paper)" aria-label="Переключить тему" class="lg:hidden ios-card ios-card-hover px-2.5 sm:px-3 py-2 rounded-full text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
               <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
               <span id="theme-label">Carbon</span>
             </button>
 
             <!-- Command Palette Trigger -->
-            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-3 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1.5 shrink-0 spring-tap">
+            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-2.5 sm:px-3 py-2 rounded-full text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
               <span>Поиск</span>
               <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">⌘K</kbd>
             </button>
 
             <!-- Profile Menu Button (Mobile/Tablet only; Desktop uses sidebar profile card) -->
-            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="lg:hidden ios-card ios-card-hover pl-1.5 pr-3 py-1.5 rounded-full text-[12px] font-medium text-white flex items-center gap-2 shrink-0 spring-tap">
+            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="lg:hidden ios-card ios-card-hover pl-1.5 pr-2.5 sm:pr-3 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-medium text-white flex items-center gap-1.5 sm:gap-2 shrink-0 spring-tap">
               <span class="relative shrink-0">
                 <span id="header-profile-avatar" class="w-6 h-6 rounded-full aura-cta flex items-center justify-center text-[11px] font-bold uppercase">
                   <i data-lucide="user" class="w-3.5 h-3.5"></i>
                 </span>
                 <span id="header-cloud-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
               </span>
-              <span id="header-cloud-text" class="max-w-[110px] truncate">Войти</span>
+              <span id="header-cloud-text" class="max-w-[72px] sm:max-w-[110px] truncate">Войти</span>
             </button>
 
             <!-- Desktop Primary Action Button -->
@@ -3420,6 +3420,16 @@
       return raw.charAt(0).toUpperCase() + raw.slice(1);
     }
 
+    function pluralizeRu(n, one, few, many) {
+      const num = Math.abs(Math.floor(Number(n) || 0));
+      const mod100 = num % 100;
+      const mod10 = num % 10;
+      if (mod100 >= 11 && mod100 <= 14) return many;
+      if (mod10 === 1) return one;
+      if (mod10 >= 2 && mod10 <= 4) return few;
+      return many;
+    }
+
     function formatShortDate(dateStr) {
       if (!dateStr) return 'Без даты';
       const today = getLocalDateStr();
@@ -4640,7 +4650,7 @@
         }
         if (tone === 'spicy') {
           return {
-            title: habitsCount === 1 ? '🔥 Последняя привычка смотрит на тебя' : `🔥 ${habitsCount} привычки ещё ждут отметку`,
+            title: habitsCount === 1 ? '🔥 Последняя привычка смотрит на тебя' : `🔥 ${habitsCount} ${pluralizeRu(habitsCount, 'привычка', 'привычки', 'привычек')} ещё ${pluralizeRu(habitsCount, 'ждёт', 'ждут', 'ждут')} отметку`,
             body: `${preview}. Не отдавай серию просто так!`
           };
         }
@@ -6667,7 +6677,7 @@
           <div class="aura-day-copy">
             <div class="aura-eyebrow"><span class="aura-live-dot"></span> ${dateLabel}</div>
             <h2>${greeting}!</h2>
-            <p>${todayTasks.length === 0 ? 'Сегодня отличный день, чтобы начать с малого.' : `У тебя ${todayTasks.length - doneToday} ${todayTasks.length - doneToday === 1 ? 'задача' : 'задач'} осталось на сегодня. Двигайся в своём темпе.`}</p>
+            <p>${(() => { const rem = Math.max(0, todayTasks.length - doneToday); if (todayTasks.length === 0) return 'Сегодня отличный день, чтобы начать с малого.'; if (rem === 0) return 'Все задачи на сегодня выполнены. Отличный темп!'; return `У тебя ${rem} ${pluralizeRu(rem, 'задача', 'задачи', 'задач')} ${pluralizeRu(rem, 'осталась', 'осталось', 'осталось')} на сегодня. Двигайся в своём темпе.`; })()}</p>
           </div>
           <div class="aura-hero-progress">
             <div class="aura-progress-ring" style="--progress:${pctToday * 3.6}deg"><span class="${pctToday >= 100 ? 'is-full' : ''}">${pctToday}<small>%</small></span></div>
@@ -6680,7 +6690,7 @@
           <div class="stagger-item stagger-1 mb-5 p-3.5 rounded-[18px] bg-[#FF9F0A]/12 border border-[#FF9F0A]/30 flex flex-wrap items-center justify-between gap-3">
             <div class="flex items-center gap-2.5 text-[13px] text-[#FFD60A]">
               <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-              <span>У вас <strong>${overdueCount}</strong> просроченных задач с прошлых дней</span>
+              <span>У вас <strong>${overdueCount}</strong> ${pluralizeRu(overdueCount, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} с прошлых дней</span>
             </div>
             <button onclick="rescheduleAllOverdue()" class="px-3.5 py-1.5 rounded-full bg-[#FF9F0A] text-black text-[12px] font-semibold spring-tap">
               Перенести на сегодня
@@ -6962,19 +6972,19 @@
         </section>
         <!-- Mode Switcher Tabs -->
         <div class="stagger-item stagger-2 flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div class="inline-flex flex-wrap p-1 rounded-[14px] bg-[#1C1C1E] border border-white/[0.08] gap-1">
-            <button onclick="setTaskMode('date')" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+          <div class="flex items-center p-1 rounded-[14px] bg-[#1C1C1E] border border-white/[0.08] gap-1 max-w-full overflow-x-auto no-scrollbar">
+            <button onclick="setTaskMode('date')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               Календарь
             </button>
-            <button onclick="setTaskMode('backlog')" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('backlog')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               <span>Входящие</span>
               <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-white/[0.08]">${backlogTasks.length}</span>
             </button>
-            <button onclick="setTaskMode('overdue')" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('overdue')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               <span>Просрочено</span>
               ${overdueTasks.length > 0 ? `<span class="text-[10px] font-mono px-1.5 rounded-full bg-[#FF453A]/20 text-[#FF453A]">${overdueTasks.length}</span>` : ''}
             </button>
-            <button onclick="setTaskMode('archive')" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('archive')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               Архив (${archiveTasks.length})
             </button>
           </div>
