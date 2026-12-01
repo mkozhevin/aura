@@ -887,6 +887,37 @@
     .swipe-foreground:hover { background-color: var(--surface-elevated); }
     .swipe-foreground.dragging { transition: none; }
 
+    /* Subtask Reorder & Inline Edit */
+    .subtask-item {
+      position: relative;
+      transition: transform 0.16s ease, opacity 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .subtask-drag-handle {
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .subtask-drag-handle:active { cursor: grabbing; }
+    .subtask-item.subtask-dragging {
+      opacity: 0.45;
+      transform: scale(0.985);
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+    }
+    .subtask-item.subtask-drop-before::before,
+    .subtask-item.subtask-drop-after::after {
+      content: '';
+      position: absolute;
+      left: 8px;
+      right: 8px;
+      height: 2px;
+      border-radius: 999px;
+      background-color: var(--accent);
+      pointer-events: none;
+    }
+    .subtask-item.subtask-drop-before::before { top: -5px; }
+    .subtask-item.subtask-drop-after::after { bottom: -5px; }
+
     /* Range Slider */
     input[type="range"] {
       -webkit-appearance: none;
@@ -4653,6 +4684,7 @@
 
         sheet.addEventListener('touchstart', (e) => {
           if (window.innerWidth >= 640) return;
+          if (subtaskDragActive || (e.target && e.target.closest && e.target.closest('.subtask-drag-handle'))) return;
           if (sheet.scrollTop > 4) return;
           startY = e.touches[0].clientY;
           deltaY = 0;
@@ -8602,24 +8634,13 @@
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none">${escapeHTML(t.notes || '')}</textarea>
           </div>
 
-          <!-- Subtasks -->
+          <!-- Subtasks (Editable & Reorderable on PC and Mobile) -->
           <div class="pt-3 border-t border-white/[0.08]">
-            <div class="text-[12px] font-semibold text-white mb-2.5">Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})</div>
-            <div class="space-y-2 mb-3">
-              ${t.subtasks.map(s => `
-                <div class="flex items-center justify-between gap-2 p-2.5 rounded-[11px] bg-[#2C2C2E]/70">
-                  <div onclick="toggleSubtask('${t.id}', '${s.id}')" class="flex items-center gap-2.5 cursor-pointer flex-1 min-w-0">
-                    <div class="w-4 h-4 rounded-[5px] flex items-center justify-center shrink-0 ${s.done ? 'bg-[#0A84FF] text-white' : 'border border-[#636366]'}">
-                      ${s.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
-                    </div>
-                    <span class="text-[13px] truncate ${s.done ? 'line-through text-[#8E8E93]' : 'text-white'}">${escapeHTML(s.text)}</span>
-                  </div>
-                  <button onclick="deleteSubtask('${t.id}', '${s.id}')" class="text-[#8E8E93] hover:text-[#FF453A] p-1">
-                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              `).join('')}
+            <div class="flex items-center justify-between mb-2.5">
+              <div id="task-subtasks-count" class="text-[12px] font-semibold text-white">Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})</div>
+              ${t.subtasks.length > 1 ? '<span class="text-[10.5px] text-[#8E8E93]">Тяните за ⋮⋮ или меняйте стрелками</span>' : ''}
             </div>
+            <div id="task-subtasks-list" class="space-y-2 mb-3"></div>
 
             <div class="flex items-center gap-2">
               <input id="new-subtask-inp" type="text" placeholder="Добавить шаг..."
@@ -8632,7 +8653,184 @@
           </div>
         </div>
       `;
-      if (window.lucide) lucide.createIcons();
+      renderTaskSubtasksList(t.id);
+      if (window.lucide) {
+        try { lucide.createIcons({ root: body }); } catch (e) { lucide.createIcons(); }
+      }
+    }
+
+    let subtaskDragActive = false;
+
+    function renderTaskSubtasksList(taskId) {
+      const t = state.tasks.find(x => x.id === taskId);
+      const listEl = document.getElementById('task-subtasks-list');
+      const countEl = document.getElementById('task-subtasks-count');
+      if (!t || !listEl) return;
+      if (!Array.isArray(t.subtasks)) t.subtasks = [];
+
+      if (countEl) {
+        countEl.textContent = `Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})`;
+      }
+
+      const total = t.subtasks.length;
+      listEl.innerHTML = t.subtasks.map((s, idx) => `
+        <div class="subtask-item flex items-center gap-1.5 p-2 rounded-[11px] bg-[#2C2C2E]/70 border border-white/[0.04]"
+          data-sub-id="${s.id}" data-sub-idx="${idx}" draggable="true">
+          <div class="subtask-drag-handle p-1 text-[#8E8E93] hover:text-white shrink-0" title="Перетащить" aria-label="Перетащить подзадачу">
+            <i data-lucide="grip-vertical" class="w-3.5 h-3.5"></i>
+          </div>
+          <button type="button" onclick="toggleSubtask('${t.id}', '${s.id}')" aria-label="Отметить подзадачу"
+            class="w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 transition-colors spring-tap ${s.done ? 'bg-[#0A84FF] text-white' : 'border border-[#636366] hover:border-[#0A84FF]'}">
+            ${s.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+          </button>
+          <input type="text" value="${escapeHTML(s.text)}" data-orig="${escapeHTML(s.text)}"
+            aria-label="Текст подзадачи"
+            onchange="updateSubtaskText('${t.id}', '${s.id}', this)"
+            onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); } else if(event.key==='Escape'){ this.value = this.dataset.orig || ''; this.blur(); }"
+            class="flex-1 min-w-0 bg-transparent rounded-md px-1.5 py-0.5 text-[13px] focus:outline-none focus:bg-black/15 transition-colors ${s.done ? 'line-through text-[#8E8E93]' : 'text-white'}" />
+          <div class="flex items-center gap-0.5 shrink-0">
+            ${total > 1 ? `
+              <button type="button" onclick="moveSubtask('${t.id}', '${s.id}', -1)" ${idx === 0 ? 'disabled' : ''}
+                title="Переместить выше" aria-label="Переместить выше"
+                class="p-1 text-[#8E8E93] hover:text-white disabled:opacity-25 disabled:pointer-events-none spring-tap">
+                <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+              </button>
+              <button type="button" onclick="moveSubtask('${t.id}', '${s.id}', 1)" ${idx === total - 1 ? 'disabled' : ''}
+                title="Переместить ниже" aria-label="Переместить ниже"
+                class="p-1 text-[#8E8E93] hover:text-white disabled:opacity-25 disabled:pointer-events-none spring-tap">
+                <i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>
+              </button>
+            ` : ''}
+            <button type="button" onclick="deleteSubtask('${t.id}', '${s.id}')" title="Удалить подзадачу" aria-label="Удалить подзадачу"
+              class="text-[#8E8E93] hover:text-[#FF453A] p-1 spring-tap">
+              <i data-lucide="x" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+        </div>
+      `).join('');
+
+      if (window.lucide) {
+        try { lucide.createIcons({ root: listEl }); } catch (e) { lucide.createIcons(); }
+      }
+      bindSubtaskDragAndDrop(listEl, taskId);
+    }
+
+    function bindSubtaskDragAndDrop(listEl, taskId) {
+      if (!listEl) return;
+      let draggedId = null;
+      let dropTargetId = null;
+      let dropPos = 'after';
+
+      function clearDropMarkers() {
+        listEl.querySelectorAll('.subtask-item').forEach(el => {
+          el.classList.remove('subtask-dragging', 'subtask-drop-before', 'subtask-drop-after');
+        });
+      }
+
+      listEl.querySelectorAll('.subtask-item').forEach(item => {
+        const subId = item.dataset.subId;
+
+        // Desktop HTML5 Drag & Drop
+        item.addEventListener('dragstart', (e) => {
+          if (document.activeElement && item.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') {
+            e.preventDefault();
+            return;
+          }
+          draggedId = subId;
+          subtaskDragActive = true;
+          item.classList.add('subtask-dragging');
+          if (e.dataTransfer) {
+            e.dataTransfer.effectAllowed = 'move';
+            try { e.dataTransfer.setData('text/plain', subId); } catch (err) {}
+          }
+        });
+
+        item.addEventListener('dragover', (e) => {
+          if (!draggedId || draggedId === subId) return;
+          e.preventDefault();
+          if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+          const rect = item.getBoundingClientRect();
+          const before = (e.clientY - rect.top) < rect.height / 2;
+          listEl.querySelectorAll('.subtask-item').forEach(el => {
+            el.classList.remove('subtask-drop-before', 'subtask-drop-after');
+          });
+          item.classList.add(before ? 'subtask-drop-before' : 'subtask-drop-after');
+          dropTargetId = subId;
+          dropPos = before ? 'before' : 'after';
+        });
+
+        item.addEventListener('drop', (e) => {
+          e.preventDefault();
+          const fromId = draggedId;
+          const toId = dropTargetId || subId;
+          const pos = dropPos;
+          draggedId = null;
+          dropTargetId = null;
+          subtaskDragActive = false;
+          clearDropMarkers();
+          if (fromId && toId && fromId !== toId) {
+            reorderSubtask(taskId, fromId, toId, pos);
+          }
+        });
+
+        item.addEventListener('dragend', () => {
+          draggedId = null;
+          dropTargetId = null;
+          subtaskDragActive = false;
+          clearDropMarkers();
+        });
+
+        // Mobile Touch Drag via Grip Handle
+        const handle = item.querySelector('.subtask-drag-handle');
+        if (handle) {
+          handle.addEventListener('touchstart', (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            e.stopPropagation();
+            draggedId = subId;
+            dropTargetId = null;
+            subtaskDragActive = true;
+            item.classList.add('subtask-dragging');
+            triggerHaptic(8);
+          }, { passive: true });
+
+          handle.addEventListener('touchmove', (e) => {
+            if (!draggedId || !e.touches || e.touches.length !== 1) return;
+            e.preventDefault();
+            e.stopPropagation();
+            const touch = e.touches[0];
+            const elAtPoint = document.elementFromPoint(touch.clientX, touch.clientY);
+            const overItem = elAtPoint?.closest ? elAtPoint.closest('.subtask-item') : null;
+            listEl.querySelectorAll('.subtask-item').forEach(el => {
+              el.classList.remove('subtask-drop-before', 'subtask-drop-after');
+            });
+            if (overItem && listEl.contains(overItem) && overItem.dataset.subId !== draggedId) {
+              const rect = overItem.getBoundingClientRect();
+              const before = (touch.clientY - rect.top) < rect.height / 2;
+              overItem.classList.add(before ? 'subtask-drop-before' : 'subtask-drop-after');
+              dropTargetId = overItem.dataset.subId;
+              dropPos = before ? 'before' : 'after';
+            }
+          }, { passive: false });
+
+          function finishTouchDrag(e) {
+            if (!draggedId) return;
+            if (e) e.stopPropagation();
+            const fromId = draggedId;
+            const toId = dropTargetId;
+            const pos = dropPos;
+            draggedId = null;
+            dropTargetId = null;
+            subtaskDragActive = false;
+            clearDropMarkers();
+            if (fromId && toId && fromId !== toId) {
+              reorderSubtask(taskId, fromId, toId, pos);
+            }
+          }
+
+          handle.addEventListener('touchend', finishTouchDrag, { passive: true });
+          handle.addEventListener('touchcancel', finishTouchDrag, { passive: true });
+        }
+      });
     }
 
     function updateTaskField(taskId, field, value) {
@@ -8652,9 +8850,61 @@
       if (!t) return;
       if (!Array.isArray(t.subtasks)) t.subtasks = [];
       t.subtasks.push({ id: makeId('st'), text, done: false });
+      inp.value = '';
       saveState();
-      openTaskDetail(taskId);
-      renderCurrentView();
+      renderTaskSubtasksList(taskId);
+      renderCurrentView(false);
+      inp.focus();
+    }
+
+    function updateSubtaskText(taskId, subId, inputEl) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks)) return;
+      const s = t.subtasks.find(x => x.id === subId);
+      if (!s) return;
+      const nextText = String(inputEl?.value ?? '').trim();
+      if (!nextText) {
+        if (inputEl) inputEl.value = s.text;
+        return;
+      }
+      if (nextText === s.text) return;
+      s.text = nextText;
+      if (inputEl) inputEl.dataset.orig = nextText;
+      saveState();
+      renderCurrentView(false);
+    }
+
+    function moveSubtask(taskId, subId, delta) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks)) return;
+      const idx = t.subtasks.findIndex(x => x.id === subId);
+      const nextIdx = idx + delta;
+      if (idx === -1 || nextIdx < 0 || nextIdx >= t.subtasks.length) return;
+      const [moved] = t.subtasks.splice(idx, 1);
+      t.subtasks.splice(nextIdx, 0, moved);
+      saveState();
+      triggerHaptic(8);
+      renderTaskSubtasksList(taskId);
+      renderCurrentView(false);
+    }
+
+    function reorderSubtask(taskId, fromId, toId, position = 'after') {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks)) return;
+      const fromIdx = t.subtasks.findIndex(x => x.id === fromId);
+      if (fromIdx === -1) return;
+      const [moved] = t.subtasks.splice(fromIdx, 1);
+      let toIdx = t.subtasks.findIndex(x => x.id === toId);
+      if (toIdx === -1) {
+        t.subtasks.push(moved);
+      } else {
+        if (position === 'after') toIdx += 1;
+        t.subtasks.splice(toIdx, 0, moved);
+      }
+      saveState();
+      triggerHaptic(10);
+      renderTaskSubtasksList(taskId);
+      renderCurrentView(false);
     }
 
     function toggleSubtask(taskId, subId) {
@@ -8664,8 +8914,8 @@
       if (!s) return;
       s.done = !s.done;
       saveState();
-      openTaskDetail(taskId);
-      renderCurrentView();
+      renderTaskSubtasksList(taskId);
+      renderCurrentView(false);
     }
 
     function deleteSubtask(taskId, subId) {
@@ -8673,8 +8923,8 @@
       if (!t) return;
       t.subtasks = t.subtasks.filter(x => x.id !== subId);
       saveState();
-      openTaskDetail(taskId);
-      renderCurrentView();
+      renderTaskSubtasksList(taskId);
+      renderCurrentView(false);
     }
 
     // Command Palette (Ctrl+K / Cmd+K)
