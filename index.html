@@ -2,6 +2,7 @@
 <html lang="ru" data-theme="carbon" class="dark">
 <head>
   <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval' https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://cdn.tailwindcss.com https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self';" />
   <script>
     (function () {
       try {
@@ -308,7 +309,9 @@
     .bg-\[\#2C2C2E\]\/75,
     .bg-\[\#2C2C2E\]\/70,
     .bg-\[\#2C2C2E\]\/65,
+    .bg-\[\#2C2C2E\]\/60,
     .bg-\[\#2C2C2E\]\/55,
+    .bg-\[\#2C2C2E\]\/50,
     .bg-\[\#2C2C2E\]\/40 {
       background-color: var(--surface-subtle) !important;
     }
@@ -345,6 +348,8 @@
     .text-\[\#30D158\] { color: var(--green) !important; }
     .text-\[\#FF9F0A\] { color: var(--amber) !important; }
     .text-\[\#FF453A\] { color: var(--red) !important; }
+    html[data-theme="paper"] .text-\[\#64D2FF\] { color: #0284C7 !important; }
+    html[data-theme="paper"] .text-\[\#BF5AF2\] { color: #9333EA !important; }
     .bg-\[\#FF453A\] { background-color: var(--red) !important; color: #FFFFFF !important; }
     .bg-\[\#FF453A\] span { color: #FFFFFF !important; }
     .bg-\[\#30D158\] { background-color: var(--green) !important; color: #FFFFFF !important; }
@@ -1288,7 +1293,7 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-0.5">
+          <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-1.5 px-0.5">
             <!-- Daily Streak Flame Pill -->
             <button onclick="openStreakModal()" id="streak-flame-btn" title="Огонёк серии AURA" aria-label="Огонёк серии AURA" class="aura-flame-pill relative ios-card ios-card-hover px-2.5 py-1.5 rounded-full text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
               <span id="streak-flame-icon" class="text-[13px] leading-none">🔥</span>
@@ -1298,7 +1303,7 @@
             <!-- Reminders & Notifications Center -->
             <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-              <span id="notif-bell-badge" class="hidden absolute -top-1 -right-1 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF453A] text-white text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm">0</span>
+              <span id="notif-bell-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF453A] text-white text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm">0</span>
             </button>
 
             <!-- Privacy Mode Toggle (Hide Money) -->
@@ -1642,9 +1647,31 @@
     let confirmPurgeTracesPending = false;
     let sessionExpiredNoticeShown = false;
     let currentSessionAal = 'aal1';
+    const APP_LOCK_ATTEMPTS_KEY = 'aura_app_lock_attempts_v1';
     let appLockIdleTimer = null;
-    let appLockFailedAttempts = 0;
-    let appLockCooldownUntil = 0;
+
+    function getAppLockAttemptState() {
+      try {
+        const raw = safeStorageGet(APP_LOCK_ATTEMPTS_KEY);
+        if (!raw) return { fails: 0, strikes: 0, cooldownUntil: 0 };
+        const p = JSON.parse(raw);
+        return {
+          fails: Number(p?.fails) || 0,
+          strikes: Number(p?.strikes) || 0,
+          cooldownUntil: Number(p?.cooldownUntil) || 0
+        };
+      } catch (e) {
+        return { fails: 0, strikes: 0, cooldownUntil: 0 };
+      }
+    }
+
+    function saveAppLockAttemptState(st) {
+      safeStorageSet(APP_LOCK_ATTEMPTS_KEY, JSON.stringify({
+        fails: Number(st?.fails) || 0,
+        strikes: Number(st?.strikes) || 0,
+        cooldownUntil: Number(st?.cooldownUntil) || 0
+      }));
+    }
 
     function getAppLockConfig() {
       try {
@@ -1653,6 +1680,7 @@
         const cfg = JSON.parse(raw);
         if (cfg && cfg.enabled && typeof cfg.hash === 'string' && typeof cfg.salt === 'string') {
           return {
+            v: Number(cfg.v) === 2 ? 2 : 1,
             enabled: true,
             hash: cfg.hash,
             salt: cfg.salt,
@@ -1663,7 +1691,7 @@
       return null;
     }
 
-    async function computeSaltedPinHash(pin, salt) {
+    async function computeLegacyPinHashV1(pin, salt) {
       const payload = `aura-pin-v1:${salt}:${String(pin || '')}`;
       if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
         const data = new TextEncoder().encode(payload);
@@ -1680,6 +1708,29 @@
         h2 = Math.imul(h2, 0x85ebca6b);
       }
       return (h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0');
+    }
+
+    async function computeSaltedPinHash(pin, salt, version = 2) {
+      if (version === 1) return computeLegacyPinHashV1(pin, salt);
+      if (window.crypto && window.crypto.subtle && typeof TextEncoder !== 'undefined') {
+        try {
+          const enc = new TextEncoder();
+          const keyMat = await window.crypto.subtle.importKey(
+            'raw',
+            enc.encode(`aura-pin-v2:${String(pin || '')}`),
+            'PBKDF2',
+            false,
+            ['deriveBits']
+          );
+          const bits = await window.crypto.subtle.deriveBits(
+            { name: 'PBKDF2', salt: enc.encode(String(salt || '')), iterations: 100000, hash: 'SHA-256' },
+            keyMat,
+            256
+          );
+          return Array.from(new Uint8Array(bits)).map(b => b.toString(16).padStart(2, '0')).join('');
+        } catch (e) {}
+      }
+      return computeLegacyPinHashV1(pin, salt);
     }
 
     function lockAppNow(reason = 'manual') {
@@ -1731,14 +1782,16 @@
         return;
       }
       const salt = makeId('salt');
-      const hash = await computeSaltedPinHash(pin, salt);
+      const hash = await computeSaltedPinHash(pin, salt, 2);
       safeStorageSet(APP_LOCK_KEY, JSON.stringify({
+        v: 2,
         enabled: true,
         salt,
         hash,
         timeoutMins: Number.isFinite(timeoutMins) ? timeoutMins : 5,
         updatedAt: Date.now()
       }));
+      saveAppLockAttemptState({ fails: 0, strikes: 0, cooldownUntil: 0 });
       appLockSetupOpen = false;
       resetAppLockIdleTimer();
       renderCloudModalBody();
@@ -1777,16 +1830,30 @@
       const errEl = document.getElementById('app-lock-err');
       const inp = document.getElementById('app-lock-pin-input');
       const now = Date.now();
-      if (now < appLockCooldownUntil) {
-        const secs = Math.ceil((appLockCooldownUntil - now) / 1000);
+      const attemptState = getAppLockAttemptState();
+      if (now < attemptState.cooldownUntil) {
+        const secs = Math.ceil((attemptState.cooldownUntil - now) / 1000);
         if (errEl) { errEl.textContent = `Слишком много попыток. Повторите через ${secs} с.`; errEl.classList.remove('hidden'); }
         return;
       }
       const pin = (inp?.value || '').trim();
-      const candidateHash = await computeSaltedPinHash(pin, cfg.salt);
+      const candidateHash = await computeSaltedPinHash(pin, cfg.salt, cfg.v);
       if (candidateHash === cfg.hash) {
-        appLockFailedAttempts = 0;
-        appLockCooldownUntil = 0;
+        saveAppLockAttemptState({ fails: 0, strikes: 0, cooldownUntil: 0 });
+        // Transparently upgrade legacy v1 SHA-256 PIN to v2 PBKDF2 (100k iterations)
+        if (cfg.v !== 2) {
+          try {
+            const newHash = await computeSaltedPinHash(pin, cfg.salt, 2);
+            safeStorageSet(APP_LOCK_KEY, JSON.stringify({
+              v: 2,
+              enabled: true,
+              salt: cfg.salt,
+              hash: newHash,
+              timeoutMins: cfg.timeoutMins,
+              updatedAt: Date.now()
+            }));
+          } catch (e) {}
+        }
         if (errEl) errEl.classList.add('hidden');
         if (inp) inp.value = '';
         document.documentElement.classList.remove('aura-locked-boot');
@@ -1795,16 +1862,21 @@
         resetAppLockIdleTimer();
         triggerHaptic(10);
       } else {
-        appLockFailedAttempts += 1;
-        if (appLockFailedAttempts >= 5) {
-          appLockCooldownUntil = Date.now() + 30000;
-          appLockFailedAttempts = 0;
+        attemptState.fails += 1;
+        let lockMsg = 'Неверный PIN-код.';
+        if (attemptState.fails >= 5) {
+          attemptState.strikes += 1;
+          attemptState.fails = 0;
+          const penaltySecs = attemptState.strikes === 1 ? 30 : attemptState.strikes === 2 ? 120 : 300;
+          attemptState.cooldownUntil = Date.now() + penaltySecs * 1000;
+          lockMsg = penaltySecs >= 60
+            ? `5 неверных попыток. Повторите через ${Math.round(penaltySecs / 60)} мин.`
+            : `5 неверных попыток. Повторите через ${penaltySecs} секунд.`;
         }
+        saveAppLockAttemptState(attemptState);
         if (inp) { inp.value = ''; inp.focus(); }
         if (errEl) {
-          errEl.textContent = appLockCooldownUntil > Date.now()
-            ? '5 неверных попыток. Повторите через 30 секунд.'
-            : 'Неверный PIN-код.';
+          errEl.textContent = lockMsg;
           errEl.classList.remove('hidden');
         }
         triggerHaptic(20);
@@ -2196,7 +2268,11 @@
             ...(Array.isArray(localSt.streakMeta?.celebratedDates) ? localSt.streakMeta.celebratedDates : []),
             ...(Array.isArray(remoteSt.streakMeta?.celebratedDates) ? remoteSt.streakMeta.celebratedDates : [])
           ])).slice(-60)
-        }
+        },
+        notifPrefs: (Number(localSt.notifPrefsUpdatedAt) || 0) >= (Number(remoteSt.notifPrefsUpdatedAt) || 0)
+          ? (localSt.notifPrefs || remoteSt.notifPrefs || null)
+          : (remoteSt.notifPrefs || localSt.notifPrefs || null),
+        notifPrefsUpdatedAt: Math.max(Number(localSt.notifPrefsUpdatedAt) || 0, Number(remoteSt.notifPrefsUpdatedAt) || 0)
       });
     }
 
@@ -3381,7 +3457,9 @@
           celebratedDates: Array.isArray(raw.streakMeta?.celebratedDates)
             ? Array.from(new Set(raw.streakMeta.celebratedDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))).slice(-60)
             : []
-        }
+        },
+        notifPrefs: (raw.notifPrefs && typeof raw.notifPrefs === 'object' && !Array.isArray(raw.notifPrefs)) ? raw.notifPrefs : null,
+        notifPrefsUpdatedAt: Number(raw.notifPrefsUpdatedAt) || 0
       };
     }
 
@@ -3744,7 +3822,7 @@
         frozenSet.add(yesterday);
         freezesUsed = frozenSet.size;
         freezesAvailable = Math.max(0, Math.min(2, totalEarnedFreezes - freezesUsed));
-        safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        setTimeout(() => { try { saveState(); } catch (e) {} }, 0);
         showToast('❄️ Заморозка автоматически спасла твой огонёк за вчера!', 'blue');
       }
 
@@ -3899,6 +3977,9 @@
       state.streakMeta.celebratedDates.push(today);
       state.streakMeta.celebratedDates = state.streakMeta.celebratedDates.slice(-60);
       safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+      if (currentUser?.id && !state.isDemo) {
+        markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
+      }
 
       playFlameCelebrationChime();
       triggerHaptic(22);
@@ -4078,8 +4159,10 @@
       };
       try {
         const raw = safeStorageGet(NOTIF_PREFS_KEY);
-        if (!raw) return def;
-        const parsed = JSON.parse(raw);
+        const localParsed = raw ? JSON.parse(raw) : null;
+        const syncedParsed = (typeof state === 'object' && state && state.notifPrefs && typeof state.notifPrefs === 'object') ? state.notifPrefs : null;
+        const parsed = syncedParsed || localParsed;
+        if (!parsed) return def;
         if (!parsed || typeof parsed !== 'object') return def;
         const cleanTime = (v, fb) => (/^\d{2}:\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : fb);
         const tone = ['calm', 'energetic', 'spicy'].includes(parsed.reminderTone) ? parsed.reminderTone : 'energetic';
@@ -4106,6 +4189,11 @@
     function saveNotificationPrefs(next) {
       const merged = { ...getNotificationPrefs(), ...next };
       safeStorageSet(NOTIF_PREFS_KEY, JSON.stringify(merged));
+      if (typeof state === 'object' && state) {
+        state.notifPrefs = merged;
+        state.notifPrefsUpdatedAt = Date.now();
+        saveState();
+      }
       updateNotificationBadgeUI();
       if (merged.enabled) {
         runNotificationCheck();
@@ -4305,8 +4393,11 @@
 
     async function dispatchSystemPush(title, body, tag = 'aura-reminder') {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      const isLocked = document.body.classList.contains('aura-app-locked') || document.documentElement.classList.contains('aura-locked-boot');
+      const safeTitle = isLocked ? 'AURA — Новое напоминание' : title;
+      const safeBody = isLocked ? 'Откройте приложение и введите PIN-код, чтобы посмотреть детали.' : body;
       const options = {
-        body,
+        body: safeBody,
         icon: './icon-192.png',
         badge: './icon-192.png',
         tag,
@@ -4317,13 +4408,13 @@
         if ('serviceWorker' in navigator) {
           const reg = await navigator.serviceWorker.getRegistration();
           if (reg && typeof reg.showNotification === 'function') {
-            await reg.showNotification(title, options);
+            await reg.showNotification(safeTitle, options);
             return;
           }
         }
       } catch (e) {}
       try {
-        new Notification(title, options);
+        new Notification(safeTitle, options);
       } catch (e) {}
     }
 
@@ -6754,7 +6845,7 @@
               <div class="min-w-0">
                 <div class="text-[14px] font-medium text-white truncate">${escapeHTML(tx.note || tx.category)}</div>
                 <div class="text-[11px] text-[#8E8E93] truncate">
-                  ${escapeHTML(tx.category)} • ${escapeHTML(walletNameMap[tx.walletId] || '')} ${isTr ? `→ ${escapeHTML(walletNameMap[tx.toWalletId] || '')}` : ''} • ${tx.date}
+                  ${escapeHTML(tx.category)} • ${escapeHTML(walletNameMap[tx.walletId] || tx.walletNameFallback || 'Удалённый счёт')} ${isTr ? `→ ${escapeHTML(walletNameMap[tx.toWalletId] || tx.toWalletNameFallback || 'Удалённый счёт')}` : ''} • ${tx.date}
                 </div>
               </div>
             </div>
@@ -8226,11 +8317,39 @@
         return;
       }
       captureUndoSnapshot();
+      const deletedWallet = state.wallets.find(w => w.id === walletId);
+      const deletedName = deletedWallet ? `${deletedWallet.icon} ${deletedWallet.name}` : 'Удалённый счёт';
       state.wallets = state.wallets.filter(w => w.id !== walletId);
+      const fallbackWalletId = state.wallets[0]?.id || '';
+
+      (state.transactions || []).forEach(tx => {
+        if (tx.walletId === walletId && !tx.walletNameFallback) tx.walletNameFallback = deletedName;
+        if (tx.toWalletId === walletId && !tx.toWalletNameFallback) tx.toWalletNameFallback = deletedName;
+      });
+
+      let reassignedSubs = 0;
+      (state.subscriptions || []).forEach(sub => {
+        if (sub.walletId === walletId && fallbackWalletId) {
+          sub.walletId = fallbackWalletId;
+          reassignedSubs++;
+        }
+      });
+
+      let unlinkedGoals = 0;
+      (state.goals || []).forEach(g => {
+        if (g.linkedWalletId === walletId) {
+          g.linkedWalletId = '';
+          unlinkedGoals++;
+        }
+      });
+
       if (financeWalletFilter === walletId) financeWalletFilter = 'all';
       saveState();
       closeModal('createModal');
-      showToast('Счёт удалён', 'red', true);
+      const notes = [];
+      if (reassignedSubs > 0) notes.push(`подписки (${reassignedSubs}) перенесены`);
+      if (unlinkedGoals > 0) notes.push(`цели (${unlinkedGoals}) отвязаны`);
+      showToast(notes.length ? `Счёт удалён • ${notes.join(', ')}` : 'Счёт удалён', 'red', true);
       renderCurrentView(false);
     }
 
@@ -8413,7 +8532,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Счёт / Кошелёк</label>
-              <select id="e-tx-wallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+              <select id="e-tx-wallet" onchange="ensureDistinctTransferTarget('edit')" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
                 ${state.wallets.map(w => `<option value="${w.id}" ${tx.walletId === w.id ? 'selected' : ''}>${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
               </select>
             </div>
@@ -8449,6 +8568,12 @@
       const type = document.querySelector('input[name="eTxType"]:checked').value;
       const amount = parseFormattedMoney(document.getElementById('e-tx-amount').value);
       if (!amount || amount <= 0) return;
+      const nextWalletId = document.getElementById('e-tx-wallet').value;
+      const nextToWalletId = document.getElementById('e-tx-towallet')?.value || '';
+      if (type === 'transfer' && (!nextToWalletId || nextWalletId === nextToWalletId)) {
+        showToast('Выберите разные счета для перевода', 'orange');
+        return;
+      }
 
       tx.type = type;
       tx.amount = amount;
@@ -8716,7 +8841,7 @@
       document.getElementById('create-modal-heading').textContent = `Лимит: ${cat}`;
       document.getElementById('create-segments').classList.add('hidden');
       document.getElementById('create-form-body').innerHTML = `
-        <form onsubmit="saveCategoryBudget(event, '${escapeHTML(cat)}')" class="space-y-4">
+        <form onsubmit="saveCategoryBudget(event, ${escapeJsAttr(cat)})" class="space-y-4">
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">Месячный лимит расходов (₽)</label>
             <input id="budget-limit-input" type="text" inputmode="numeric" autocomplete="off" required
@@ -9048,7 +9173,7 @@
             <div class="grid grid-cols-2 gap-3">
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Счёт / Кошелёк</label>
-                <select id="f-tx-wallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
+                <select id="f-tx-wallet" onchange="ensureDistinctTransferTarget('create')" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
                   ${state.wallets.map(w => `<option value="${w.id}">${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
                 </select>
               </div>
@@ -9180,9 +9305,20 @@
       if (toWrap) toWrap.classList.toggle('hidden', !isTransfer);
     }
 
+    function ensureDistinctTransferTarget(mode = 'create') {
+      const fromEl = document.getElementById(mode === 'edit' ? 'e-tx-wallet' : 'f-tx-wallet');
+      const toEl = document.getElementById(mode === 'edit' ? 'e-tx-towallet' : 'f-tx-towallet');
+      if (!fromEl || !toEl || state.wallets.length < 2) return;
+      if (fromEl.value === toEl.value) {
+        const alt = state.wallets.find(w => w.id !== fromEl.value);
+        if (alt) toEl.value = alt.id;
+      }
+    }
+
     function handleTxTypeChange(txType, mode = 'create') {
       const isTransfer = txType === 'transfer';
       toggleTransferField(isTransfer);
+      if (isTransfer) ensureDistinctTransferTarget(mode);
 
       const catSelect = document.getElementById(mode === 'edit' ? 'e-tx-cat' : 'f-tx-cat');
       if (catSelect && !isTransfer) {
@@ -9253,6 +9389,10 @@
       const category = type === 'transfer' ? 'Перевод' : document.getElementById('f-tx-cat').value;
       const note = document.getElementById('f-tx-note').value.trim();
       if (!amount || amount <= 0) return;
+      if (type === 'transfer' && (!toWalletId || walletId === toWalletId)) {
+        showToast('Выберите разные счета для перевода', 'orange');
+        return;
+      }
 
       state.transactions.unshift({
         id: makeId('tx'),
@@ -9459,11 +9599,10 @@
             class="w-[18px] h-[18px] rounded-[5px] flex items-center justify-center shrink-0 transition-colors spring-tap ${s.done ? 'bg-[#0A84FF] text-white' : 'border border-[#636366] hover:border-[#0A84FF]'}">
             ${s.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
           </button>
-          <input type="text" value="${escapeHTML(s.text)}" data-orig="${escapeHTML(s.text)}"
-            aria-label="Текст подзадачи"
-            onchange="updateSubtaskText('${t.id}', '${s.id}', this)"
-            onkeydown="if(event.key==='Enter'){ event.preventDefault(); this.blur(); } else if(event.key==='Escape'){ this.value = this.dataset.orig || ''; this.blur(); }"
-            class="flex-1 min-w-0 bg-transparent rounded-md px-1.5 py-0.5 text-[13px] focus:outline-none focus:bg-black/15 transition-colors ${s.done ? 'line-through text-[#8E8E93]' : 'text-white'}" />
+          <span role="button" tabindex="0" title="Нажмите, чтобы редактировать"
+            onclick="startSubtaskInlineEdit('${t.id}', '${s.id}', this)"
+            onkeydown="if(event.key==='Enter'||event.key===' '){ event.preventDefault(); startSubtaskInlineEdit('${t.id}', '${s.id}', this); }"
+            class="flex-1 min-w-0 cursor-text rounded-md px-1.5 py-0.5 text-[13.5px] leading-snug break-words hover:bg-black/10 transition-colors ${s.done ? 'line-through text-[#8E8E93]' : 'text-white'}">${escapeHTML(s.text)}</span>
           <div class="flex items-center gap-0.5 shrink-0">
             ${total > 1 ? `
               <button type="button" onclick="moveSubtask('${t.id}', '${s.id}', -1)" ${idx === 0 ? 'disabled' : ''}
@@ -9633,19 +9772,57 @@
       inp.focus();
     }
 
+    function startSubtaskInlineEdit(taskId, subId, spanEl) {
+      const t = state.tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks) || !spanEl) return;
+      const s = t.subtasks.find(x => x.id === subId);
+      if (!s) return;
+
+      const input = document.createElement('input');
+      input.type = 'text';
+      input.value = s.text;
+      input.setAttribute('aria-label', 'Редактировать подзадачу');
+      input.className = 'flex-1 min-w-0 bg-[#1C1C1E] rounded-md px-2 py-0.5 text-[16px] sm:text-[13.5px] text-white focus:outline-none ring-1 ring-[#0A84FF]/60';
+
+      let finished = false;
+      function finish(commit) {
+        if (finished) return;
+        finished = true;
+        if (commit) {
+          const nextText = input.value.trim();
+          if (nextText && nextText !== s.text) {
+            s.text = nextText;
+            saveState();
+            renderCurrentView(false);
+          }
+        }
+        renderTaskSubtasksList(taskId);
+      }
+
+      input.addEventListener('blur', () => finish(true));
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          finish(true);
+        } else if (e.key === 'Escape') {
+          e.preventDefault();
+          finish(false);
+        }
+      });
+
+      spanEl.replaceWith(input);
+      input.focus();
+      try { input.setSelectionRange(input.value.length, input.value.length); } catch (e) {}
+    }
+
     function updateSubtaskText(taskId, subId, inputEl) {
       const t = state.tasks.find(x => x.id === taskId);
       if (!t || !Array.isArray(t.subtasks)) return;
       const s = t.subtasks.find(x => x.id === subId);
       if (!s) return;
       const nextText = String(inputEl?.value ?? '').trim();
-      if (!nextText) {
-        if (inputEl) inputEl.value = s.text;
-        return;
-      }
-      if (nextText === s.text) return;
+      if (!nextText || nextText === s.text) return;
       s.text = nextText;
-      if (inputEl) inputEl.dataset.orig = nextText;
       saveState();
       renderCurrentView(false);
     }
