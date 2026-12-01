@@ -3430,6 +3430,87 @@
       return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' });
     }
 
+    function formatTime24(dateObj = new Date()) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      if (Number.isNaN(d.getTime())) return '00:00';
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function formatDateTime24(dateObj = new Date()) {
+      const d = dateObj instanceof Date ? dateObj : new Date(dateObj);
+      if (Number.isNaN(d.getTime())) return '';
+      const dd = String(d.getDate()).padStart(2, '0');
+      const mm = String(d.getMonth() + 1).padStart(2, '0');
+      return `${dd}.${mm}, ${formatTime24(d)}`;
+    }
+
+    function normalizeTime24(rawValue, fallback = '') {
+      const str = String(rawValue ?? '').trim();
+      if (!str) return fallback;
+      const ampmMatch = str.match(/^(\d{1,2})(?::(\d{1,2}))?\s*([ap]m)$/i);
+      if (ampmMatch) {
+        let h = parseInt(ampmMatch[1], 10);
+        let m = parseInt(ampmMatch[2] || '0', 10);
+        const meridiem = ampmMatch[3].toLowerCase();
+        if (meridiem === 'pm' && h < 12) h += 12;
+        if (meridiem === 'am' && h === 12) h = 0;
+        h = Math.min(23, Math.max(0, h));
+        m = Math.min(59, Math.max(0, m));
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+      if (str.includes(':')) {
+        const parts = str.split(':');
+        const hRaw = (parts[0] || '').replace(/\D/g, '');
+        const mRaw = (parts[1] || '').replace(/\D/g, '');
+        if (!hRaw && !mRaw) return fallback;
+        const h = Math.min(23, Math.max(0, parseInt(hRaw || '0', 10)));
+        const m = Math.min(59, Math.max(0, parseInt(mRaw || '0', 10)));
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+      const digits = str.replace(/\D/g, '');
+      if (!digits) return fallback;
+      let h = 0;
+      let m = 0;
+      if (digits.length <= 2) {
+        h = parseInt(digits, 10);
+      } else if (digits.length === 3) {
+        h = parseInt(digits.slice(0, 1), 10);
+        m = parseInt(digits.slice(1, 3), 10);
+      } else {
+        h = parseInt(digits.slice(0, 2), 10);
+        m = parseInt(digits.slice(2, 4), 10);
+      }
+      h = Math.min(23, Math.max(0, h));
+      m = Math.min(59, Math.max(0, m));
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+    }
+
+    function formatTime24Input(el) {
+      if (!el) return;
+      const raw = String(el.value || '');
+      const cleaned = raw.replace(/[^\d:]/g, '');
+      if (!cleaned) {
+        el.value = '';
+        return;
+      }
+      if (cleaned.includes(':')) {
+        const colonIdx = cleaned.indexOf(':');
+        const h = cleaned.slice(0, colonIdx).replace(/\D/g, '').slice(0, 2);
+        const m = cleaned.slice(colonIdx + 1).replace(/\D/g, '').slice(0, 2);
+        el.value = `${h}:${m}`;
+        return;
+      }
+      const digits = cleaned.slice(0, 4);
+      if (digits.length <= 1) {
+        el.value = digits;
+      } else if (digits.length === 2) {
+        const first = parseInt(digits[0], 10);
+        el.value = first >= 3 ? `0${digits[0]}:${digits[1]}` : digits;
+      } else {
+        el.value = `${digits.slice(0, 2)}:${digits.slice(2)}`;
+      }
+    }
+
     function computeNextRecurrence(currentDateStr, rule, currentStep = 0) {
       const baseStr = currentDateStr || getLocalDateStr();
       const base = parseLocalDate(baseStr);
@@ -5356,10 +5437,12 @@
                 <div class="text-[10.5px] text-[#8E8E93] truncate">${row.desc}</div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <input type="time" value="${escapeHTML(prefs[row.timeKey] || row.fallback)}"
-                  onchange="saveNotificationPrefs({ ${row.timeKey}: this.value || '${row.fallback}', ${row.enKey}: true }); renderNotificationsModalBody();"
+                <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
+                  value="${escapeHTML(prefs[row.timeKey] || row.fallback)}"
+                  oninput="formatTime24Input(this)"
+                  onchange="const v=normalizeTime24(this.value, '${row.fallback}'); this.value=v; saveNotificationPrefs({ ${row.timeKey}: v, ${row.enKey}: true }); renderNotificationsModalBody();"
                   aria-label="${row.label}"
-                  class="bg-[#1C1C1E] rounded-[9px] px-2 py-1 text-[11.5px] font-mono text-white focus:outline-none" />
+                  class="w-[78px] sm:w-[68px] text-center bg-[#1C1C1E] rounded-[9px] px-2 py-1 text-[12px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
                 <button type="button"
                   onclick="saveNotificationPrefs({ ${row.enKey}: !getNotificationPrefs().${row.enKey} }); renderNotificationsModalBody();"
                   class="px-2 py-1 rounded-full text-[10.5px] font-semibold spring-tap ${prefs[row.enKey] ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
@@ -5427,7 +5510,7 @@
             <div class="space-y-2 max-h-[240px] overflow-y-auto pr-0.5">
               ${inbox.map(item => {
                 const dt = new Date(item.createdAt || Date.now());
-                const timeLabel = dt.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+                const timeLabel = formatTime24(dt);
                 return `
                   <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 border border-white/[0.06] flex items-start justify-between gap-2.5">
                     <div class="min-w-0 flex-1">
@@ -9562,9 +9645,11 @@
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
               </div>
               <div>
-                <label class="block text-[12px] text-[#8E8E93] mb-1">Время</label>
-                <input id="f-task-time" type="time"
-                  class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
+                <label class="block text-[12px] text-[#8E8E93] mb-1">Время (24ч)</label>
+                <input id="f-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
+                  oninput="formatTime24Input(this)"
+                  onblur="this.value=normalizeTime24(this.value, '')"
+                  class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
               </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
@@ -9872,7 +9957,7 @@
       e.preventDefault();
       const title = document.getElementById('f-task-title').value.trim();
       const date = document.getElementById('f-task-date').value;
-      const time = document.getElementById('f-task-time').value;
+      const time = normalizeTime24(document.getElementById('f-task-time').value, '');
       const category = document.getElementById('f-task-cat').value;
       const priority = document.getElementById('f-task-prio').value;
       const recurrence = document.getElementById('f-task-rec').value;
@@ -10038,9 +10123,12 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
             </div>
             <div>
-              <label class="block text-[11px] text-[#8E8E93] mb-1">Время</label>
-              <input type="time" value="${t.time || ''}" onchange="updateTaskField('${t.id}', 'time', this.value)"
-                class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
+              <label class="block text-[11px] text-[#8E8E93] mb-1">Время (24ч)</label>
+              <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
+                value="${escapeHTML(normalizeTime24(t.time || '', ''))}"
+                oninput="formatTime24Input(this)"
+                onchange="const v=normalizeTime24(this.value, ''); this.value=v; updateTaskField('${t.id}', 'time', v)"
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
             </div>
           </div>
 
@@ -10832,7 +10920,7 @@
         const isEmailConfirmed = Boolean(currentUser.email_confirmed_at || currentUser.confirmed_at);
         const has2FA = mfaFactors.length > 0;
         const lastSyncLabel = lastSyncedAt
-          ? new Date(lastSyncedAt).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
+          ? formatTime24(new Date(lastSyncedAt))
           : '';
         const outboxInfo = readSyncOutbox(currentUser.id);
         const pendingCount = Number(outboxInfo?.pendingOps) || 0;
@@ -11114,7 +11202,7 @@
             <div class="px-3.5 pb-3.5 pt-1 space-y-2">
               ${snaps.length > 0 ? `
                 <button type="button" onclick="restoreRollingSnapshot(0)" class="w-full py-2 rounded-[11px] bg-[#0A84FF]/12 hover:bg-[#0A84FF]/20 text-[12px] font-medium text-[#0A84FF] spring-tap">
-                  Восстановить автокопию (${new Date(snaps[0].savedAt).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })})
+                  Восстановить автокопию (${formatDateTime24(new Date(snaps[0].savedAt))})
                 </button>
               ` : ''}
               <div class="grid grid-cols-2 gap-2">
@@ -12222,7 +12310,7 @@
       const now = new Date();
       const todayNow = getLocalDateStr(now);
       const dStr = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
-      const tStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+      const tStr = formatTime24(now);
       const dEl = document.getElementById('header-date');
       const tEl = document.getElementById('header-time');
       if (dEl) dEl.textContent = dStr.charAt(0).toUpperCase() + dStr.slice(1);
