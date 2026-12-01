@@ -35,16 +35,16 @@
   <meta id="meta-theme-color" name="theme-color" content="#09090B" />
   <meta name="description" content="AURA — личная операционная система: задачи, привычки, финансы, цели, фокус-таймер и годовая аналитика." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://mkozhevin.github.io/aura/" />
+  <meta property="og:url" content="https://getaura.site/" />
   <meta property="og:title" content="AURA — Личный планер" />
   <meta property="og:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном пространстве." />
-  <meta property="og:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
+  <meta property="og:image" content="https://getaura.site/og-cover.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="AURA — Личный планер" />
   <meta name="twitter:description" content="Задачи, трекер привычек, финансы, цели, фокус-таймер и годовая аналитика в одном пространстве." />
-  <meta name="twitter:image" content="https://mkozhevin.github.io/aura/og-cover.png" />
+  <meta name="twitter:image" content="https://getaura.site/og-cover.png" />
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <link rel="manifest" href="./manifest.json" />
@@ -204,6 +204,9 @@
       visibility: hidden !important;
       pointer-events: none !important;
       user-select: none !important;
+    }
+    html.aura-locked-boot #app-lock-overlay {
+      display: flex !important;
     }
 
     /* Native View Transitions API */
@@ -1152,6 +1155,85 @@
           font-size: 16px !important;
         }
       }
+
+    /* iPhone Lock-Screen Style PIN Pad */
+    @keyframes iosPinShake {
+      0%, 100% { transform: translateX(0); }
+      18% { transform: translateX(-14px); }
+      36% { transform: translateX(13px); }
+      54% { transform: translateX(-9px); }
+      72% { transform: translateX(8px); }
+      88% { transform: translateX(-4px); }
+    }
+    .ios-pin-shake {
+      animation: iosPinShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
+    }
+    .ios-pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 9999px;
+      border: 1.5px solid rgba(255, 255, 255, 0.42);
+      background-color: transparent;
+      transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.14s ease;
+    }
+    html[data-theme="paper"] .ios-pin-dot {
+      border-color: rgba(20, 20, 19, 0.35);
+    }
+    .ios-pin-dot.is-filled {
+      background-color: var(--ink);
+      border-color: var(--ink);
+      transform: scale(1.08);
+    }
+    .ios-pin-dot.is-error {
+      background-color: #FF453A;
+      border-color: #FF453A;
+    }
+    .ios-pin-key {
+      width: 74px;
+      height: 74px;
+      border-radius: 9999px;
+      background-color: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: var(--ink);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+      cursor: pointer;
+      transition: background-color 0.12s ease, transform 0.12s ease;
+    }
+    html[data-theme="paper"] .ios-pin-key {
+      background-color: rgba(20, 20, 19, 0.06);
+      border-color: rgba(20, 20, 19, 0.08);
+    }
+    .ios-pin-key:active {
+      background-color: rgba(255, 255, 255, 0.28);
+      transform: scale(0.94);
+    }
+    html[data-theme="paper"] .ios-pin-key:active {
+      background-color: rgba(20, 20, 19, 0.18);
+    }
+    .ios-pin-key-num {
+      font-family: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 28px;
+      font-weight: 500;
+      line-height: 1.05;
+    }
+    .ios-pin-key-sub {
+      font-size: 9.5px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--ink-muted);
+      margin-top: 2px;
+      min-height: 11px;
+    }
+    @media (max-height: 670px) {
+      .ios-pin-key { width: 64px; height: 64px; }
+      .ios-pin-key-num { font-size: 24px; }
+    }
 </style>
 </head>
 <body class="selection:bg-[#3B82F6]/25">
@@ -1374,7 +1456,10 @@
           <span class="text-[10px] font-medium">Обзор</span>
         </button>
         <button data-tab="tasks" aria-label="Задачи" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
-          <i data-lucide="check-circle-2" class="w-[19px] h-[19px] mb-0.5"></i>
+          <span class="relative inline-flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-[19px] h-[19px] mb-0.5"></i>
+            <span id="mob-badge-tasks" class="hidden absolute -top-0.5 -right-1.5 w-2 h-2 rounded-full bg-[#0A84FF]"></span>
+          </span>
           <span class="text-[10px] font-medium">Задачи</span>
         </button>
         <button data-tab="habits" aria-label="Привычки" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
@@ -1515,31 +1600,58 @@
   <!-- Floating Interactive Reminder Banner -->
   <div id="aura-reminder-banner" role="alert" aria-live="polite" class="hidden fixed z-[92] rounded-[20px] p-4"></div>
 
-  <!-- ==================== OVERLAY: LOCAL APP PIN LOCK (STAGE 3) ==================== -->
+  <!-- ==================== OVERLAY: IPHONE-STYLE PIN LOCK & SETUP ==================== -->
   <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title"
-    class="hidden fixed inset-0 z-[95] flex items-center justify-center bg-black/90 backdrop-blur-xl p-4">
-    <div class="ios-card w-full max-w-sm rounded-[26px] p-6 sm:p-7 border border-white/[0.12] text-center space-y-4">
-      <div class="w-12 h-12 rounded-2xl aura-cta flex items-center justify-center mx-auto shadow-md">
-        <i data-lucide="lock" class="w-5 h-5"></i>
+    style="padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); background-color: var(--canvas);"
+    class="hidden fixed inset-0 z-[95] flex flex-col items-center justify-between px-6 select-none">
+
+    <div class="w-full max-w-xs flex flex-col items-center text-center mt-4 sm:mt-8">
+      <div class="w-11 h-11 rounded-2xl aura-cta flex items-center justify-center mb-3 shadow-md">
+        <i id="app-lock-icon" data-lucide="lock" class="w-5 h-5"></i>
       </div>
-      <div>
-        <h2 id="app-lock-title" class="text-[20px] font-bold text-white tracking-tight">AURA заблокирована</h2>
-        <p id="app-lock-subtitle" class="text-[12.5px] text-[#8E8E93] mt-1">Введите 4–6-значный PIN-код для доступа к данным</p>
+      <h2 id="app-lock-title" class="text-[20px] font-bold text-white tracking-tight">Введите код-пароль</h2>
+      <p id="app-lock-subtitle" class="text-[12.5px] text-[#8E8E93] mt-1 min-h-[18px]">Для доступа к данным AURA</p>
+
+      <!-- Dots Indicator -->
+      <div id="app-lock-dots" class="flex items-center justify-center gap-4 my-6">
+        <span class="ios-pin-dot" data-dot="0"></span>
+        <span class="ios-pin-dot" data-dot="1"></span>
+        <span class="ios-pin-dot" data-dot="2"></span>
+        <span class="ios-pin-dot" data-dot="3"></span>
       </div>
-      <form onsubmit="submitAppUnlock(event)" class="space-y-3">
-        <input id="app-lock-pin-input" type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="off"
-          placeholder="••••" aria-label="PIN-код разблокировки"
-          class="w-full bg-[#2C2C2E] rounded-[14px] px-4 py-3 text-center font-mono text-[24px] tracking-[0.4em] text-white focus:outline-none" />
-        <div id="app-lock-err" class="hidden text-[12px] text-[#FF453A]"></div>
-        <button type="submit" id="app-lock-submit-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
-          Разблокировать
-        </button>
-      </form>
-      <div class="pt-2 border-t border-white/[0.06]">
-        <button type="button" onclick="resetForgottenAppLock()" class="text-[11.5px] text-[#8E8E93] hover:text-white underline">
-          Забыли PIN-код? Сбросить и выйти
-        </button>
-      </div>
+
+      <div id="app-lock-err" class="hidden text-[12px] font-medium text-[#FF453A] min-h-[18px] -mt-2 mb-1"></div>
+    </div>
+
+    <!-- iPhone 3x4 Circular Keypad -->
+    <div class="w-full max-w-[276px] grid grid-cols-3 gap-x-5 gap-y-3.5 justify-items-center my-auto">
+      <button type="button" onclick="pressPinDigit('1')" class="ios-pin-key"><span class="ios-pin-key-num">1</span><span class="ios-pin-key-sub">&nbsp;</span></button>
+      <button type="button" onclick="pressPinDigit('2')" class="ios-pin-key"><span class="ios-pin-key-num">2</span><span class="ios-pin-key-sub">ABC</span></button>
+      <button type="button" onclick="pressPinDigit('3')" class="ios-pin-key"><span class="ios-pin-key-num">3</span><span class="ios-pin-key-sub">DEF</span></button>
+      <button type="button" onclick="pressPinDigit('4')" class="ios-pin-key"><span class="ios-pin-key-num">4</span><span class="ios-pin-key-sub">GHI</span></button>
+      <button type="button" onclick="pressPinDigit('5')" class="ios-pin-key"><span class="ios-pin-key-num">5</span><span class="ios-pin-key-sub">JKL</span></button>
+      <button type="button" onclick="pressPinDigit('6')" class="ios-pin-key"><span class="ios-pin-key-num">6</span><span class="ios-pin-key-sub">MNO</span></button>
+      <button type="button" onclick="pressPinDigit('7')" class="ios-pin-key"><span class="ios-pin-key-num">7</span><span class="ios-pin-key-sub">PQRS</span></button>
+      <button type="button" onclick="pressPinDigit('8')" class="ios-pin-key"><span class="ios-pin-key-num">8</span><span class="ios-pin-key-sub">TUV</span></button>
+      <button type="button" onclick="pressPinDigit('9')" class="ios-pin-key"><span class="ios-pin-key-num">9</span><span class="ios-pin-key-sub">WXYZ</span></button>
+
+      <button type="button" id="app-lock-cancel-btn" onclick="cancelPinSetupPad()" class="hidden w-[74px] h-[74px] flex items-center justify-center text-[14px] font-medium text-[#8E8E93] hover:text-white spring-tap">
+        Отмена
+      </button>
+      <div id="app-lock-spacer" class="w-[74px] h-[74px]"></div>
+
+      <button type="button" onclick="pressPinDigit('0')" class="ios-pin-key"><span class="ios-pin-key-num">0</span></button>
+
+      <button type="button" id="app-lock-backspace-btn" onclick="pressPinBackspace()" aria-label="Удалить цифру" class="w-[74px] h-[74px] flex items-center justify-center text-[#AEAEB2] hover:text-white spring-tap">
+        <i data-lucide="delete" class="w-6 h-6"></i>
+      </button>
+    </div>
+
+    <!-- Bottom Footer -->
+    <div class="w-full max-w-xs text-center mt-4 mb-1">
+      <button type="button" id="app-lock-forgot-btn" onclick="resetForgottenAppLock()" class="text-[12px] text-[#8E8E93] hover:text-white transition-colors">
+        Забыли код-пароль? Сбросить и выйти
+      </button>
     </div>
   </div>
 
@@ -1684,6 +1796,7 @@
             enabled: true,
             hash: cfg.hash,
             salt: cfg.salt,
+            pinLength: Number.isFinite(Number(cfg.pinLength)) ? Number(cfg.pinLength) : 0,
             timeoutMins: Number.isFinite(Number(cfg.timeoutMins)) ? Number(cfg.timeoutMins) : 5
           };
         }
@@ -1733,25 +1846,135 @@
       return computeLegacyPinHashV1(pin, salt);
     }
 
+    let pinPadState = {
+      mode: 'unlock', // 'unlock' | 'setup_new' | 'setup_confirm'
+      buffer: '',
+      firstPin: '',
+      timeoutMins: 5,
+      maxLen: 4,
+      busy: false
+    };
+
+    function syncPinDotsCount(count) {
+      const dotsBox = document.getElementById('app-lock-dots');
+      if (!dotsBox) return;
+      const target = Math.max(4, Math.min(6, Number(count) || 4));
+      if (dotsBox.children.length !== target) {
+        dotsBox.innerHTML = Array.from({ length: target }, (_, i) => `<span class="ios-pin-dot" data-dot="${i}"></span>`).join('');
+      }
+    }
+
+    function renderPinPadDots(isError = false) {
+      const dotsBox = document.getElementById('app-lock-dots');
+      if (!dotsBox) return;
+      const dots = dotsBox.querySelectorAll('.ios-pin-dot');
+      dots.forEach((dot, idx) => {
+        dot.classList.toggle('is-filled', idx < pinPadState.buffer.length);
+        dot.classList.toggle('is-error', isError && idx < pinPadState.buffer.length);
+      });
+    }
+
+    function triggerPinPadError(message) {
+      const dotsBox = document.getElementById('app-lock-dots');
+      const errEl = document.getElementById('app-lock-err');
+      renderPinPadDots(true);
+      triggerHaptic(24);
+      if (errEl) {
+        errEl.textContent = message;
+        errEl.classList.remove('hidden');
+      }
+      if (dotsBox) {
+        dotsBox.classList.remove('ios-pin-shake');
+        void dotsBox.offsetWidth;
+        dotsBox.classList.add('ios-pin-shake');
+      }
+      setTimeout(() => {
+        pinPadState.buffer = '';
+        pinPadState.busy = false;
+        renderPinPadDots(false);
+      }, 420);
+    }
+
+    function openPinSetupPad(timeoutMins = null) {
+      const existingCfg = getAppLockConfig();
+      const chosenTimeout = timeoutMins !== null
+        ? Number(timeoutMins)
+        : (existingCfg?.timeoutMins ?? 5);
+      pinPadState = {
+        mode: 'setup_new',
+        buffer: '',
+        firstPin: '',
+        timeoutMins: Number.isFinite(chosenTimeout) ? chosenTimeout : 5,
+        maxLen: 4,
+        busy: false
+      };
+      const overlay = document.getElementById('app-lock-overlay');
+      const title = document.getElementById('app-lock-title');
+      const sub = document.getElementById('app-lock-subtitle');
+      const errEl = document.getElementById('app-lock-err');
+      const cancelBtn = document.getElementById('app-lock-cancel-btn');
+      const spacer = document.getElementById('app-lock-spacer');
+      const forgotBtn = document.getElementById('app-lock-forgot-btn');
+
+      if (title) title.textContent = 'Новый код-пароль';
+      if (sub) sub.textContent = 'Придумайте 4-значный PIN-код';
+      if (errEl) errEl.classList.add('hidden');
+      if (cancelBtn) cancelBtn.classList.remove('hidden');
+      if (spacer) spacer.classList.add('hidden');
+      if (forgotBtn) forgotBtn.classList.add('hidden');
+
+      syncPinDotsCount(4);
+      renderPinPadDots(false);
+      if (overlay) overlay.classList.remove('hidden');
+      if (window.lucide) lucide.createIcons({ root: overlay });
+    }
+
+    function cancelPinSetupPad() {
+      if (pinPadState.mode === 'unlock') return;
+      pinPadState = { mode: 'unlock', buffer: '', firstPin: '', timeoutMins: 5, maxLen: 4, busy: false };
+      document.getElementById('app-lock-overlay')?.classList.add('hidden');
+      appLockSetupOpen = false;
+      renderCloudModalBody();
+    }
+
     function lockAppNow(reason = 'manual') {
       const cfg = getAppLockConfig();
       if (!cfg) return;
+      const expectedLen = cfg.pinLength > 0 ? cfg.pinLength : 4;
+      pinPadState = {
+        mode: 'unlock',
+        buffer: '',
+        firstPin: '',
+        timeoutMins: cfg.timeoutMins,
+        maxLen: cfg.pinLength > 0 ? cfg.pinLength : 6,
+        busy: false
+      };
       document.documentElement.classList.add('aura-locked-boot');
       document.body.classList.add('aura-app-locked');
+
       const overlay = document.getElementById('app-lock-overlay');
-      const errEl = document.getElementById('app-lock-err');
-      const inp = document.getElementById('app-lock-pin-input');
+      const title = document.getElementById('app-lock-title');
       const sub = document.getElementById('app-lock-subtitle');
+      const errEl = document.getElementById('app-lock-err');
+      const cancelBtn = document.getElementById('app-lock-cancel-btn');
+      const spacer = document.getElementById('app-lock-spacer');
+      const forgotBtn = document.getElementById('app-lock-forgot-btn');
+
+      if (title) title.textContent = 'Введите код-пароль';
       if (sub) {
         sub.textContent = reason === 'idle'
-          ? 'Сеанс заблокирован после бездействия. Введите PIN-код.'
-          : 'Введите 4–6-значный PIN-код для доступа к данным';
+          ? 'Сеанс заблокирован после бездействия'
+          : 'Для доступа к данным AURA';
       }
       if (errEl) errEl.classList.add('hidden');
-      if (inp) inp.value = '';
+      if (cancelBtn) cancelBtn.classList.add('hidden');
+      if (spacer) spacer.classList.remove('hidden');
+      if (forgotBtn) forgotBtn.classList.remove('hidden');
+
+      syncPinDotsCount(expectedLen);
+      renderPinPadDots(false);
       if (overlay) overlay.classList.remove('hidden');
-      if (window.lucide) lucide.createIcons();
-      setTimeout(() => inp?.focus(), 60);
+      if (window.lucide) lucide.createIcons({ root: overlay });
     }
 
     function resetAppLockIdleTimer() {
@@ -1766,36 +1989,146 @@
       }
     }
 
-    async function enableAppLock(e) {
-      e.preventDefault();
-      const pin = (document.getElementById('c-applock-pin')?.value || '').trim();
-      const confirm = (document.getElementById('c-applock-pin-confirm')?.value || '').trim();
-      const timeoutMins = Number(document.getElementById('c-applock-timeout')?.value ?? 5);
-      const errEl = document.getElementById('c-applock-err');
-      if (errEl) errEl.classList.add('hidden');
-      if (!/^\d{4,6}$/.test(pin)) {
-        if (errEl) { errEl.textContent = 'PIN-код должен состоять из 4–6 цифр.'; errEl.classList.remove('hidden'); }
+    function pressPinBackspace() {
+      if (pinPadState.busy || !pinPadState.buffer.length) return;
+      pinPadState.buffer = pinPadState.buffer.slice(0, -1);
+      triggerHaptic(8);
+      renderPinPadDots(false);
+    }
+
+    async function pressPinDigit(digit) {
+      if (pinPadState.busy || !/^\d$/.test(String(digit))) return;
+      if (pinPadState.buffer.length >= pinPadState.maxLen) return;
+
+      pinPadState.buffer += String(digit);
+      triggerHaptic(10);
+      renderPinPadDots(false);
+
+      const errEl = document.getElementById('app-lock-err');
+      if (errEl && pinPadState.mode === 'unlock') errEl.classList.add('hidden');
+
+      if (pinPadState.mode === 'setup_new' || pinPadState.mode === 'setup_confirm') {
+        if (pinPadState.buffer.length < 4) return;
+        pinPadState.busy = true;
+        await new Promise(r => setTimeout(r, 110));
+
+        if (pinPadState.mode === 'setup_new') {
+          pinPadState.firstPin = pinPadState.buffer;
+          pinPadState.buffer = '';
+          pinPadState.mode = 'setup_confirm';
+          pinPadState.busy = false;
+          const title = document.getElementById('app-lock-title');
+          const sub = document.getElementById('app-lock-subtitle');
+          if (title) title.textContent = 'Повторите код-пароль';
+          if (sub) sub.textContent = 'Введите 4 цифры ещё раз';
+          renderPinPadDots(false);
+          return;
+        }
+
+        if (pinPadState.buffer !== pinPadState.firstPin) {
+          pinPadState.mode = 'setup_new';
+          pinPadState.firstPin = '';
+          const title = document.getElementById('app-lock-title');
+          const sub = document.getElementById('app-lock-subtitle');
+          if (title) title.textContent = 'Новый код-пароль';
+          if (sub) sub.textContent = 'Придумайте 4-значный PIN-код';
+          triggerPinPadError('Коды не совпадают. Попробуйте снова');
+          return;
+        }
+
+        const salt = makeId('salt');
+        const hash = await computeSaltedPinHash(pinPadState.buffer, salt, 2);
+        safeStorageSet(APP_LOCK_KEY, JSON.stringify({
+          v: 2,
+          enabled: true,
+          salt,
+          hash,
+          pinLength: 4,
+          timeoutMins: pinPadState.timeoutMins,
+          updatedAt: Date.now()
+        }));
+        saveAppLockAttemptState({ fails: 0, strikes: 0, cooldownUntil: 0 });
+        pinPadState = { mode: 'unlock', buffer: '', firstPin: '', timeoutMins: pinPadState.timeoutMins, maxLen: 4, busy: false };
+        document.getElementById('app-lock-overlay')?.classList.add('hidden');
+        appLockSetupOpen = false;
+        resetAppLockIdleTimer();
+        renderCloudModalBody();
+        showToast('Защита PIN-кодом включена', 'green');
         return;
       }
-      if (pin !== confirm) {
-        if (errEl) { errEl.textContent = 'PIN-коды не совпадают.'; errEl.classList.remove('hidden'); }
+
+      // Unlock mode
+      const cfg = getAppLockConfig();
+      if (!cfg) {
+        pinPadState.busy = false;
+        document.documentElement.classList.remove('aura-locked-boot');
+        document.body.classList.remove('aura-app-locked');
+        document.getElementById('app-lock-overlay')?.classList.add('hidden');
         return;
       }
-      const salt = makeId('salt');
-      const hash = await computeSaltedPinHash(pin, salt, 2);
-      safeStorageSet(APP_LOCK_KEY, JSON.stringify({
-        v: 2,
-        enabled: true,
-        salt,
-        hash,
-        timeoutMins: Number.isFinite(timeoutMins) ? timeoutMins : 5,
-        updatedAt: Date.now()
-      }));
-      saveAppLockAttemptState({ fails: 0, strikes: 0, cooldownUntil: 0 });
-      appLockSetupOpen = false;
-      resetAppLockIdleTimer();
-      renderCloudModalBody();
-      showToast('Защита PIN-кодом включена', 'green');
+
+      const targetLen = cfg.pinLength > 0 ? cfg.pinLength : 4;
+      if (pinPadState.buffer.length < targetLen) return;
+
+      const now = Date.now();
+      const attemptState = getAppLockAttemptState();
+      if (now < attemptState.cooldownUntil) {
+        const secs = Math.ceil((attemptState.cooldownUntil - now) / 1000);
+        triggerPinPadError(`Повторите через ${secs} сек.`);
+        return;
+      }
+
+      pinPadState.busy = true;
+      await new Promise(r => setTimeout(r, 110));
+
+      const candidateHash = await computeSaltedPinHash(pinPadState.buffer, cfg.salt, cfg.v);
+      if (candidateHash === cfg.hash) {
+        saveAppLockAttemptState({ fails: 0, strikes: 0, cooldownUntil: 0 });
+        if (cfg.v !== 2 || !cfg.pinLength) {
+          try {
+            const newHash = await computeSaltedPinHash(pinPadState.buffer, cfg.salt, 2);
+            safeStorageSet(APP_LOCK_KEY, JSON.stringify({
+              v: 2,
+              enabled: true,
+              salt: cfg.salt,
+              hash: newHash,
+              pinLength: pinPadState.buffer.length,
+              timeoutMins: cfg.timeoutMins,
+              updatedAt: Date.now()
+            }));
+          } catch (e) {}
+        }
+        pinPadState = { mode: 'unlock', buffer: '', firstPin: '', timeoutMins: cfg.timeoutMins, maxLen: 4, busy: false };
+        document.documentElement.classList.remove('aura-locked-boot');
+        document.body.classList.remove('aura-app-locked');
+        document.getElementById('app-lock-overlay')?.classList.add('hidden');
+        resetAppLockIdleTimer();
+        triggerHaptic(12);
+        return;
+      }
+
+      // Legacy PINs without stored pinLength could be 5 or 6 digits
+      if (!cfg.pinLength && pinPadState.buffer.length < 6) {
+        syncPinDotsCount(pinPadState.buffer.length + 1);
+        renderPinPadDots(false);
+        pinPadState.busy = false;
+        return;
+      }
+
+      attemptState.fails += 1;
+      let lockMsg = 'Неверный код-пароль';
+      if (attemptState.fails >= 5) {
+        attemptState.strikes += 1;
+        attemptState.fails = 0;
+        const penaltySecs = attemptState.strikes === 1 ? 30 : attemptState.strikes === 2 ? 120 : 300;
+        attemptState.cooldownUntil = Date.now() + penaltySecs * 1000;
+        lockMsg = penaltySecs >= 60
+          ? `Слишком много попыток. Ждите ${Math.round(penaltySecs / 60)} мин.`
+          : `Слишком много попыток. Ждите ${penaltySecs} сек.`;
+      }
+      saveAppLockAttemptState(attemptState);
+      if (!cfg.pinLength) syncPinDotsCount(4);
+      triggerPinPadError(lockMsg);
     }
 
     function updateAppLockTimeout(val) {
@@ -1816,71 +2149,6 @@
       document.body.classList.remove('aura-app-locked');
       renderCloudModalBody();
       showToast('PIN-блокировка отключена', 'orange');
-    }
-
-    async function submitAppUnlock(e) {
-      e.preventDefault();
-      const cfg = getAppLockConfig();
-      if (!cfg) {
-        document.documentElement.classList.remove('aura-locked-boot');
-        document.body.classList.remove('aura-app-locked');
-        document.getElementById('app-lock-overlay')?.classList.add('hidden');
-        return;
-      }
-      const errEl = document.getElementById('app-lock-err');
-      const inp = document.getElementById('app-lock-pin-input');
-      const now = Date.now();
-      const attemptState = getAppLockAttemptState();
-      if (now < attemptState.cooldownUntil) {
-        const secs = Math.ceil((attemptState.cooldownUntil - now) / 1000);
-        if (errEl) { errEl.textContent = `Слишком много попыток. Повторите через ${secs} с.`; errEl.classList.remove('hidden'); }
-        return;
-      }
-      const pin = (inp?.value || '').trim();
-      const candidateHash = await computeSaltedPinHash(pin, cfg.salt, cfg.v);
-      if (candidateHash === cfg.hash) {
-        saveAppLockAttemptState({ fails: 0, strikes: 0, cooldownUntil: 0 });
-        // Transparently upgrade legacy v1 SHA-256 PIN to v2 PBKDF2 (100k iterations)
-        if (cfg.v !== 2) {
-          try {
-            const newHash = await computeSaltedPinHash(pin, cfg.salt, 2);
-            safeStorageSet(APP_LOCK_KEY, JSON.stringify({
-              v: 2,
-              enabled: true,
-              salt: cfg.salt,
-              hash: newHash,
-              timeoutMins: cfg.timeoutMins,
-              updatedAt: Date.now()
-            }));
-          } catch (e) {}
-        }
-        if (errEl) errEl.classList.add('hidden');
-        if (inp) inp.value = '';
-        document.documentElement.classList.remove('aura-locked-boot');
-        document.body.classList.remove('aura-app-locked');
-        document.getElementById('app-lock-overlay')?.classList.add('hidden');
-        resetAppLockIdleTimer();
-        triggerHaptic(10);
-      } else {
-        attemptState.fails += 1;
-        let lockMsg = 'Неверный PIN-код.';
-        if (attemptState.fails >= 5) {
-          attemptState.strikes += 1;
-          attemptState.fails = 0;
-          const penaltySecs = attemptState.strikes === 1 ? 30 : attemptState.strikes === 2 ? 120 : 300;
-          attemptState.cooldownUntil = Date.now() + penaltySecs * 1000;
-          lockMsg = penaltySecs >= 60
-            ? `5 неверных попыток. Повторите через ${Math.round(penaltySecs / 60)} мин.`
-            : `5 неверных попыток. Повторите через ${penaltySecs} секунд.`;
-        }
-        saveAppLockAttemptState(attemptState);
-        if (inp) { inp.value = ''; inp.focus(); }
-        if (errEl) {
-          errEl.textContent = lockMsg;
-          errEl.classList.remove('hidden');
-        }
-        triggerHaptic(20);
-      }
     }
 
     async function resetForgottenAppLock() {
@@ -5570,7 +5838,7 @@
         sheet.addEventListener('touchend', () => {
           if (!dragging) return;
           dragging = false;
-          sheet.style.transition = 'transform 0.28s var(--spring-smooth)';
+          sheet.style.transition = 'transform 0.28s var(--spring)';
           if (deltaY > 95) {
             sheet.style.transform = 'translateY(100%)';
             setTimeout(() => {
@@ -6113,6 +6381,8 @@
       const pendingToday = state.tasks.filter(t => !t.completed && t.date && t.date <= today).length;
       const badge = document.getElementById('nav-badge-tasks');
       if (badge) badge.textContent = pendingToday;
+      const mobBadge = document.getElementById('mob-badge-tasks');
+      if (mobBadge) mobBadge.classList.toggle('hidden', pendingToday === 0);
     }
 
     function renderCurrentView(animate = false) {
@@ -9417,7 +9687,7 @@
       const name = document.getElementById('f-hab-name').value.trim();
       const targetPerWeek = Number(document.getElementById('f-hab-target').value) || 7;
       const color = document.getElementById('f-hab-color').value;
-      const icon = document.querySelector('input[name="fHabIcon"]:checked').value;
+      const icon = document.querySelector('input[name="fHabIcon"]:checked')?.value || '🔥';
       if (!name) return;
 
       state.habits.push({
@@ -9969,6 +10239,8 @@
     function renderCloudModalBody() {
       const body = document.getElementById('cloud-modal-body');
       if (!body) return;
+      const wasSecurityOpen = Boolean(body.querySelector('#cloud-security-details')?.open);
+      const wasDataOpen = Boolean(body.querySelector('#cloud-data-details')?.open);
 
       const curTheme = THEME_PRESETS[currentThemeIdx]?.id || 'carbon';
 
@@ -10327,7 +10599,7 @@
           </div>
 
           <!-- Security Section: 2FA, Password Change & Active Sessions -->
-          <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-3" ${mfaPendingEnroll || confirmDisableMfaPending ? 'open' : ''}>
+          <details id="cloud-security-details" class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-3" ${wasSecurityOpen || mfaPendingEnroll || confirmDisableMfaPending || appLockSetupOpen ? 'open' : ''}>
             <summary class="px-3.5 py-2.5 text-[12px] font-medium text-[#AEAEB2] cursor-pointer select-none flex items-center justify-between list-none">
               <span class="flex items-center gap-2">
                 <i data-lucide="shield" class="w-3.5 h-3.5 ${has2FA ? 'text-[#30D158]' : 'text-[#8E8E93]'}"></i>
@@ -10396,15 +10668,15 @@
                 `}
               </div>
 
-              <!-- Local PIN Lock Block (Stage 3) -->
+              <!-- Local PIN Lock Block (iPhone Lock-Screen Pad) -->
               ${(() => {
                 const lockCfg = getAppLockConfig();
                 return `
                   <div class="p-3 rounded-[12px] bg-[#2C2C2E]/70 space-y-2.5">
                     <div class="flex items-center justify-between gap-2">
                       <div>
-                        <div class="text-[12.5px] font-semibold text-white">Блокировка экрана (PIN)</div>
-                        <div class="text-[11px] text-[#8E8E93]">Защита данных на общем устройстве</div>
+                        <div class="text-[12.5px] font-semibold text-white">Код-пароль (PIN)</div>
+                        <div class="text-[11px] text-[#8E8E93]">Экран блокировки в стиле iOS</div>
                       </div>
                       <span class="text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${lockCfg ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
                         ${lockCfg ? 'Вкл' : 'Выкл'}
@@ -10421,32 +10693,13 @@
                           <option value="0" ${lockCfg.timeoutMins === 0 ? 'selected' : ''}>Только вручную</option>
                         </select>
                       </div>
-                      <div class="grid grid-cols-2 gap-2">
-                        <button type="button" onclick="closeModal('cloudModal'); lockAppNow('manual');" class="py-1.5 rounded-[9px] bg-[#0A84FF] text-white text-[11.5px] font-semibold spring-tap">Заблокировать</button>
-                        <button type="button" onclick="disableAppLock()" class="py-1.5 rounded-[9px] bg-[#FF453A]/15 text-[#FF453A] text-[11.5px] font-medium spring-tap">Отключить PIN</button>
+                      <div class="grid grid-cols-3 gap-1.5">
+                        <button type="button" onclick="closeModal('cloudModal'); lockAppNow('manual');" class="py-1.5 rounded-[9px] bg-[#0A84FF] text-white text-[11.5px] font-semibold spring-tap">Блок</button>
+                        <button type="button" onclick="openPinSetupPad()" class="py-1.5 rounded-[9px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-white text-[11.5px] font-medium spring-tap">Сменить</button>
+                        <button type="button" onclick="disableAppLock()" class="py-1.5 rounded-[9px] bg-[#FF453A]/15 text-[#FF453A] text-[11.5px] font-medium spring-tap">Выкл</button>
                       </div>
-                    ` : appLockSetupOpen ? `
-                      <form onsubmit="enableAppLock(event)" class="space-y-2 pt-1 border-t border-white/[0.06]">
-                        <div class="grid grid-cols-2 gap-2">
-                          <input id="c-applock-pin" required type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" placeholder="PIN (4–6 цифр)"
-                            class="w-full bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-center font-mono text-[13px] text-white focus:outline-none" />
-                          <input id="c-applock-pin-confirm" required type="password" inputmode="numeric" pattern="[0-9]{4,6}" maxlength="6" autocomplete="new-password" placeholder="Повтор PIN"
-                            class="w-full bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-center font-mono text-[13px] text-white focus:outline-none" />
-                        </div>
-                        <select id="c-applock-timeout" class="w-full bg-[#1C1C1E] rounded-[9px] px-2.5 py-1.5 text-[11.5px] text-white focus:outline-none">
-                          <option value="1">Автоблокировка через 1 минуту</option>
-                          <option value="5" selected>Автоблокировка через 5 минут</option>
-                          <option value="15">Автоблокировка через 15 минут</option>
-                          <option value="0">Блокировать только при входе / вручную</option>
-                        </select>
-                        <div id="c-applock-err" class="hidden text-[11px] text-[#FF453A]"></div>
-                        <div class="grid grid-cols-2 gap-2">
-                          <button type="submit" class="py-1.5 rounded-[9px] bg-[#30D158] text-black text-[11.5px] font-semibold spring-tap">Сохранить PIN</button>
-                          <button type="button" onclick="appLockSetupOpen=false; renderCloudModalBody();" class="py-1.5 rounded-[9px] bg-[#1C1C1E] text-[#AEAEB2] text-[11.5px] spring-tap">Отмена</button>
-                        </div>
-                      </form>
                     ` : `
-                      <button type="button" onclick="appLockSetupOpen=true; renderCloudModalBody();" class="w-full py-1.5 rounded-[9px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">
+                      <button type="button" onclick="openPinSetupPad(5)" class="w-full py-2 rounded-[10px] bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[12px] font-semibold spring-tap">
                         Установить PIN-код
                       </button>
                     `}
@@ -10471,7 +10724,7 @@
           </details>
 
           <!-- Collapsible Advanced Data & Backups -->
-          <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-4" ${confirmCleanSlatePending ? 'open' : ''}>
+          <details id="cloud-data-details" class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06] mb-4" ${wasDataOpen || confirmCleanSlatePending || confirmPurgeTracesPending ? 'open' : ''}>
             <summary class="px-3.5 py-2.5 text-[12px] font-medium text-[#AEAEB2] cursor-pointer select-none flex items-center justify-between list-none">
               <span>Резервные копии и управление данными</span>
               <i data-lucide="chevron-down" class="w-4 h-4 text-[#8E8E93] transition-transform group-open:rotate-180"></i>
@@ -11592,7 +11845,24 @@
     }
 
     window.addEventListener('keydown', (e) => {
-      if (document.body.classList.contains('aura-app-locked')) {
+      const lockOverlay = document.getElementById('app-lock-overlay');
+      const isPinOverlayOpen = document.body.classList.contains('aura-app-locked') || (lockOverlay && !lockOverlay.classList.contains('hidden'));
+      if (isPinOverlayOpen) {
+        if (/^\d$/.test(e.key)) {
+          e.preventDefault();
+          pressPinDigit(e.key);
+          return;
+        }
+        if (e.key === 'Backspace') {
+          e.preventDefault();
+          pressPinBackspace();
+          return;
+        }
+        if (e.key === 'Escape' && pinPadState.mode !== 'unlock') {
+          e.preventDefault();
+          cancelPinSetupPad();
+          return;
+        }
         trapModalTabKey(e);
         return;
       }
@@ -11611,7 +11881,7 @@
         return;
       }
       if (e.key === 'Escape') {
-        ['cmdModal', 'createModal', 'taskDetailModal'].forEach(closeModal);
+        ['cmdModal', 'createModal', 'taskDetailModal', 'notificationsModal', 'streakModal'].forEach(closeModal);
         if (!mfaChallengeRequired && cloudAuthTab !== 'mfa_verify' && cloudAuthTab !== 'mfa_error') {
           closeModal('cloudModal');
         }
@@ -11670,11 +11940,6 @@
           e.preventDefault();
         }, { passive: false });
       });
-      document.addEventListener('touchmove', (e) => {
-        if (e.touches && e.touches.length > 1) {
-          e.preventDefault();
-        }
-      }, { passive: false });
       ensureControlNames(document);
       updatePrivacyIconUI();
       restoreFocusTimer();

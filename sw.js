@@ -1,6 +1,6 @@
-const CACHE_NAME = 'aura-lifeos-v58';
+const CACHE_NAME = 'aura-lifeos-v59';
 const CORE_ASSETS = [
-  './', './index.html', './manifest.json', './favicon.svg',
+  './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
 ];
 const EXTERNAL_ASSETS = [
@@ -19,6 +19,9 @@ self.addEventListener('install', (event) => {
       const res = await fetch(req);
       if (res && res.ok) {
         await cache.put(assetUrl, res.clone());
+        if (assetUrl === './index.html') {
+          await cache.put('./', res.clone());
+        }
       }
     }));
     await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
@@ -75,14 +78,14 @@ self.addEventListener('fetch', (event) => {
         }
         return response;
       } catch (error) {
-        return (await cache.match(request)) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+        return (await cache.match(request, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
       }
     })());
     return;
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request);
+    const cached = await caches.match(request, { ignoreSearch: true });
     if (cached) return cached;
     try {
       const response = await fetch(request);
