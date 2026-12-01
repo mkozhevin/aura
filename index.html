@@ -1143,9 +1143,6 @@
         outline: 2px solid #0A84FF !important;
         outline-offset: 3px;
       }
-      @media (prefers-reduced-motion: reduce) {
-        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
-      }
 
       /* Prevent iOS Safari automatic viewport zoom when focusing inputs/selects/textareas */
       @media (pointer: coarse), (max-width: 767px) {
@@ -1488,7 +1485,7 @@
   <div id="aura-live-region" class="aura-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ==================== MODAL: COMMAND PALETTE (Cmd/Ctrl + K) ==================== -->
-  <div id="cmdModal" style="padding-top: max(10vh, calc(env(safe-area-inset-top, 0px) + 20px));" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
+  <div id="cmdModal" role="dialog" aria-modal="true" aria-label="Поиск и команды" style="padding-top: max(10vh, calc(env(safe-area-inset-top, 0px) + 20px));" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
     <div class="ios-card sheet-animate w-full max-w-lg rounded-[22px] overflow-hidden shadow-2xl border border-white/[0.12]">
       <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
         <i data-lucide="search" class="w-4 h-4 text-[#0A84FF]"></i>
@@ -1501,7 +1498,7 @@
   </div>
 
   <!-- ==================== MODAL: CREATE / EDIT ITEM ==================== -->
-  <div id="createModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'createModal')">
+  <div id="createModal" role="dialog" aria-modal="true" aria-labelledby="create-modal-heading" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'createModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
@@ -1524,7 +1521,7 @@
   </div>
 
   <!-- ==================== MODAL: TASK DETAILS & SUBTASKS DRAWER ==================== -->
-  <div id="taskDetailModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'taskDetailModal')">
+  <div id="taskDetailModal" role="dialog" aria-modal="true" aria-label="Карточка задачи" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'taskDetailModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div id="task-detail-body"></div>
@@ -1532,7 +1529,7 @@
   </div>
 
   <!-- ==================== MODAL: PROFILE & SETTINGS ==================== -->
-  <div id="cloudModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'cloudModal')">
+  <div id="cloudModal" role="dialog" aria-modal="true" aria-label="Профиль и настройки" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'cloudModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
@@ -1554,7 +1551,7 @@
   </div>
 
   <!-- ==================== MODAL: REMINDERS & NOTIFICATIONS CENTER ==================== -->
-  <div id="notificationsModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'notificationsModal')">
+  <div id="notificationsModal" role="dialog" aria-modal="true" aria-label="Напоминания" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'notificationsModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
@@ -1576,7 +1573,7 @@
   </div>
 
   <!-- ==================== MODAL: DAILY STREAK FLAME & FREEZES ==================== -->
-  <div id="streakModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'streakModal')">
+  <div id="streakModal" role="dialog" aria-modal="true" aria-label="Огонёк AURA" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'streakModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
@@ -1656,7 +1653,7 @@
   </div>
 
   <!-- ==================== MODAL: FIRST-LAUNCH ONBOARDING ==================== -->
-  <div id="onboardingModal" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
+  <div id="onboardingModal" role="dialog" aria-modal="true" aria-label="Добро пожаловать в AURA" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[26px] p-6 sm:p-7 border border-white/[0.14]">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5 sm:hidden"></div>
       <div class="w-12 h-12 rounded-[15px] bg-[#0A84FF] flex items-center justify-center text-white font-bold text-[24px] mb-4 shadow-lg">A</div>
@@ -2719,7 +2716,12 @@
       }
     }
 
+    let authSessionHandlingInFlight = false;
+
     async function handleAuthenticatedSession(user, { isRecovery = false, isEmailConfirm = false } = {}) {
+      if (authSessionHandlingInFlight && currentUser?.id === user?.id && !isRecovery && !isEmailConfirm) return;
+      authSessionHandlingInFlight = true;
+      try {
       currentUser = user;
       loadSyncCursorForUser(user?.id);
       if (isRecovery) {
@@ -2751,6 +2753,9 @@
       await pullFromCloud();
       subscribeRealtime();
       updateCloudUI();
+      } finally {
+        authSessionHandlingInFlight = false;
+      }
     }
 
     async function initSupabase() {
@@ -3711,9 +3716,9 @@
         budgetMeta: raw.budgetMeta && typeof raw.budgetMeta === 'object' && !Array.isArray(raw.budgetMeta) ? raw.budgetMeta : {},
         tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), updatedAt: Number(item.updatedAt) || 0, subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
         habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h'), updatedAt: Number(item.updatedAt) || 0 })) : [],
-        wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w'), updatedAt: Number(item.updatedAt) || 0 })) : def.wallets,
+        wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w'), initialBalance: Math.round((Number(item.initialBalance) || 0) * 100) / 100, updatedAt: Number(item.updatedAt) || 0 })) : def.wallets,
         budgets: raw.budgets && typeof raw.budgets === 'object' && !Array.isArray(raw.budgets) ? raw.budgets : def.budgets,
-        transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
+        transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), amount: Math.max(0, Math.round((Number(item.amount) || 0) * 100) / 100), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
         goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => { const { walletId: _legacyWalletId, ...rest } = item; const rawLinked = item.linkedWalletId || _legacyWalletId || ''; return { ...rest, id: normalizeSafeId(item.id, 'g'), updatedAt: Number(item.updatedAt) || 0, linkedWalletId: rawLinked ? normalizeSafeId(rawLinked, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] }; }) : [],
         checkins: raw.checkins && typeof raw.checkins === 'object' && !Array.isArray(raw.checkins) ? raw.checkins : {},
         focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, taskId: item.taskId ? normalizeSafeId(item.taskId, 't') : '' })) : [],
@@ -5602,10 +5607,20 @@
       showToast(privacyMode ? 'Суммы скрыты (режим приватности)' : 'Суммы снова отображаются', 'blue');
     }
 
+    function roundMoney(num) {
+      const n = Number(num);
+      if (!Number.isFinite(n)) return 0;
+      return Math.round((n + Number.EPSILON) * 100) / 100;
+    }
+
     function formatRub(num) {
       if (privacyMode) return '•••• ₽';
-      const val = Math.round(Number(num) || 0);
-      return new Intl.NumberFormat('ru-RU').format(val) + ' ₽';
+      const val = roundMoney(num);
+      const hasKopecks = Math.round(Math.abs(val) * 100) % 100 !== 0;
+      return new Intl.NumberFormat('ru-RU', {
+        minimumFractionDigits: hasKopecks ? 2 : 0,
+        maximumFractionDigits: hasKopecks ? 2 : 0
+      }).format(val) + ' ₽';
     }
 
     function triggerHaptic(ms = 12) {
@@ -6193,23 +6208,28 @@
     }
 
     function getWalletBalances() {
-      const balances = {};
+      const kopecks = {};
       state.wallets.forEach(w => {
-        balances[w.id] = Number(w.initialBalance) || 0;
+        kopecks[w.id] = Math.round((Number(w.initialBalance) || 0) * 100);
       });
       state.transactions.forEach(tx => {
-        const amt = Number(tx.amount) || 0;
+        const amtKop = Math.round((Number(tx.amount) || 0) * 100);
         if (tx.type === 'income') {
-          if (balances[tx.walletId] !== undefined) balances[tx.walletId] += amt;
+          if (kopecks[tx.walletId] !== undefined) kopecks[tx.walletId] += amtKop;
         } else if (tx.type === 'expense') {
-          if (balances[tx.walletId] !== undefined) balances[tx.walletId] -= amt;
+          if (kopecks[tx.walletId] !== undefined) kopecks[tx.walletId] -= amtKop;
         } else if (tx.type === 'transfer') {
-          if (balances[tx.walletId] !== undefined) balances[tx.walletId] -= amt;
-          if (balances[tx.toWalletId] !== undefined) balances[tx.toWalletId] += amt;
+          if (kopecks[tx.walletId] !== undefined) kopecks[tx.walletId] -= amtKop;
+          if (kopecks[tx.toWalletId] !== undefined) kopecks[tx.toWalletId] += amtKop;
         }
       });
-      const total = Object.values(balances).reduce((a, b) => a + b, 0);
-      return { balances, total };
+      const balances = {};
+      let totalKop = 0;
+      Object.entries(kopecks).forEach(([id, kop]) => {
+        balances[id] = kop / 100;
+        totalKop += kop;
+      });
+      return { balances, total: totalKop / 100 };
     }
 
     function getDayProductivityScore(dateStr) {
@@ -6915,7 +6935,10 @@
                   ${t.time ? `<span class="text-[11px] font-mono text-[#8E8E93] inline-flex items-center gap-1">${escapeHTML(t.time)}${getEffectiveTaskOffsetMins(t) >= 0 && !t.completed ? '<i data-lucide="bell" class="w-3 h-3 text-[#0A84FF]"></i>' : ''}</span>` : ''}
                   <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${escapeHTML(t.category || 'Личное')}</span>
                   <span class="text-[11px] px-2 py-0.5 rounded-md font-medium ${prioStyles[t.priority] || prioStyles.low}">${prioNames[t.priority] || 'Обычный'}</span>
-                  ${t.recurrence && t.recurrence !== 'none' ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#0A84FF]/15 text-[#0A84FF] flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>Повтор</span>` : ''}
+                  ${t.recurrence && t.recurrence !== 'none' ? (() => {
+                    const shortRec = { daily: 'Ежедн.', weekdays: 'Будни', '2on2off': '2/2', weekly: 'Еженед.', monthly: 'Ежемес.' }[t.recurrence] || 'Повтор';
+                    return `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#0A84FF]/15 text-[#0A84FF] flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>${shortRec}</span>`;
+                  })() : ''}
                   ${subs.length > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">☑ ${subsDone}/${subs.length}</span>` : ''}
                   ${focusMins > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#BF5AF2]/15 text-[#BF5AF2]">⏱ ${focusMins}м</span>` : ''}
                 </div>
@@ -8561,19 +8584,20 @@
       const icon = document.querySelector('input[name="fWalIcon"]:checked')?.value || '💳';
       if (!name) return;
 
+      const cleanTargetBal = roundMoney(targetBal);
       if (walletId) {
         const w = state.wallets.find(x => x.id === walletId);
         if (w) {
           const { balances } = getWalletBalances();
-          const currentBal = balances[w.id] || 0;
-          const delta = targetBal - currentBal;
+          const currentBal = roundMoney(balances[w.id] || 0);
+          const delta = roundMoney(cleanTargetBal - currentBal);
           w.name = name;
           w.icon = icon;
-          w.initialBalance = (Number(w.initialBalance) || 0) + delta;
+          w.initialBalance = roundMoney((Number(w.initialBalance) || 0) + delta);
         }
         showToast('Счёт обновлён', 'green');
       } else {
-        state.wallets.push({ id: makeId('w'), name, icon, initialBalance: targetBal });
+        state.wallets.push({ id: makeId('w'), name, icon, initialBalance: cleanTargetBal });
         showToast('Новый счёт добавлен', 'blue');
       }
       saveState();
@@ -8687,7 +8711,7 @@
     function submitSubscriptionForm(e, subId) {
       e.preventDefault();
       const name = document.getElementById('f-sub-name').value.trim();
-      const amount = parseFormattedMoney(document.getElementById('f-sub-amount').value);
+      const amount = roundMoney(parseFormattedMoney(document.getElementById('f-sub-amount').value));
       const nextDay = Math.min(31, Math.max(1, parseInt(document.getElementById('f-sub-day').value, 10) || 1));
       const category = document.getElementById('f-sub-cat').value;
       const walletId = document.getElementById('f-sub-wallet')?.value || state.wallets[0]?.id || 'w_card';
@@ -8734,10 +8758,12 @@
       const daysInTargetMonth = new Date(targetYear, targetMonthNumber, 0).getDate();
       const paymentDay = Math.min(daysInTargetMonth, Math.max(1, Number(sub.nextDay) || 1));
       const txDate = today.startsWith(targetMonth) ? today : `${targetMonth}-${String(paymentDay).padStart(2, '0')}`;
+      const cleanSubAmt = roundMoney(Number(sub.amount));
+      if (!cleanSubAmt || cleanSubAmt <= 0) return;
       state.transactions.unshift({
         id: makeId('tx'),
         type: 'expense',
-        amount: Number(sub.amount),
+        amount: cleanSubAmt,
         category: sub.category || 'Подписки',
         walletId: defaultWallet,
         toWalletId: '',
@@ -8836,7 +8862,7 @@
       const tx = state.transactions.find(x => x.id === txId);
       if (!tx) return;
       const type = document.querySelector('input[name="eTxType"]:checked').value;
-      const amount = parseFormattedMoney(document.getElementById('e-tx-amount').value);
+      const amount = roundMoney(parseFormattedMoney(document.getElementById('e-tx-amount').value));
       if (!amount || amount <= 0) return;
       const nextWalletId = document.getElementById('e-tx-wallet').value;
       const nextToWalletId = document.getElementById('e-tx-towallet')?.value || '';
@@ -8845,13 +8871,30 @@
         return;
       }
 
+      const prevMonth = (tx.date || '').slice(0, 7);
+      const nextDate = document.getElementById('e-tx-date').value || tx.date;
+      const nextMonth = (nextDate || '').slice(0, 7);
+
+      if (tx.subscriptionId) {
+        const sub = (state.subscriptions || []).find(s => s.id === tx.subscriptionId);
+        if (sub && Array.isArray(sub.paidMonths)) {
+          if (type !== 'expense') {
+            sub.paidMonths = sub.paidMonths.filter(m => m !== prevMonth);
+            tx.subscriptionId = '';
+          } else if (prevMonth && nextMonth && prevMonth !== nextMonth) {
+            sub.paidMonths = Array.from(new Set(sub.paidMonths.filter(m => m !== prevMonth).concat(nextMonth))).sort();
+          }
+        }
+      }
+
       tx.type = type;
       tx.amount = amount;
-      tx.date = document.getElementById('e-tx-date').value || tx.date;
-      tx.walletId = document.getElementById('e-tx-wallet').value;
-      tx.toWalletId = type === 'transfer' ? (document.getElementById('e-tx-towallet')?.value || '') : '';
+      tx.date = nextDate;
+      tx.walletId = nextWalletId;
+      tx.toWalletId = type === 'transfer' ? nextToWalletId : '';
       tx.category = type === 'transfer' ? 'Перевод' : document.getElementById('e-tx-cat').value;
       tx.note = document.getElementById('e-tx-note').value.trim() || tx.category;
+      if (nextMonth) selectedFinanceMonth = nextMonth;
 
       saveState();
       closeModal('createModal');
@@ -8984,7 +9027,11 @@
       g.category = document.getElementById('e-goal-cat').value;
       g.deadline = document.getElementById('e-goal-dead').value.trim() || 'Без срока';
       const wId = document.getElementById('e-goal-wallet')?.value || '';
-      const tAmt = parseFormattedMoney(document.getElementById('e-goal-target')?.value) || 0;
+      const tAmt = roundMoney(parseFormattedMoney(document.getElementById('e-goal-target')?.value) || 0);
+      if (wId && tAmt <= 0) {
+        showToast('Укажите целевую сумму для автопрогресса от счёта', 'orange');
+        return;
+      }
       g.linkedWalletId = (wId && tAmt > 0) ? wId : '';
       g.targetAmount = (wId && tAmt > 0) ? tAmt : 0;
       saveState();
@@ -9305,6 +9352,17 @@
     function closeModal(id) {
       const el = document.getElementById(id);
       if (!el || el.classList.contains('hidden')) return;
+      if (document.activeElement && el.contains(document.activeElement) && typeof document.activeElement.blur === 'function') {
+        try { document.activeElement.blur(); } catch (e) {}
+      }
+      if (id === 'cloudModal') {
+        passwordChangeCurrentPassword = '';
+        passwordChangeStage = 'credentials';
+        pendingEmailChange = null;
+        confirmCleanSlatePending = false;
+        confirmDisableMfaPending = false;
+        confirmPurgeTracesPending = false;
+      }
       el.classList.add('hidden');
       if (!getVisibleModal() && lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
         const target = lastFocusedBeforeModal;
@@ -9652,7 +9710,7 @@
     function submitNewTx(e) {
       e.preventDefault();
       const type = document.querySelector('input[name="fTxType"]:checked').value;
-      const amount = parseFormattedMoney(document.getElementById('f-tx-amount').value);
+      const amount = roundMoney(parseFormattedMoney(document.getElementById('f-tx-amount').value));
       const date = document.getElementById('f-tx-date').value || getLocalDateStr();
       const walletId = document.getElementById('f-tx-wallet').value;
       const toWalletId = document.getElementById('f-tx-towallet')?.value || '';
@@ -9664,6 +9722,7 @@
         return;
       }
 
+      captureUndoSnapshot();
       state.transactions.unshift({
         id: makeId('tx'),
         type,
@@ -9678,7 +9737,7 @@
       saveState();
       closeModal('createModal');
       triggerHaptic(12);
-      showToast('Операция записана', type === 'income' ? 'green' : 'blue');
+      showToast('Операция записана', type === 'income' ? 'green' : 'blue', true);
       renderCurrentView();
     }
 
@@ -9718,7 +9777,11 @@
         : [];
 
       const linkedWalletId = document.getElementById('f-goal-wallet')?.value || '';
-      const targetAmount = parseFormattedMoney(document.getElementById('f-goal-target')?.value) || 0;
+      const targetAmount = roundMoney(parseFormattedMoney(document.getElementById('f-goal-target')?.value) || 0);
+      if (linkedWalletId && targetAmount <= 0) {
+        showToast('Укажите целевую сумму для автопрогресса от счёта', 'orange');
+        return;
+      }
       state.goals.push({
         id: makeId('g'),
         title,
@@ -10022,6 +10085,9 @@
       const t = state.tasks.find(x => x.id === taskId);
       if (!t) return;
       t[field] = value;
+      if (field === 'recurrence' || field === 'date') {
+        t._nextSpawned = false;
+      }
       saveState();
       renderCurrentView();
     }
@@ -10188,9 +10254,13 @@
         return;
       }
 
-      const matchedTasks = state.tasks.filter(t => t.title.toLowerCase().includes(q)).slice(0, 6);
-      const matchedGoals = state.goals.filter(g => g.title.toLowerCase().includes(q)).slice(0, 4);
+      const matchedTasks = state.tasks.filter(t => {
+        const subText = Array.isArray(t.subtasks) ? t.subtasks.map(s => s.text || '').join(' ') : '';
+        return `${t.title || ''} ${t.notes || ''} ${t.category || ''} ${subText}`.toLowerCase().includes(q);
+      }).slice(0, 6);
+      const matchedGoals = state.goals.filter(g => `${g.title || ''} ${g.category || ''}`.toLowerCase().includes(q)).slice(0, 4);
       const matchedTxs = state.transactions.filter(t => (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q)).slice(0, 5);
+      const { balances: cmdWalletBalances } = getWalletBalances();
 
       let html = '';
       if (matchedTasks.length) {
@@ -10205,9 +10275,9 @@
       if (matchedGoals.length) {
         html += `<div class="px-2.5 py-1 mt-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Цели</div>`;
         html += matchedGoals.map(g => `
-          <button onclick="closeModal('cmdModal'); switchTab('goals')" class="w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
-            <span class="truncate">${escapeHTML(g.title)}</span>
-            <span class="text-[11px] font-mono text-[#0A84FF] shrink-0 ml-2">${g.progress}%</span>
+          <button onclick="closeModal('cmdModal'); showArchivedGoals=${Boolean(g.archived)}; switchTab('goals')" class="w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
+            <span class="truncate">${escapeHTML(g.title)}${g.archived ? ' (архив)' : ''}</span>
+            <span class="text-[11px] font-mono text-[#0A84FF] shrink-0 ml-2">${getGoalEffectiveProgress(g, cmdWalletBalances)}%</span>
           </button>
         `).join('');
       }
