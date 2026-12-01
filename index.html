@@ -918,6 +918,35 @@
     .subtask-item.subtask-drop-before::before { top: -5px; }
     .subtask-item.subtask-drop-after::after { bottom: -5px; }
 
+    /* Streak Flame System (Duolingo-inspired, AURA Flagship Aesthetic) */
+    @keyframes flameFloat {
+      0%, 100% { transform: translateY(0) scale(1); }
+      50% { transform: translateY(-2px) scale(1.06); }
+    }
+    @keyframes flameUrgentPulse {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(255, 69, 58, 0.35); }
+      50% { box-shadow: 0 0 0 6px rgba(255, 69, 58, 0); }
+    }
+    .aura-flame-pill.is-lit {
+      border-color: rgba(255, 159, 10, 0.45) !important;
+      background: linear-gradient(135deg, rgba(255, 159, 10, 0.16), rgba(255, 94, 58, 0.10)) !important;
+    }
+    .aura-flame-pill.is-frozen {
+      border-color: rgba(100, 210, 255, 0.45) !important;
+      background: linear-gradient(135deg, rgba(100, 210, 255, 0.16), rgba(10, 132, 255, 0.10)) !important;
+    }
+    .aura-flame-pill.is-urgent {
+      border-color: rgba(255, 69, 58, 0.55) !important;
+      animation: flameUrgentPulse 2.2s infinite;
+    }
+    .aura-flame-emblem-lit {
+      animation: flameFloat 2.4s ease-in-out infinite;
+      filter: drop-shadow(0 0 14px rgba(255, 149, 0, 0.48));
+    }
+    .aura-flame-emblem-frozen {
+      filter: drop-shadow(0 0 14px rgba(100, 210, 255, 0.45));
+    }
+
     /* Range Slider */
     input[type="range"] {
       -webkit-appearance: none;
@@ -1222,6 +1251,12 @@
           </div>
 
           <div class="flex items-center gap-2 shrink-0 overflow-x-auto no-scrollbar py-0.5">
+            <!-- Daily Streak Flame Pill -->
+            <button onclick="openStreakModal()" id="streak-flame-btn" title="Огонёк серии AURA" aria-label="Огонёк серии AURA" class="aura-flame-pill relative ios-card ios-card-hover px-2.5 py-1.5 rounded-full text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
+              <span id="streak-flame-icon" class="text-[13px] leading-none">🔥</span>
+              <span id="streak-flame-count">0</span>
+            </button>
+
             <!-- Reminders & Notifications Center -->
             <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i data-lucide="bell" class="w-3.5 h-3.5"></i>
@@ -1409,6 +1444,28 @@
         </button>
       </div>
       <div id="notifications-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL: DAILY STREAK FLAME & FREEZES ==================== -->
+  <div id="streakModal" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'streakModal')">
+    <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
+      <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-full bg-[#FF9F0A]/15 text-[#FF9F0A] flex items-center justify-center shrink-0 text-[18px]">
+            🔥
+          </div>
+          <div>
+            <h3 class="text-[17px] font-bold text-white leading-tight">Огонёк AURA</h3>
+            <p class="text-[12px] text-[#8E8E93]">Ежедневный ритм, уровни и заморозки</p>
+          </div>
+        </div>
+        <button type="button" aria-label="Закрыть огонёк" onclick="closeModal('streakModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <div id="streak-modal-body"></div>
     </div>
   </div>
 
@@ -2091,7 +2148,17 @@
         goals: mergedGoals,
         checkins: mergedCheckins,
         focusLogs: mergedFocusLogs,
-        subscriptions: mergedSubscriptions
+        subscriptions: mergedSubscriptions,
+        streakMeta: {
+          frozenDates: Array.from(new Set([
+            ...(Array.isArray(localSt.streakMeta?.frozenDates) ? localSt.streakMeta.frozenDates : []),
+            ...(Array.isArray(remoteSt.streakMeta?.frozenDates) ? remoteSt.streakMeta.frozenDates : [])
+          ])).sort(),
+          celebratedDates: Array.from(new Set([
+            ...(Array.isArray(localSt.streakMeta?.celebratedDates) ? localSt.streakMeta.celebratedDates : []),
+            ...(Array.isArray(remoteSt.streakMeta?.celebratedDates) ? remoteSt.streakMeta.celebratedDates : [])
+          ])).slice(-60)
+        }
       });
     }
 
@@ -3268,7 +3335,15 @@
         goals: Array.isArray(raw.goals) ? raw.goals.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => { const { walletId: _legacyWalletId, ...rest } = item; const rawLinked = item.linkedWalletId || _legacyWalletId || ''; return { ...rest, id: normalizeSafeId(item.id, 'g'), updatedAt: Number(item.updatedAt) || 0, linkedWalletId: rawLinked ? normalizeSafeId(rawLinked, 'w') : '', milestones: Array.isArray(item.milestones) ? item.milestones.filter(m => m && typeof m === 'object').map(m => ({ ...m, id: normalizeSafeId(m.id, 'm') })) : [] }; }) : [],
         checkins: raw.checkins && typeof raw.checkins === 'object' && !Array.isArray(raw.checkins) ? raw.checkins : {},
         focusLogs: Array.isArray(raw.focusLogs) ? raw.focusLogs.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, taskId: item.taskId ? normalizeSafeId(item.taskId, 't') : '' })) : [],
-        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'sub'), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', paidMonths: Array.isArray(item.paidMonths) ? item.paidMonths : [] })) : []
+        subscriptions: Array.isArray(raw.subscriptions) ? raw.subscriptions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'sub'), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', paidMonths: Array.isArray(item.paidMonths) ? item.paidMonths : [] })) : [],
+        streakMeta: {
+          frozenDates: Array.isArray(raw.streakMeta?.frozenDates)
+            ? Array.from(new Set(raw.streakMeta.frozenDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))).sort()
+            : [],
+          celebratedDates: Array.isArray(raw.streakMeta?.celebratedDates)
+            ? Array.from(new Set(raw.streakMeta.celebratedDates.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))).slice(-60)
+            : []
+        }
       };
     }
 
@@ -3426,7 +3501,7 @@
         if (!hasDemoIds) state.isDemo = false;
       }
       const persisted = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-      try { setTimeout(runNotificationCheck, 80); } catch (e) {}
+      try { updateStreakHeaderUI(); checkDailyFlameCelebration(); setTimeout(runNotificationCheck, 80); } catch (e) {}
       recordRollingSnapshot(false);
       if (currentUser?.id && !state.isDemo) {
         markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
@@ -3557,7 +3632,390 @@
     }
 
     // =========================================================================
-    // REMINDERS & NOTIFICATIONS ENGINE (Tasks with Time & Upcoming Subscriptions)
+    // DAILY STREAK FLAME ENGINE (Duolingo-inspired Streaks, Tiers & Freezes)
+    // =========================================================================
+    const STREAK_TIERS = [
+      { min: 30, name: 'Сверхновая', emoji: '🌟', color: '#BF5AF2', next: 100 },
+      { min: 14, name: 'Солнечный ритм', emoji: '☀️', color: '#FFD60A', next: 30 },
+      { min: 7, name: 'Костёр', emoji: '🔥', color: '#FF9F0A', next: 14 },
+      { min: 3, name: 'Пламя', emoji: '🔥', color: '#FF6B35', next: 7 },
+      { min: 0, name: 'Искра', emoji: '✨', color: '#FF9F0A', next: 3 }
+    ];
+
+    function getStreakTier(days) {
+      const n = Number(days) || 0;
+      for (const tier of STREAK_TIERS) {
+        if (n >= tier.min) return tier;
+      }
+      return STREAK_TIERS[STREAK_TIERS.length - 1];
+    }
+
+    function getActiveDatesSet() {
+      const active = new Set();
+      (state.habits || []).forEach(h => {
+        (Array.isArray(h?.history) ? h.history : []).forEach(d => {
+          if (typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)) active.add(d);
+        });
+      });
+      (state.tasks || []).forEach(t => {
+        if (t && t.completed && typeof t.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(t.date)) {
+          active.add(t.date);
+        }
+      });
+      (state.focusLogs || []).forEach(f => {
+        if (f && Number(f.minutes) > 0 && typeof f.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.date)) {
+          active.add(f.date);
+        }
+      });
+      (state.transactions || []).forEach(tx => {
+        if (tx && typeof tx.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(tx.date)) {
+          active.add(tx.date);
+        }
+      });
+      Object.entries(state.checkins || {}).forEach(([d, ci]) => {
+        if (/^\d{4}-\d{2}-\d{2}$/.test(d) && ci && (Number(ci.energy) > 0 || (ci.note && ci.note.trim()))) {
+          active.add(d);
+        }
+      });
+      return active;
+    }
+
+    function computeAuraStreakInfo({ allowAutoFreeze = false } = {}) {
+      if (!state.streakMeta || typeof state.streakMeta !== 'object') {
+        state.streakMeta = { frozenDates: [], celebratedDates: [] };
+      }
+      if (!Array.isArray(state.streakMeta.frozenDates)) state.streakMeta.frozenDates = [];
+      if (!Array.isArray(state.streakMeta.celebratedDates)) state.streakMeta.celebratedDates = [];
+
+      const activeSet = getActiveDatesSet();
+      const frozenSet = new Set(state.streakMeta.frozenDates);
+      const today = getLocalDateStr();
+      const yesterday = offsetLocalDateStr(-1);
+      const twoDaysAgo = offsetLocalDateStr(-2);
+
+      // Earned freezes: start with 2, +1 for every 7 active days total, capped at max 2 in stock
+      const totalActiveDays = activeSet.size;
+      const totalEarnedFreezes = 2 + Math.floor(totalActiveDays / 7);
+      let freezesUsed = frozenSet.size;
+      let freezesAvailable = Math.max(0, Math.min(2, totalEarnedFreezes - freezesUsed));
+
+      // Auto-freeze yesterday if user had an active streak 2 days ago, missed yesterday, and has a freeze
+      if (allowAutoFreeze && !activeSet.has(yesterday) && !frozenSet.has(yesterday) && (activeSet.has(twoDaysAgo) || frozenSet.has(twoDaysAgo)) && freezesAvailable > 0) {
+        state.streakMeta.frozenDates.push(yesterday);
+        state.streakMeta.frozenDates = Array.from(new Set(state.streakMeta.frozenDates)).sort();
+        frozenSet.add(yesterday);
+        freezesUsed = frozenSet.size;
+        freezesAvailable = Math.max(0, Math.min(2, totalEarnedFreezes - freezesUsed));
+        safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+        showToast('❄️ Заморозка автоматически спасла твой огонёк за вчера!', 'blue');
+      }
+
+      const litToday = activeSet.has(today);
+      const frozenToday = !litToday && frozenSet.has(today);
+
+      // Compute current streak (active days count toward streak; frozen days bridge without resetting)
+      let current = 0;
+      let offset = (litToday || frozenToday) ? 0 : -1;
+      while (offset > -1500) {
+        const d = offsetLocalDateStr(offset);
+        if (activeSet.has(d)) {
+          current++;
+          offset--;
+        } else if (frozenSet.has(d)) {
+          offset--;
+        } else {
+          break;
+        }
+      }
+
+      // Compute best streak across all active + frozen history
+      const allDates = Array.from(new Set([...activeSet, ...frozenSet])).sort();
+      let best = current;
+      let run = 0;
+      let prevDate = null;
+      for (const dStr of allDates) {
+        if (!prevDate) {
+          run = activeSet.has(dStr) ? 1 : 0;
+        } else {
+          const diff = Math.round((parseLocalDate(dStr) - parseLocalDate(prevDate)) / 86400000);
+          if (diff === 1) {
+            if (activeSet.has(dStr)) run++;
+          } else {
+            run = activeSet.has(dStr) ? 1 : 0;
+          }
+        }
+        if (run > best) best = run;
+        prevDate = dStr;
+      }
+
+      // Build 7-day strip (last 6 days + today)
+      const weekDays = [];
+      for (let i = 6; i >= 0; i--) {
+        const dStr = offsetLocalDateStr(-i);
+        const dObj = parseLocalDate(dStr);
+        weekDays.push({
+          dStr,
+          wd: dObj.toLocaleDateString('ru-RU', { weekday: 'short' }),
+          day: dObj.getDate(),
+          isToday: dStr === today,
+          lit: activeSet.has(dStr),
+          frozen: !activeSet.has(dStr) && frozenSet.has(dStr)
+        });
+      }
+
+      const hourNow = new Date().getHours();
+      const status = litToday
+        ? 'lit'
+        : frozenToday
+          ? 'frozen'
+          : (current > 0 && hourNow >= 19)
+            ? 'urgent'
+            : 'pending';
+
+      const tier = getStreakTier(current);
+      const nextMilestone = [3, 7, 14, 30, 60, 100, 365].find(m => m > current) || 365;
+      const prevMilestone = [0, 3, 7, 14, 30, 60, 100].slice().reverse().find(m => m <= current) || 0;
+      const milestonePct = Math.min(100, Math.max(0, Math.round(((current - prevMilestone) / Math.max(1, nextMilestone - prevMilestone)) * 100)));
+
+      return {
+        current,
+        best,
+        litToday,
+        frozenToday,
+        status,
+        tier,
+        nextMilestone,
+        milestonePct,
+        freezesAvailable,
+        daysUntilNextFreeze: 7 - (totalActiveDays % 7),
+        weekDays
+      };
+    }
+
+    function updateStreakHeaderUI() {
+      const btn = document.getElementById('streak-flame-btn');
+      const iconEl = document.getElementById('streak-flame-icon');
+      const countEl = document.getElementById('streak-flame-count');
+      if (!btn || !iconEl || !countEl) return;
+
+      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
+      countEl.textContent = String(info.current);
+      iconEl.textContent = info.status === 'frozen' ? '❄️' : '🔥';
+
+      btn.classList.remove('is-lit', 'is-frozen', 'is-urgent', 'text-[#FF9F0A]', 'text-[#64D2FF]', 'text-[#FF453A]', 'text-[#AEAEB2]');
+      if (info.status === 'lit') {
+        btn.classList.add('is-lit', 'text-[#FF9F0A]');
+        btn.title = `Огонёк горит: ${info.current} дн. подряд (${info.tier.name})`;
+      } else if (info.status === 'frozen') {
+        btn.classList.add('is-frozen', 'text-[#64D2FF]');
+        btn.title = `Серия защищена заморозкой: ${info.current} дн.`;
+      } else if (info.status === 'urgent') {
+        btn.classList.add('is-urgent', 'text-[#FF453A]');
+        btn.title = `Срочно! Зажги огонёк сегодня, чтобы не потерять серию ${info.current} дн.`;
+      } else {
+        btn.classList.add('text-[#AEAEB2]');
+        btn.title = info.current > 0
+          ? `Серия ${info.current} дн. — зажги огонёк сегодня`
+          : 'Начни свою серию огоньков сегодня';
+      }
+    }
+
+    function playFlameCelebrationChime() {
+      const prefs = getNotificationPrefs();
+      if (!prefs.soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, idx) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.085);
+          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.085);
+          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.085 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.085 + 0.32);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + idx * 0.085);
+          osc.stop(ctx.currentTime + idx * 0.085 + 0.34);
+          if (idx === notes.length - 1) {
+            osc.addEventListener('ended', () => {
+              if (ctx.state !== 'closed') ctx.close().catch(() => {});
+            }, { once: true });
+          }
+        });
+      } catch (e) {}
+    }
+
+    function checkDailyFlameCelebration() {
+      const today = getLocalDateStr();
+      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
+      updateStreakHeaderUI();
+      if (!info.litToday) return;
+      if (!state.streakMeta) state.streakMeta = { frozenDates: [], celebratedDates: [] };
+      if (!Array.isArray(state.streakMeta.celebratedDates)) state.streakMeta.celebratedDates = [];
+      if (state.streakMeta.celebratedDates.includes(today)) return;
+
+      state.streakMeta.celebratedDates.push(today);
+      state.streakMeta.celebratedDates = state.streakMeta.celebratedDates.slice(-60);
+      safeStorageSet(STORAGE_KEY, JSON.stringify(state));
+
+      playFlameCelebrationChime();
+      triggerHaptic(22);
+      const pill = document.getElementById('streak-flame-btn');
+      if (pill) {
+        const rect = pill.getBoundingClientRect();
+        spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, '#FF9F0A');
+      }
+
+      const isMilestone = [3, 7, 14, 30, 50, 60, 100, 365].includes(info.current);
+      const title = isMilestone
+        ? `🎉 Юбилей огонька: ${info.current} дн. подряд!`
+        : `🔥 Огонёк дня зажжён! Серия: ${info.current} дн.`;
+      const body = isMilestone
+        ? `Новый уровень: ${info.tier.emoji} ${info.tier.name}. Так держать!`
+        : `Уровень: ${info.tier.emoji} ${info.tier.name} • До следующей вехи (${info.nextMilestone} дн.) осталось ${Math.max(0, info.nextMilestone - info.current)} дн.`;
+
+      showReminderBanner({
+        id: makeId('flm'),
+        kind: 'flame_lit',
+        refId: today,
+        title,
+        body,
+        createdAt: Date.now(),
+        read: true
+      });
+    }
+
+    function activateFreezeForToday() {
+      const today = getLocalDateStr();
+      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
+      if (info.litToday) {
+        showToast('Огонёк на сегодня уже горит — заморозка не нужна!', 'green');
+        return;
+      }
+      if (info.frozenToday) {
+        showToast('Сегодня уже защищено заморозкой ❄️', 'blue');
+        return;
+      }
+      if (info.freezesAvailable <= 0) {
+        showToast(`Заморозок нет в запасе. Новая откроется через ${info.daysUntilNextFreeze} акт. дн.`, 'orange');
+        return;
+      }
+      if (!state.streakMeta) state.streakMeta = { frozenDates: [], celebratedDates: [] };
+      state.streakMeta.frozenDates = Array.from(new Set([...(state.streakMeta.frozenDates || []), today])).sort();
+      saveState();
+      updateStreakHeaderUI();
+      dismissReminderBanner();
+      triggerHaptic(14);
+      showToast('❄️ Заморозка активирована — серия в безопасности!', 'blue');
+      renderStreakModalBody();
+    }
+
+    function openStreakModal() {
+      openModal('streakModal');
+      renderStreakModalBody();
+    }
+
+    function renderStreakModalBody() {
+      const box = document.getElementById('streak-modal-body');
+      if (!box) return;
+      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
+
+      const statusBadge = info.status === 'lit'
+        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#30D158]/15 text-[#30D158]">Зажжён сегодня</span>'
+        : info.status === 'frozen'
+          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#64D2FF]/15 text-[#64D2FF]">Заморожен ❄️</span>'
+          : info.status === 'urgent'
+            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF453A]/15 text-[#FF453A]">Горит дедлайн!</span>'
+            : '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF9F0A]/15 text-[#FF9F0A]">Ждёт твоего шага</span>';
+
+      box.innerHTML = `
+        <!-- Hero Flame Card -->
+        <div class="p-5 rounded-[20px] bg-[#2C2C2E]/70 border border-white/[0.06] text-center mb-3.5">
+          <div class="text-[48px] leading-none mb-2 ${info.status === 'lit' ? 'aura-flame-emblem-lit' : info.status === 'frozen' ? 'aura-flame-emblem-frozen' : 'opacity-65'}">
+            ${info.status === 'frozen' ? '❄️' : '🔥'}
+          </div>
+          <div class="font-mono text-[38px] font-bold text-white leading-none">${info.current}</div>
+          <div class="text-[12px] text-[#AEAEB2] mt-1">дней подряд • Рекорд: <strong class="text-white">${info.best}</strong></div>
+          <div class="flex items-center justify-center gap-2 mt-3">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1C1C1E] text-white">${info.tier.emoji} ${info.tier.name}</span>
+            ${statusBadge}
+          </div>
+
+          <div class="mt-4 text-left">
+            <div class="flex items-center justify-between text-[11px] text-[#8E8E93] mb-1">
+              <span>До вехи ${info.nextMilestone} дн.</span>
+              <span class="font-mono text-white">${info.milestonePct}%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-[#1C1C1E] overflow-hidden">
+              <div class="h-full rounded-full transition-all duration-500" style="width:${info.milestonePct}%; background: linear-gradient(90deg, #FF9F0A, #FF453A);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 7-Day Rhythm Strip -->
+        <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/60 border border-white/[0.06] mb-3.5">
+          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93] mb-2.5">Последние 7 дней</div>
+          <div class="grid grid-cols-7 gap-1.5 text-center">
+            ${info.weekDays.map(d => `
+              <div class="flex flex-col items-center gap-1 py-1.5 rounded-[12px] ${d.isToday ? 'bg-[#1C1C1E] ring-1 ring-[#0A84FF]/50' : ''}">
+                <span class="text-[10px] uppercase ${d.isToday ? 'text-[#0A84FF] font-semibold' : 'text-[#8E8E93]'}">${d.wd}</span>
+                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[13px] ${
+                  d.lit
+                    ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                    : d.frozen
+                      ? 'bg-[#64D2FF]/20 text-[#64D2FF]'
+                      : 'bg-[#1C1C1E] text-[#636366]'
+                }">
+                  ${d.lit ? '🔥' : d.frozen ? '❄️' : d.day}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Streak Freeze Card -->
+        <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/60 border border-white/[0.06] mb-3.5 space-y-2.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[13px] font-semibold text-white">Заморозка серии ❄️</div>
+              <div class="text-[11px] text-[#8E8E93]">Автоматически спасает пропуск • +1 каждые 7 активных дней</div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full font-mono text-[12px] font-bold bg-[#64D2FF]/15 text-[#64D2FF] shrink-0">
+              ${info.freezesAvailable} / 2
+            </span>
+          </div>
+          ${!info.litToday && !info.frozenToday ? `
+            <button type="button" onclick="activateFreezeForToday()" ${info.freezesAvailable <= 0 ? 'disabled' : ''}
+              class="w-full py-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] disabled:opacity-40 text-[12px] font-semibold text-[#64D2FF] spring-tap">
+              ${info.freezesAvailable > 0 ? 'Активировать заморозку на сегодня ❄️' : `Новая заморозка через ${info.daysUntilNextFreeze} акт. дн.`}
+            </button>
+          ` : ''}
+        </div>
+
+        <!-- How to light today's flame -->
+        ${!info.litToday ? `
+          <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/50 border border-white/[0.06]">
+            <div class="text-[12px] font-semibold text-white mb-2">Как зажечь огонёк за 10 секунд:</div>
+            <div class="grid grid-cols-3 gap-2">
+              <button type="button" onclick="closeModal('streakModal'); switchTab('habits');" class="py-2 px-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">🔥 Привычка</button>
+              <button type="button" onclick="closeModal('streakModal'); switchTab('tasks');" class="py-2 px-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">✓ Задача</button>
+              <button type="button" onclick="closeModal('streakModal'); openCreateModal('finance');" class="py-2 px-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">₽ Записать</button>
+            </div>
+          </div>
+        ` : `
+          <button type="button" onclick="closeModal('streakModal'); openNotificationsModal();" class="w-full py-2.5 rounded-[13px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12.5px] font-medium text-white spring-tap">
+            Настроить напоминания об огоньке →
+          </button>
+        `}
+      `;
+    }
+
+    // =========================================================================
+    // REMINDERS & NOTIFICATIONS ENGINE (Duolingo-style Smart Escalating Alerts)
     // =========================================================================
     const NOTIF_PREFS_KEY = 'aura_notif_prefs_v1';
     const NOTIF_INBOX_KEY = 'aura_notif_inbox_v1';
@@ -3568,25 +4026,39 @@
       const def = {
         enabled: true,
         soundEnabled: true,
+        reminderTone: 'energetic', // 'calm' | 'energetic' | 'spicy'
         defaultTaskOffsetMins: 15,
         subRemindDaysBefore: 1,
+        morningKickoffEnabled: true,
+        morningKickoffTime: '09:30',
+        middayNudgeEnabled: true,
+        middayNudgeTime: '15:00',
         eveningHabitReminderEnabled: true,
-        eveningHabitReminderTime: '21:00'
+        eveningHabitReminderTime: '21:00',
+        streakRescueEnabled: true,
+        streakRescueTime: '22:45'
       };
       try {
         const raw = safeStorageGet(NOTIF_PREFS_KEY);
         if (!raw) return def;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') return def;
-        const rawEveningTime = String(parsed.eveningHabitReminderTime || '21:00').trim();
-        const validEveningTime = /^\d{2}:\d{2}$/.test(rawEveningTime) ? rawEveningTime : '21:00';
+        const cleanTime = (v, fb) => (/^\d{2}:\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : fb);
+        const tone = ['calm', 'energetic', 'spicy'].includes(parsed.reminderTone) ? parsed.reminderTone : 'energetic';
         return {
           enabled: parsed.enabled !== false,
           soundEnabled: parsed.soundEnabled !== false,
+          reminderTone: tone,
           defaultTaskOffsetMins: Number.isFinite(Number(parsed.defaultTaskOffsetMins)) ? Number(parsed.defaultTaskOffsetMins) : 15,
           subRemindDaysBefore: Number.isFinite(Number(parsed.subRemindDaysBefore)) ? Number(parsed.subRemindDaysBefore) : 1,
+          morningKickoffEnabled: parsed.morningKickoffEnabled !== false,
+          morningKickoffTime: cleanTime(parsed.morningKickoffTime, '09:30'),
+          middayNudgeEnabled: parsed.middayNudgeEnabled !== false,
+          middayNudgeTime: cleanTime(parsed.middayNudgeTime, '15:00'),
           eveningHabitReminderEnabled: parsed.eveningHabitReminderEnabled !== false,
-          eveningHabitReminderTime: validEveningTime
+          eveningHabitReminderTime: cleanTime(parsed.eveningHabitReminderTime, '21:00'),
+          streakRescueEnabled: parsed.streakRescueEnabled !== false,
+          streakRescueTime: cleanTime(parsed.streakRescueTime, '22:45')
         };
       } catch (e) {
         return def;
@@ -3600,6 +4072,92 @@
       if (merged.enabled) {
         runNotificationCheck();
       }
+    }
+
+    function buildDuolingoCopy(kind, ctx = {}) {
+      const tone = getNotificationPrefs().reminderTone || 'energetic';
+      const streak = Number(ctx.streak) || 0;
+      const tasksCount = Number(ctx.tasksCount) || 0;
+      const habitsCount = Number(ctx.habitsCount) || 0;
+      const preview = ctx.preview || '';
+
+      if (kind === 'morning') {
+        if (tone === 'calm') {
+          return {
+            title: 'План на сегодня готов',
+            body: `Задач: ${tasksCount} • Привычек: ${habitsCount}. Спокойного и продуктивного дня.`
+          };
+        }
+        if (tone === 'spicy') {
+          return {
+            title: streak > 0 ? `🔥 Огонёк ${streak} дн. проснулся раньше тебя` : '⚡ Новый день — пора зажечь искру',
+            body: `На сегодня задач: ${tasksCount}, привычек: ${habitsCount}. Один шаг утром — и серия уже в кармане.`
+          };
+        }
+        return {
+          title: streak > 0 ? `Доброе утро! Твоя серия: 🔥 ${streak} дн.` : 'Доброе утро! Время зажечь огонёк',
+          body: `На сегодня запланировано задач: ${tasksCount}, привычек: ${habitsCount}.`
+        };
+      }
+
+      if (kind === 'midday') {
+        if (tone === 'calm') {
+          return {
+            title: 'Напоминание о ритме дня',
+            body: 'Сегодня ещё не отмечено ни одного действия. Можно начать с самой короткой привычки.'
+          };
+        }
+        if (tone === 'spicy') {
+          return {
+            title: streak > 0 ? `👀 Огонёк ${streak} дн. начинает скучать` : '👀 AURA ждёт первый шаг',
+            body: 'Полдня позади, а огонёк всё ещё спит. Стакан воды или 1 быстрая задача — дело 20 секунд.'
+          };
+        }
+        return {
+          title: 'Зажги огонёк за 30 секунд 🔥',
+          body: 'Сегодня пока 0 отметок — закрой одну привычку или запиши трату, чтобы держать темп!'
+        };
+      }
+
+      if (kind === 'habits_evening') {
+        if (tone === 'calm') {
+          return {
+            title: habitsCount === 1 ? 'Осталась 1 привычка на сегодня' : `Осталось привычек: ${habitsCount}`,
+            body: `${preview} — можно спокойно закрыть до сна.`
+          };
+        }
+        if (tone === 'spicy') {
+          return {
+            title: habitsCount === 1 ? '🔥 Последняя привычка смотрит на тебя' : `🔥 ${habitsCount} привычки ещё ждут отметку`,
+            body: `${preview}. Не отдавай серию просто так!`
+          };
+        }
+        return {
+          title: habitsCount === 1 ? 'Осталась 1 привычка на сегодня' : `Осталось привычек на сегодня: ${habitsCount}`,
+          body: `${preview} — закрой их и сохрани ритм!`
+        };
+      }
+
+      if (kind === 'streak_rescue') {
+        if (tone === 'calm') {
+          return {
+            title: `Серия ${streak} дн. завершится в полночь`,
+            body: 'Выполните 1 короткое действие или включите заморозку, чтобы сохранить прогресс.'
+          };
+        }
+        if (tone === 'spicy') {
+          return {
+            title: `🚨 Огонёк ${streak} дн. уже собрал чемодан!`,
+            body: 'До полуночи чуть больше часа. Закрой хоть что-нибудь или кинь в него заморозку ❄️'
+          };
+        }
+        return {
+          title: `🔥 Последний шанс спасти серию ${streak} дн.!`,
+          body: 'Сделай 1 быстрое действие до 00:00 или активируй заморозку серии.'
+        };
+      }
+
+      return { title: 'Напоминание AURA', body: 'Время заглянуть в планер.' };
     }
 
     function getNotificationInbox() {
@@ -3747,21 +4305,45 @@
       const isTask = item.kind === 'task';
       const isSub = item.kind === 'sub';
       const isHabitEvening = item.kind === 'habits_evening';
-      const iconName = isTask ? 'clock' : isSub ? 'credit-card' : isHabitEvening ? 'flame' : 'bell-ring';
+      const isStreakRescue = item.kind === 'streak_rescue';
+      const isFlameLit = item.kind === 'flame_lit';
+      const isMorningOrMidday = item.kind === 'morning' || item.kind === 'midday';
+
+      const iconName = isTask
+        ? 'clock'
+        : isSub
+          ? 'credit-card'
+          : (isHabitEvening || isStreakRescue || isFlameLit || isMorningOrMidday)
+            ? 'flame'
+            : 'bell-ring';
       const badgeColor = isTask
         ? 'bg-[#0A84FF]/15 text-[#0A84FF]'
         : isSub
           ? 'bg-[#FF9F0A]/15 text-[#FF9F0A]'
-          : isHabitEvening
-            ? 'bg-[#BF5AF2]/15 text-[#BF5AF2]'
-            : 'bg-[#30D158]/15 text-[#30D158]';
+          : isStreakRescue
+            ? 'bg-[#FF453A]/20 text-[#FF453A]'
+            : isFlameLit
+              ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+              : isHabitEvening
+                ? 'bg-[#BF5AF2]/15 text-[#BF5AF2]'
+                : 'bg-[#30D158]/15 text-[#30D158]';
       const kindLabel = isTask
         ? 'Напоминание о задаче'
         : isSub
           ? 'Скорое списание'
-          : isHabitEvening
-            ? 'Вечерняя сводка привычек'
-            : 'Уведомление AURA';
+          : isStreakRescue
+            ? 'Спасение огонька'
+            : isFlameLit
+              ? 'Огонёк AURA'
+              : isHabitEvening
+                ? 'Вечерняя сводка привычек'
+                : item.kind === 'morning'
+                  ? 'Утренний старт'
+                  : item.kind === 'midday'
+                    ? 'Дневной импульс'
+                    : 'Уведомление AURA';
+
+      const streakInfo = isStreakRescue ? computeAuraStreakInfo({ allowAutoFreeze: false }) : null;
 
       el.innerHTML = `
         <div class="flex items-start gap-3">
@@ -3790,7 +4372,18 @@
                 <button type="button" onclick="openHabitsFromReminder('${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#0A84FF] text-white text-[11px] font-semibold spring-tap">Открыть привычки</button>
                 <button type="button" onclick="completeAllHabitsFromReminder('${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#30D158] text-black text-[11px] font-semibold spring-tap">Отметить все</button>
               ` : ''}
-              ${!isTask && !isSub && !isHabitEvening ? `
+              ${isStreakRescue ? `
+                <button type="button" onclick="openHabitsFromReminder('${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#FF9F0A] text-black text-[11px] font-semibold spring-tap">Зажечь сейчас</button>
+                ${streakInfo && streakInfo.freezesAvailable > 0 ? `<button type="button" onclick="activateFreezeForToday()" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-semibold text-[#64D2FF] spring-tap">Заморозить ❄️</button>` : ''}
+              ` : ''}
+              ${isMorningOrMidday ? `
+                <button type="button" onclick="openHabitsFromReminder('${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#0A84FF] text-white text-[11px] font-semibold spring-tap">К привычкам</button>
+                <button type="button" onclick="dismissReminderBanner(); openStreakModal();" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">Огонёк 🔥</button>
+              ` : ''}
+              ${isFlameLit ? `
+                <button type="button" onclick="dismissReminderBanner(); openStreakModal();" class="px-2.5 py-1 rounded-lg bg-[#FF9F0A] text-black text-[11px] font-semibold spring-tap">Открыть огонёк</button>
+              ` : ''}
+              ${!isTask && !isSub && !isHabitEvening && !isStreakRescue && !isMorningOrMidday && !isFlameLit ? `
                 <button type="button" onclick="dismissReminderBanner()" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] text-[11px] font-medium text-white spring-tap">Понятно</button>
               ` : ''}
             </div>
@@ -3862,14 +4455,23 @@
       return null;
     }
 
+    function parseTodayTimeMs(now, hhmm) {
+      const [h, m] = String(hhmm || '09:00').split(':').map(Number);
+      if (!Number.isFinite(h) || !Number.isFinite(m)) return null;
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0, 0).getTime();
+    }
+
     function runNotificationCheck() {
       const prefs = getNotificationPrefs();
       if (!prefs.enabled) return;
 
       const now = new Date();
       const nowMs = now.getTime();
+      const todayStr = getLocalDateStr();
       const firedMap = getFiredRemindersMap();
       let firedChanged = false;
+      const streakInfo = computeAuraStreakInfo({ allowAutoFreeze: true });
+      updateStreakHeaderUI();
 
       // 1. Check Tasks with Date & Time
       (state.tasks || []).forEach(t => {
@@ -3933,36 +4535,108 @@
         }
       });
 
-      // 3. Evening Habit Check (default 21:00 if any habits remain uncompleted today)
+      // 3. Morning Kickoff (default 09:30, fires within 2.5h window)
+      if (prefs.morningKickoffEnabled && !streakInfo.litToday) {
+        const morningMs = parseTodayTimeMs(now, prefs.morningKickoffTime);
+        if (morningMs && nowMs >= morningMs && nowMs <= morningMs + 150 * 60000) {
+          const key = `morning_${todayStr}_${prefs.morningKickoffTime}`;
+          if (!firedMap[key]) {
+            const todayTasksCount = (state.tasks || []).filter(t => !t.completed && t.date === todayStr).length;
+            const habitsCount = (state.habits || []).length;
+            if (todayTasksCount > 0 || habitsCount > 0 || streakInfo.current > 0) {
+              firedMap[key] = nowMs;
+              firedChanged = true;
+              const copy = buildDuolingoCopy('morning', {
+                streak: streakInfo.current,
+                tasksCount: todayTasksCount,
+                habitsCount
+              });
+              triggerReminderDelivery({
+                id: makeId('ntf'),
+                kind: 'morning',
+                refId: todayStr,
+                title: copy.title,
+                body: copy.body,
+                createdAt: nowMs,
+                read: false
+              });
+            }
+          }
+        }
+      }
+
+      // 4. Midday Flame Nudge (default 15:00 — only if today's flame is still unlit and not frozen)
+      if (prefs.middayNudgeEnabled && !streakInfo.litToday && !streakInfo.frozenToday) {
+        const middayMs = parseTodayTimeMs(now, prefs.middayNudgeTime);
+        if (middayMs && nowMs >= middayMs && nowMs <= middayMs + 180 * 60000) {
+          const key = `midday_${todayStr}_${prefs.middayNudgeTime}`;
+          if (!firedMap[key]) {
+            firedMap[key] = nowMs;
+            firedChanged = true;
+            const copy = buildDuolingoCopy('midday', { streak: streakInfo.current });
+            triggerReminderDelivery({
+              id: makeId('ntf'),
+              kind: 'midday',
+              refId: todayStr,
+              title: copy.title,
+              body: copy.body,
+              createdAt: nowMs,
+              read: false
+            });
+          }
+        }
+      }
+
+      // 5. Evening Habit Check (default 21:00 if any habits remain uncompleted today)
       if (prefs.eveningHabitReminderEnabled && Array.isArray(state.habits) && state.habits.length > 0) {
-        const todayStr = getLocalDateStr();
         const pendingHabits = state.habits.filter(h => h && !(Array.isArray(h.history) && h.history.includes(todayStr)));
         if (pendingHabits.length > 0) {
-          const [eh, em] = String(prefs.eveningHabitReminderTime || '21:00').split(':').map(Number);
-          if (Number.isFinite(eh) && Number.isFinite(em)) {
-            const eveningTriggerMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), eh, em, 0, 0).getTime();
-            const endOfDayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
-            if (nowMs >= eveningTriggerMs && nowMs <= endOfDayMs) {
-              const key = `habits_evening_${todayStr}_${prefs.eveningHabitReminderTime}`;
-              if (!firedMap[key]) {
-                firedMap[key] = nowMs;
-                firedChanged = true;
-                const namesPreview = pendingHabits.slice(0, 3).map(h => h.name).join(', ');
-                const extraCount = pendingHabits.length > 3 ? ` и ещё ${pendingHabits.length - 3}` : '';
-                const countWord = pendingHabits.length === 1
-                  ? 'Осталась 1 привычка на сегодня'
-                  : `Осталось привычек на сегодня: ${pendingHabits.length}`;
-                triggerReminderDelivery({
-                  id: makeId('ntf'),
-                  kind: 'habits_evening',
-                  refId: todayStr,
-                  title: countWord,
-                  body: `${namesPreview}${extraCount} — не потеряй серию!`,
-                  createdAt: nowMs,
-                  read: false
-                });
-              }
+          const eveningMs = parseTodayTimeMs(now, prefs.eveningHabitReminderTime);
+          const endOfDayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+          if (eveningMs && nowMs >= eveningMs && nowMs <= endOfDayMs) {
+            const key = `habits_evening_${todayStr}_${prefs.eveningHabitReminderTime}`;
+            if (!firedMap[key]) {
+              firedMap[key] = nowMs;
+              firedChanged = true;
+              const namesPreview = pendingHabits.slice(0, 3).map(h => h.name).join(', ');
+              const extraCount = pendingHabits.length > 3 ? ` и ещё ${pendingHabits.length - 3}` : '';
+              const copy = buildDuolingoCopy('habits_evening', {
+                habitsCount: pendingHabits.length,
+                preview: `${namesPreview}${extraCount}`
+              });
+              triggerReminderDelivery({
+                id: makeId('ntf'),
+                kind: 'habits_evening',
+                refId: todayStr,
+                title: copy.title,
+                body: copy.body,
+                createdAt: nowMs,
+                read: false
+              });
             }
+          }
+        }
+      }
+
+      // 6. Last-Chance Streak Rescue (default 22:45 — if streak > 0 and flame still unlit & not frozen)
+      if (prefs.streakRescueEnabled && streakInfo.current > 0 && !streakInfo.litToday && !streakInfo.frozenToday) {
+        const rescueMs = parseTodayTimeMs(now, prefs.streakRescueTime);
+        const endOfDayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999).getTime();
+        if (rescueMs && nowMs >= rescueMs && nowMs <= endOfDayMs) {
+          const key = `streak_rescue_${todayStr}_${prefs.streakRescueTime}`;
+          if (!firedMap[key]) {
+            firedMap[key] = nowMs;
+            firedChanged = true;
+            const copy = buildDuolingoCopy('streak_rescue', { streak: streakInfo.current });
+            triggerReminderDelivery({
+              id: makeId('ntf'),
+              kind: 'streak_rescue',
+              refId: todayStr,
+              title: copy.title,
+              body: copy.body,
+              createdAt: nowMs,
+              read: false
+            });
           }
         }
       }
@@ -4059,12 +4733,14 @@
     }
 
     function sendTestNotification() {
+      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
+      const copy = buildDuolingoCopy('streak_rescue', { streak: Math.max(info.current, 7) });
       const item = {
         id: makeId('ntf'),
-        kind: 'test',
-        refId: '',
-        title: 'Проверка уведомлений AURA',
-        body: 'Звук, баннер и системные уведомления работают исправно.',
+        kind: 'streak_rescue',
+        refId: getLocalDateStr(),
+        title: copy.title,
+        body: copy.body,
         createdAt: Date.now(),
         read: false
       };
@@ -4123,7 +4799,7 @@
               </div>
             </div>
             <button type="button" onclick="sendTestNotification()" class="px-2.5 py-1.5 rounded-[10px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11px] font-semibold text-white shrink-0 spring-tap">
-              Тест
+              Тест 🔥
             </button>
           </div>
 
@@ -4140,13 +4816,35 @@
           ` : ''}
         </div>
 
-        <!-- Reminder Preferences -->
+        <!-- Duolingo-Style Tone Selector -->
+        <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 mb-3">
+          <div class="flex items-center justify-between mb-2">
+            <div>
+              <div class="text-[13px] font-medium text-white">Характер напоминаний</div>
+              <div class="text-[11px] text-[#8E8E93]">Стиль текстов для огонька и сводок</div>
+            </div>
+          </div>
+          <div class="grid grid-cols-3 gap-1.5">
+            ${[
+              ['calm', 'Спокойный'],
+              ['energetic', 'Бодрый'],
+              ['spicy', 'Дерзкий 🔥']
+            ].map(([val, lbl]) => `
+              <button type="button" onclick="saveNotificationPrefs({ reminderTone: '${val}' }); renderNotificationsModalBody();"
+                class="py-1.5 px-2 rounded-[10px] text-[11.5px] font-semibold spring-tap ${prefs.reminderTone === val ? 'bg-[#0A84FF] text-white' : 'bg-[#1C1C1E] text-[#8E8E93] hover:text-white'}">
+                ${lbl}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Smart Daily Escalating Reminders -->
         <div class="space-y-2 mb-4">
           <button type="button" onclick="saveNotificationPrefs({ soundEnabled: !getNotificationPrefs().soundEnabled }); renderNotificationsModalBody();"
             class="w-full p-3 rounded-[14px] bg-[#2C2C2E]/65 hover:bg-[#3A3A3C] flex items-center justify-between gap-3 text-left spring-tap">
             <div>
               <div class="text-[13px] font-medium text-white">Звуковой сигнал</div>
-              <div class="text-[11px] text-[#8E8E93]">Мягкий колокольчик при срабатывании</div>
+              <div class="text-[11px] text-[#8E8E93]">Мягкий колокольчик и аккорд огонька</div>
             </div>
             <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${prefs.soundEnabled ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
               ${prefs.soundEnabled ? 'Вкл' : 'Выкл'}
@@ -4179,23 +4877,31 @@
             </div>
           </div>
 
-          <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <div class="text-[13px] font-medium text-white">Вечерняя проверка привычек</div>
-              <div class="text-[11px] text-[#8E8E93]">Напомнит, если остались невыполненные на сегодня</div>
+          <!-- 4 Duolingo-style daily triggers -->
+          ${[
+            { key: 'morningKickoff', label: 'Утренний старт', desc: 'Сводка задач и привычек утром', timeKey: 'morningKickoffTime', enKey: 'morningKickoffEnabled', fallback: '09:30' },
+            { key: 'middayNudge', label: 'Дневной импульс', desc: 'Если к середине дня огонёк не горит', timeKey: 'middayNudgeTime', enKey: 'middayNudgeEnabled', fallback: '15:00' },
+            { key: 'eveningHabit', label: 'Вечерняя проверка привычек', desc: 'Если остались невыполненные на сегодня', timeKey: 'eveningHabitReminderTime', enKey: 'eveningHabitReminderEnabled', fallback: '21:00' },
+            { key: 'streakRescue', label: 'Спасение огонька 🚨', desc: 'Последний шанс перед полуночью', timeKey: 'streakRescueTime', enKey: 'streakRescueEnabled', fallback: '22:45' }
+          ].map(row => `
+            <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-2.5">
+              <div class="min-w-0">
+                <div class="text-[12.5px] font-medium text-white truncate">${row.label}</div>
+                <div class="text-[10.5px] text-[#8E8E93] truncate">${row.desc}</div>
+              </div>
+              <div class="flex items-center gap-1.5 shrink-0">
+                <input type="time" value="${escapeHTML(prefs[row.timeKey] || row.fallback)}"
+                  onchange="saveNotificationPrefs({ ${row.timeKey}: this.value || '${row.fallback}', ${row.enKey}: true }); renderNotificationsModalBody();"
+                  aria-label="${row.label}"
+                  class="bg-[#1C1C1E] rounded-[9px] px-2 py-1 text-[11.5px] font-mono text-white focus:outline-none" />
+                <button type="button"
+                  onclick="saveNotificationPrefs({ ${row.enKey}: !getNotificationPrefs().${row.enKey} }); renderNotificationsModalBody();"
+                  class="px-2 py-1 rounded-full text-[10.5px] font-semibold spring-tap ${prefs[row.enKey] ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
+                  ${prefs[row.enKey] ? 'Вкл' : 'Выкл'}
+                </button>
+              </div>
             </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <input type="time" value="${escapeHTML(prefs.eveningHabitReminderTime || '21:00')}"
-                onchange="saveNotificationPrefs({ eveningHabitReminderTime: this.value || '21:00', eveningHabitReminderEnabled: true }); renderNotificationsModalBody();"
-                aria-label="Время вечернего напоминания о привычках"
-                class="bg-[#1C1C1E] rounded-[10px] px-2 py-1 text-[12px] font-mono text-white focus:outline-none" />
-              <button type="button"
-                onclick="saveNotificationPrefs({ eveningHabitReminderEnabled: !getNotificationPrefs().eveningHabitReminderEnabled }); renderNotificationsModalBody();"
-                class="px-2.5 py-1 rounded-full text-[11px] font-semibold spring-tap ${prefs.eveningHabitReminderEnabled ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
-                ${prefs.eveningHabitReminderEnabled ? 'Вкл' : 'Выкл'}
-              </button>
-            </div>
-          </div>
+          `).join('')}
         </div>
 
         <!-- Upcoming Schedule -->
@@ -4249,7 +4955,7 @@
           </div>
           ${inbox.length === 0 ? `
             <div class="p-5 rounded-[16px] bg-[#2C2C2E]/40 border border-white/[0.06] text-center text-[12px] text-[#8E8E93]">
-              Пока нет сработавших уведомлений. Укажите время у задачи или добавьте подписку с датой списания.
+              Пока нет сработавших уведомлений. Нажми «Тест 🔥» выше, чтобы проверить выбранный характер напоминаний.
             </div>
           ` : `
             <div class="space-y-2 max-h-[240px] overflow-y-auto pr-0.5">
@@ -4673,7 +5379,7 @@
 
     // Mobile Bottom-Sheet Swipe-Down-to-Close Physics
     function initSheetSwipeDismiss() {
-      ['createModal', 'taskDetailModal', 'notificationsModal', 'cloudModal'].forEach(modalId => {
+      ['createModal', 'taskDetailModal', 'notificationsModal', 'streakModal', 'cloudModal'].forEach(modalId => {
         const overlay = document.getElementById(modalId);
         if (!overlay) return;
         const sheet = overlay.firstElementChild;
@@ -8033,7 +8739,7 @@
     let lastFocusedBeforeModal = null;
 
     function getVisibleModal() {
-      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'notificationsModal', 'cloudModal'];
+      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'notificationsModal', 'streakModal', 'cloudModal'];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return el;
@@ -10771,6 +11477,7 @@
       try { switchTab('overview'); } catch (err) { console.error('Initial view render error:', err); }
       requestAnimationFrame(positionNavPills);
       try {
+        updateStreakHeaderUI();
         updateNotificationBadgeUI();
         runNotificationCheck();
         setInterval(runNotificationCheck, 15000);
