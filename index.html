@@ -26,7 +26,7 @@
       }
     })();
   </script>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -355,7 +355,9 @@
     html[data-theme="paper"] .text-\[\#BF5AF2\] { color: #9333EA !important; }
     .bg-\[\#FF453A\] { background-color: var(--red) !important; color: #FFFFFF !important; }
     .bg-\[\#FF453A\] span { color: #FFFFFF !important; }
-    .bg-\[\#30D158\] { background-color: var(--green) !important; color: #FFFFFF !important; }
+    .bg-\[\#30D158\] { background-color: var(--green) !important; color: #052E16 !important; }
+    .bg-\[\#30D158\] svg, .bg-\[\#30D158\] span { color: inherit; }
+    html[data-theme="paper"] .bg-\[\#30D158\] { background-color: #15803D !important; color: #FFFFFF !important; }
 
     /* White pill filter active state */
     .bg-white.text-black {
@@ -657,11 +659,22 @@
       color: var(--ink);
     }
     .atelier-finance-net {
-      font-family: "JetBrains Mono", monospace;
-      font-size: 26px;
-      font-weight: 700;
-      color: var(--ink);
-      letter-spacing: -0.03em;
+      border-color: var(--border-strong);
+      background: var(--surface-elevated);
+    }
+    .atelier-finance-net strong {
+      font-size: 15px;
+    }
+    body.focus-island-active #toast-stack {
+      transform: translate(-50%, 48px);
+      transition: transform 0.24s var(--spring);
+    }
+    #toast-stack {
+      transition: transform 0.24s var(--spring);
+    }
+    .cmd-item.is-selected {
+      background-color: var(--surface-hover) !important;
+      outline: 1px solid var(--border-strong);
     }
     .atelier-goals-counts {
       display: flex;
@@ -1118,6 +1131,9 @@
         gap: 16px;
         padding: 20px;
       }
+      .atelier-finance-summary { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+      .atelier-finance-metric { min-width: 0; padding: 10px 10px; }
+      .atelier-finance-metric strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       .atelier-goals-counts { width: 100%; justify-content: space-between; }
       .atelier-analytics-mark { display: none; }
     }
@@ -1132,6 +1148,8 @@
     @media (max-width: 370px) {
       .ios-main-wrap { padding-left: 12px !important; padding-right: 12px !important; }
       #mobile-nav-grid button span { font-size: 9px; }
+      .atelier-finance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .atelier-finance-net { grid-column: 1 / -1; }
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
@@ -1386,7 +1404,7 @@
             </button>
 
             <!-- Privacy Mode Toggle (Hide Money) -->
-            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
+            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" aria-label="Скрыть или показать суммы" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
             </button>
 
@@ -1432,7 +1450,7 @@
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
             <button id="pwa-install-action" onclick="triggerNativePWAInstall()" class="hidden px-3 py-1.5 rounded-full bg-[#0A84FF] text-white text-[11px] font-semibold spring-tap">Установить</button>
-            <button onclick="dismissPWAHint()" title="Скрыть" class="w-7 h-7 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+            <button onclick="dismissPWAHint()" aria-label="Скрыть подсказку установки" title="Скрыть" class="w-7 h-7 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
               <i data-lucide="x" class="w-3.5 h-3.5"></i>
             </button>
           </div>
@@ -1489,7 +1507,7 @@
     <div class="ios-card sheet-animate w-full max-w-lg rounded-[22px] overflow-hidden shadow-2xl border border-white/[0.12]">
       <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
         <i data-lucide="search" class="w-4 h-4 text-[#0A84FF]"></i>
-        <input id="cmd-input" type="text" aria-label="Поиск по приложению" oninput="renderCommandResults(this.value)" placeholder="Поиск задач, целей, операций или быстрая команда..."
+        <input id="cmd-input" type="text" aria-label="Поиск по приложению" oninput="renderCommandResults(this.value)" onkeydown="handleCommandPaletteKeydown(event)" placeholder="Поиск задач, привычек, целей, операций или подписок..."
           class="flex-1 bg-transparent text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
         <button onclick="closeModal('cmdModal')" class="text-[11px] font-mono px-2 py-0.5 rounded bg-[#2C2C2E] text-[#8E8E93]">ESC</button>
       </div>
@@ -3715,7 +3733,7 @@
         checkinMeta: raw.checkinMeta && typeof raw.checkinMeta === 'object' && !Array.isArray(raw.checkinMeta) ? raw.checkinMeta : {},
         budgetMeta: raw.budgetMeta && typeof raw.budgetMeta === 'object' && !Array.isArray(raw.budgetMeta) ? raw.budgetMeta : {},
         tasks: Array.isArray(raw.tasks) ? raw.tasks.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 't'), updatedAt: Number(item.updatedAt) || 0, subtasks: Array.isArray(item.subtasks) ? item.subtasks.filter(sub => sub && typeof sub === 'object').map(sub => ({ ...sub, id: normalizeSafeId(sub.id, 'st') })) : [] })) : [],
-        habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h'), updatedAt: Number(item.updatedAt) || 0 })) : [],
+        habits: Array.isArray(raw.habits) ? raw.habits.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'h'), history: Array.isArray(item.history) ? Array.from(new Set(item.history.filter(d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d)))) : [], updatedAt: Number(item.updatedAt) || 0 })) : [],
         wallets: Array.isArray(raw.wallets) && raw.wallets.some(item => item && typeof item === 'object' && !Array.isArray(item)) ? raw.wallets.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'w'), initialBalance: Math.round((Number(item.initialBalance) || 0) * 100) / 100, updatedAt: Number(item.updatedAt) || 0 })) : def.wallets,
         budgets: raw.budgets && typeof raw.budgets === 'object' && !Array.isArray(raw.budgets) ? raw.budgets : def.budgets,
         transactions: Array.isArray(raw.transactions) ? raw.transactions.filter(item => item && typeof item === 'object' && !Array.isArray(item)).map(item => ({ ...item, id: normalizeSafeId(item.id, 'tx'), amount: Math.max(0, Math.round((Number(item.amount) || 0) * 100) / 100), updatedAt: Number(item.updatedAt) || 0, walletId: item.walletId ? normalizeSafeId(item.walletId, 'w') : '', toWalletId: item.toWalletId ? normalizeSafeId(item.toWalletId, 'w') : '' })) : [],
@@ -3890,7 +3908,12 @@
         if (!hasDemoIds) state.isDemo = false;
       }
       const persisted = safeStorageSet(STORAGE_KEY, JSON.stringify(state));
-      try { updateStreakHeaderUI(); checkDailyFlameCelebration(); setTimeout(runNotificationCheck, 80); } catch (e) {}
+      try {
+        const sInfo = computeAuraStreakInfo({ allowAutoFreeze: false });
+        updateStreakHeaderUI(sInfo);
+        checkDailyFlameCelebration(sInfo);
+        schedulePostSaveNotifCheck();
+      } catch (e) {}
       recordRollingSnapshot(false);
       if (currentUser?.id && !state.isDemo) {
         markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
@@ -4181,13 +4204,22 @@
       };
     }
 
-    function updateStreakHeaderUI() {
+    let postSaveNotifTimer = null;
+    function schedulePostSaveNotifCheck() {
+      if (postSaveNotifTimer) clearTimeout(postSaveNotifTimer);
+      postSaveNotifTimer = setTimeout(() => {
+        postSaveNotifTimer = null;
+        try { runNotificationCheck(); } catch (e) {}
+      }, 220);
+    }
+
+    function updateStreakHeaderUI(precomputedInfo = null) {
       const btn = document.getElementById('streak-flame-btn');
       const iconEl = document.getElementById('streak-flame-icon');
       const countEl = document.getElementById('streak-flame-count');
       if (!btn || !iconEl || !countEl) return;
 
-      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
+      const info = precomputedInfo || computeAuraStreakInfo({ allowAutoFreeze: false });
       countEl.textContent = String(info.current);
       iconEl.textContent = info.status === 'frozen' ? '❄️' : '🔥';
 
@@ -4238,10 +4270,10 @@
       } catch (e) {}
     }
 
-    function checkDailyFlameCelebration() {
+    function checkDailyFlameCelebration(precomputedInfo = null) {
       const today = getLocalDateStr();
-      const info = computeAuraStreakInfo({ allowAutoFreeze: false });
-      updateStreakHeaderUI();
+      const info = precomputedInfo || computeAuraStreakInfo({ allowAutoFreeze: false });
+      if (!precomputedInfo) updateStreakHeaderUI(info);
       if (!info.litToday) return;
       if (!state.streakMeta) state.streakMeta = { frozenDates: [], celebratedDates: [] };
       if (!Array.isArray(state.streakMeta.celebratedDates)) state.streakMeta.celebratedDates = [];
@@ -5578,6 +5610,16 @@
       return safe || makeId(prefix);
     }
 
+    function refreshIcons(root = null) {
+      if (!window.lucide) return;
+      try {
+        if (root) lucide.createIcons({ root });
+        else lucide.createIcons();
+      } catch (e) {
+        try { lucide.createIcons(); } catch (_) {}
+      }
+    }
+
     function ensureControlNames(root = document) {
       root.querySelectorAll('input:not([type="hidden"]), select, textarea').forEach((control) => {
         if (control.labels && control.labels.length) return;
@@ -5587,6 +5629,12 @@
         const fallback = labelText || control.getAttribute('placeholder') || control.name || control.id;
         if (fallback) control.setAttribute('aria-label', fallback);
       });
+      root.querySelectorAll('button').forEach((btn) => {
+        if (btn.hasAttribute('aria-label') || btn.hasAttribute('aria-labelledby')) return;
+        if (btn.textContent && btn.textContent.trim()) return;
+        const title = btn.getAttribute('title');
+        if (title) btn.setAttribute('aria-label', title);
+      });
     }
 
     let privacyMode = safeStorageGet('aura_privacy_mode') === '1';
@@ -5595,7 +5643,8 @@
       const btn = document.getElementById('privacy-toggle-btn');
       if (!btn) return;
       btn.innerHTML = `<i id="privacy-icon" data-lucide="${privacyMode ? 'eye-off' : 'eye'}" class="w-3.5 h-3.5 ${privacyMode ? 'text-[#FF9F0A]' : ''}"></i>`;
-      if (window.lucide) lucide.createIcons();
+      btn.setAttribute('aria-pressed', privacyMode ? 'true' : 'false');
+      refreshIcons(btn);
     }
 
     function togglePrivacyMode() {
@@ -5686,20 +5735,24 @@
       }, ttl);
     }
 
-    // Desktop subtle 3D magnetic tilt + universal Spotlight Border sheen
+    // Desktop Spotlight Border sheen via single delegated listener
+    let spotlightDelegated = false;
     function attachTiltPhysics() {
       try {
         if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        document.querySelectorAll('#view-root .ios-card').forEach(card => {
-          card.classList.add('aura-spotlight');
-          card.addEventListener('mousemove', (e) => {
+        const root = document.getElementById('view-root');
+        if (!root) return;
+        root.querySelectorAll('.ios-card').forEach(card => card.classList.add('aura-spotlight'));
+        if (!spotlightDelegated) {
+          spotlightDelegated = true;
+          root.addEventListener('mousemove', (e) => {
+            const card = e.target && e.target.closest ? e.target.closest('.ios-card.aura-spotlight') : null;
+            if (!card) return;
             const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            card.style.setProperty('--mx', `${x}px`);
-            card.style.setProperty('--my', `${y}px`);
-          });
-        });
+            card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
+            card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
+          }, { passive: true });
+        }
       } catch (e) {}
     }
 
@@ -6232,10 +6285,57 @@
       return { balances, total: totalKop / 100 };
     }
 
+    function buildDailyActivityIndex() {
+      const taskTotals = Object.create(null);
+      const taskDones = Object.create(null);
+      const habitDones = Object.create(null);
+      const dailyExp = Object.create(null);
+
+      (state.tasks || []).forEach(t => {
+        if (!t || !t.date) return;
+        taskTotals[t.date] = (taskTotals[t.date] || 0) + 1;
+        if (t.completed) taskDones[t.date] = (taskDones[t.date] || 0) + 1;
+      });
+      (state.habits || []).forEach(h => {
+        if (!h || !Array.isArray(h.history)) return;
+        const seen = new Set(h.history);
+        seen.forEach(d => {
+          habitDones[d] = (habitDones[d] || 0) + 1;
+        });
+      });
+      (state.transactions || []).forEach(tx => {
+        if (!tx || tx.type !== 'expense' || !tx.date) return;
+        dailyExp[tx.date] = (dailyExp[tx.date] || 0) + Math.round((Number(tx.amount) || 0) * 100);
+      });
+
+      const habitsTotal = (state.habits || []).length;
+      return {
+        habitsTotal,
+        getScore(dateStr) {
+          const tt = taskTotals[dateStr] || 0;
+          const td = taskDones[dateStr] || 0;
+          const hd = habitDones[dateStr] || 0;
+          const taskRatio = tt > 0 ? td / tt : null;
+          const habitRatio = habitsTotal > 0 ? hd / habitsTotal : null;
+          if (taskRatio === null && habitRatio === null) return 0;
+          if (taskRatio === null) return Math.round(habitRatio * 100);
+          if (habitRatio === null) return Math.round(taskRatio * 100);
+          return Math.round((taskRatio * 0.55 + habitRatio * 0.45) * 100);
+        },
+        getHabitRate(dateStr) {
+          if (!habitsTotal) return 0;
+          return Math.round(((habitDones[dateStr] || 0) / habitsTotal) * 100);
+        },
+        getExpense(dateStr) {
+          return (dailyExp[dateStr] || 0) / 100;
+        }
+      };
+    }
+
     function getDayProductivityScore(dateStr) {
       const dayTasks = state.tasks.filter(t => t.date === dateStr);
       const habitsTotal = state.habits.length;
-      const habitsDone = state.habits.filter(h => h.history.includes(dateStr)).length;
+      const habitsDone = state.habits.filter(h => Array.isArray(h.history) && h.history.includes(dateStr)).length;
 
       let taskRatio = dayTasks.length > 0 ? dayTasks.filter(t => t.completed).length / dayTasks.length : null;
       let habitRatio = habitsTotal > 0 ? habitsDone / habitsTotal : null;
@@ -6518,7 +6618,7 @@
           </div>
 
           <!-- KPI 2: Net Worth & Month Spend -->
-          <div onclick="switchTab('finance')" class="stagger-item stagger-2 ios-card ios-card-hover tilt-card rounded-[22px] p-5 cursor-pointer spring-tap">
+          <div onclick="switchTab('finance')" class="stagger-item stagger-2 ios-card ios-card-hover rounded-[22px] p-5 cursor-pointer spring-tap">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[12px] font-medium text-[#8E8E93]">Общий капитал</span>
               <i data-lucide="wallet" class="w-4 h-4 text-[#8E8E93]"></i>
@@ -6528,7 +6628,7 @@
           </div>
 
           <!-- KPI 3: Habit Streak -->
-          <div onclick="switchTab('habits')" class="stagger-item stagger-3 ios-card ios-card-hover tilt-card rounded-[22px] p-5 cursor-pointer spring-tap">
+          <div onclick="switchTab('habits')" class="stagger-item stagger-3 ios-card ios-card-hover rounded-[22px] p-5 cursor-pointer spring-tap">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[12px] font-medium text-[#8E8E93]">Серия привычек</span>
               <span class="text-[14px]">🔥</span>
@@ -6538,7 +6638,7 @@
           </div>
 
           <!-- KPI 4: Focus Time -->
-          <div onclick="switchTab('analytics')" class="stagger-item stagger-4 ios-card ios-card-hover tilt-card rounded-[22px] p-5 cursor-pointer spring-tap">
+          <div onclick="switchTab('analytics')" class="stagger-item stagger-4 ios-card ios-card-hover rounded-[22px] p-5 cursor-pointer spring-tap">
             <div class="flex items-center justify-between mb-1">
               <span class="text-[12px] font-medium text-[#8E8E93]">Глубокий фокус</span>
               <i data-lucide="timer" class="w-4 h-4 text-[#BF5AF2]"></i>
@@ -6579,7 +6679,7 @@
 
             <div class="flex items-center gap-2 mt-1">
               <input id="checkin-note-input" type="text" value="${escapeHTML(checkin.note || '')}"
-                onkeydown="if(event.key==='Enter') saveDailyReflection()"
+                onchange="saveDailyReflection(true)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveDailyReflection(false); }"
                 placeholder="Главный фокус или итог сегодняшнего дня в одну строку..."
                 class="flex-1 bg-[#2C2C2E]/80 rounded-[12px] px-3.5 py-2.5 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#0A84FF]" />
               <button onclick="saveDailyReflection()" class="px-3.5 py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-semibold text-white spring-tap shrink-0">
@@ -7180,6 +7280,15 @@
         'Подписки': '#FF453A',
         'Другое': '#8E8E93'
       };
+      const extraPalette = ['#06B6D4', '#EC4899', '#14B8A6', '#F97316', '#6366F1', '#84CC16'];
+      function getCatColor(catName) {
+        if (catColors[catName]) return catColors[catName];
+        let hash = 0;
+        for (let i = 0; i < String(catName || '').length; i++) {
+          hash = ((hash << 5) - hash) + String(catName).charCodeAt(i);
+        }
+        return extraPalette[Math.abs(hash) % extraPalette.length];
+      }
 
       const sortedCats = Object.entries(catSpent).sort((a, b) => b[1] - a[1]);
 
@@ -7189,7 +7298,7 @@
       const arcs = sortedCats.map(([cat, sum]) => {
         const frac = monthExpense > 0 ? sum / monthExpense : 0;
         const len = frac * c;
-        const col = catColors[cat] || '#8E8E93';
+        const col = getCatColor(cat);
         const svg = `<circle cx="68" cy="68" r="${r}" fill="none" stroke="${col}" stroke-width="14" stroke-dasharray="${len} ${c}" stroke-dashoffset="${-offset}" />`;
         offset += len;
         return svg;
@@ -7295,7 +7404,7 @@
                 ${Object.entries(state.budgets).map(([cat, limit]) => {
                   const spent = catSpent[cat] || 0;
                   const pct = limit > 0 ? Math.min(100, Math.round((spent / limit) * 100)) : 0;
-                  const barColor = pct >= 100 ? '#FF453A' : pct >= 80 ? '#FF9F0A' : (catColors[cat] || '#0A84FF');
+                  const barColor = pct >= 100 ? '#FF453A' : pct >= 80 ? '#FF9F0A' : getCatColor(cat);
                   return `
                     <div>
                       <div class="flex items-center justify-between text-[12px] mb-1">
@@ -7374,18 +7483,26 @@
           <!-- Right 7 Cols: Operations Ledger -->
           <div class="stagger-item stagger-4 lg:col-span-7 ios-card rounded-[22px] p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <h3 class="text-[16px] font-semibold text-white">История операций</h3>
-              <div class="inline-flex p-1 rounded-[10px] bg-[#2C2C2E]">
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-[16px] font-semibold text-white">История операций</h3>
+                ${financeWalletFilter !== 'all' ? (() => {
+                  const fw = state.wallets.find(w => w.id === financeWalletFilter);
+                  return fw ? `<button type="button" onclick="toggleWalletFilter('${fw.id}')" title="Сбросить фильтр по счёту" class="px-2 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#0A84FF] text-[11px] font-medium flex items-center gap-1 spring-tap">${fw.icon} ${escapeHTML(fw.name)} ✕</button>` : '';
+                })() : ''}
+              </div>
+              <div class="inline-flex p-1 rounded-[10px] bg-[#2C2C2E] overflow-x-auto no-scrollbar">
                 <button onclick="setFinanceTypeFilter('all')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'all' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Все</button>
                 <button onclick="setFinanceTypeFilter('expense')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'expense' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Расходы</button>
                 <button onclick="setFinanceTypeFilter('income')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'income' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Доходы</button>
+                <button onclick="setFinanceTypeFilter('transfer')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'transfer' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Переводы</button>
               </div>
             </div>
 
             <div class="relative mb-3">
-              <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2"></i>
-              <input id="finance-search-input" type="text" value="${escapeHTML(financeSearch)}" oninput="setFinanceSearch(this.value)" placeholder="Поиск по заметке или категории..."
-                class="w-full bg-[#2C2C2E]/75 rounded-[12px] pl-9 pr-3 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none" />
+              <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="finance-search-input" type="search" value="${escapeHTML(financeSearch)}" oninput="setFinanceSearch(this.value)" placeholder="Поиск по заметке или категории..."
+                class="w-full bg-[#2C2C2E]/75 rounded-[12px] pl-9 pr-9 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none" />
+              <button type="button" id="finance-search-clear" onclick="setFinanceSearch('')" aria-label="Очистить поиск операций" class="${financeSearch ? '' : 'hidden'} absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-white/10 text-[#8E8E93] flex items-center justify-center"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
             </div>
 
             <div id="finance-tx-ledger" class="divide-y divide-white/[0.06] max-h-[520px] overflow-y-auto">
@@ -7675,6 +7792,7 @@
       const prevMonth = offsetMonthStr(-1, curMonth);
       const isAllTime = analyticsRange === 'all';
       const rep = buildAllTimeReportData();
+      const dayIdx = buildDailyActivityIndex();
 
       // 1. KPI metrics depending on selected horizon ('all' vs 14/30 days)
       const curInc = state.transactions.filter(t => t.type === 'income' && t.date.startsWith(curMonth)).reduce((s, t) => s + Number(t.amount), 0);
@@ -7716,7 +7834,7 @@
               prevMonthLabel = mIdx;
             }
           }
-          const score = getDayProductivityScore(dStr);
+          const score = dayIdx.getScore(dStr);
           totalDays++;
           if (score > 0) activeDaysCount++;
           col.push({ dStr, score });
@@ -7753,13 +7871,9 @@
         let maxDailyExp = 1000;
         for (let i = daysCount - 1; i >= 0; i--) {
           const dStr = offsetLocalDateStr(-i);
-          const dayExp = state.transactions
-            .filter(t => t.type === 'expense' && t.date === dStr)
-            .reduce((s, t) => s + Number(t.amount), 0);
+          const dayExp = dayIdx.getExpense(dStr);
           if (dayExp > maxDailyExp) maxDailyExp = dayExp;
-          const habitRate = state.habits.length > 0
-            ? Math.round((state.habits.filter(h => h.history.includes(dStr)).length / state.habits.length) * 100)
-            : 0;
+          const habitRate = dayIdx.getHabitRate(dStr);
           trendDays.push({ dStr, dayExp, habitRate });
         }
         trendBarsHtml = trendDays.map(d => {
@@ -7787,9 +7901,7 @@
         const dStr = offsetLocalDateStr(-i);
         const jsDay = parseLocalDate(dStr).getDay();
         const idx = jsDay === 0 ? 6 : jsDay - 1;
-        const rate = state.habits.length > 0
-          ? (state.habits.filter(h => h.history.includes(dStr)).length / state.habits.length) * 100
-          : 0;
+        const rate = dayIdx.getHabitRate(dStr);
         weekdayScores[idx] += rate;
         weekdayCounts[idx] += 1;
       }
@@ -7826,13 +7938,13 @@
 
         <!-- Top Analytical KPI Strip -->
         <div class="stagger-item stagger-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-          <div class="ios-card tilt-card rounded-[20px] p-5">
+          <div class="ios-card rounded-[20px] p-5">
             <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Доходы за всё время' : 'Норма сбережений'}</div>
             <div class="text-[24px] font-bold text-white">${isAllTime ? formatRub(rep.totalIncome) : `${monthSavingsRate}%`}</div>
             <div class="text-[12px] text-[#30D158] mt-0.5">${isAllTime ? `Накоплено: ${formatRub(rep.netSavings)} (${rep.allTimeSavingsRate}%)` : 'От дохода за месяц'}</div>
           </div>
 
-          <div class="ios-card tilt-card rounded-[20px] p-5">
+          <div class="ios-card rounded-[20px] p-5">
             <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Расходы за всё время' : 'Расходы vs Прошлый мес.'}</div>
             <div class="text-[24px] font-bold text-white">${isAllTime ? formatRub(rep.totalExpense) : formatRub(curExp)}</div>
             <div class="text-[12px] mt-0.5 ${isAllTime ? 'text-[#AEAEB2]' : (expDeltaPct <= 0 ? 'text-[#30D158]' : 'text-[#FF453A]')}">
@@ -7842,13 +7954,13 @@
             </div>
           </div>
 
-          <div class="ios-card tilt-card rounded-[20px] p-5">
+          <div class="ios-card rounded-[20px] p-5">
             <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Выполнено задач всего' : 'Часы глубокого фокуса'}</div>
             <div class="text-[24px] font-bold text-white">${isAllTime ? `${rep.completedTasks} / ${rep.totalTasks}` : `${focusHours} ч`}</div>
             <div class="text-[12px] text-[#BF5AF2] mt-0.5">${isAllTime ? `Закрыто ${rep.taskCompletionRate}% • Фокус ${focusHours} ч` : `${rep.totalFocusMinutes} минут всего`}</div>
           </div>
 
-          <div class="ios-card tilt-card rounded-[20px] p-5">
+          <div class="ios-card rounded-[20px] p-5">
             <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Отметок привычек всего' : 'Средняя энергия'}</div>
             <div class="text-[24px] font-bold text-white">${isAllTime ? rep.totalHabitCheckins : `${avgEnergy} <span class="text-[15px] text-[#8E8E93]">/ 5</span>`}</div>
             <div class="text-[12px] text-[#0A84FF] mt-0.5">${isAllTime ? `Рекорд серии: ${rep.bestEverStreak} дн. • Энергия ${avgEnergy}` : `По ${energyVals.length} чек-инам`}</div>
@@ -7897,7 +8009,7 @@
                           ? 'bg-[#30D158]/65'
                           : 'bg-[#30D158]';
                     const isSel = selectedHeatmapDate === cell.dStr;
-                    return `<button type="button" onclick="inspectHeatmapDay('${cell.dStr}')" title="${cell.dStr}: индекс ${cell.score}%" class="w-[12px] h-[12px] rounded-[3px] ${bg} ${isSel ? 'ring-2 ring-[#0A84FF] scale-125' : ''} transition-transform hover:scale-125 cursor-pointer"></button>`;
+                    return `<button type="button" data-hm-date="${cell.dStr}" onclick="inspectHeatmapDay('${cell.dStr}')" aria-label="${cell.dStr}: продуктивность ${cell.score}%" title="${cell.dStr}: индекс ${cell.score}%" class="w-[12px] h-[12px] rounded-[3px] ${bg} ${isSel ? 'ring-2 ring-[#0A84FF] scale-125' : ''} transition-transform hover:scale-125 cursor-pointer"></button>`;
                   }).join('')}
                 </div>
               `).join('')}
@@ -8065,7 +8177,7 @@
                 .filter(([, val]) => Number(val.energy) === item.lvl)
                 .map(([d]) => d);
               const avgScore = matchingDates.length > 0
-                ? Math.round(matchingDates.reduce((s, d) => s + getDayProductivityScore(d), 0) / matchingDates.length)
+                ? Math.round(matchingDates.reduce((s, d) => s + dayIdx.getScore(d), 0) / matchingDates.length)
                 : 0;
               return `
                 <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/65 border border-white/[0.05]">
@@ -8335,15 +8447,19 @@
       renderCurrentView();
     }
 
-    function saveDailyReflection() {
+    function saveDailyReflection(silent = false) {
       const inp = document.getElementById('checkin-note-input');
       if (!inp) return;
       const today = getLocalDateStr();
-      const prev = state.checkins[today] || { energy: 3, note: '' };
-      state.checkins[today] = { ...prev, note: inp.value.trim() };
+      const nextNote = inp.value.trim();
+      const prev = state.checkins[today] || { energy: 0, note: '' };
+      if (silent && nextNote === (prev.note || '')) return;
+      state.checkins[today] = { ...prev, note: nextNote };
       saveState();
-      triggerHaptic(10);
-      showToast('Чек-ин дня сохранён', 'green');
+      if (!silent) {
+        triggerHaptic(10);
+        showToast('Чек-ин дня сохранён', 'green');
+      }
     }
 
     // Focus Timer Controls (Timestamp-based, survives sleep & reload)
@@ -8446,7 +8562,9 @@
     }
 
     function finishFocusSession() {
-      const totalMs = getFocusElapsedMs();
+      const rawMs = getFocusElapsedMs();
+      const modeUsed = focusState.mode;
+      const cappedMs = modeUsed === 'pomodoro' ? Math.min(rawMs, getPomodoroTargetMs()) : rawMs;
       if (focusState.intervalId) clearInterval(focusState.intervalId);
       focusState.intervalId = null;
       focusState.running = false;
@@ -8454,11 +8572,18 @@
       focusState.accumulatedMs = 0;
       persistFocusState();
 
-      const elapsedSec = Math.floor(totalMs / 1000);
+      const elapsedSec = Math.floor(cappedMs / 1000);
       const mins = Math.max(1, Math.round(elapsedSec / 60));
       if (elapsedSec >= 30) {
         const today = getLocalDateStr();
-        state.focusLogs.push({ date: today, minutes: mins, taskId: focusState.linkedTaskId || '' });
+        state.focusLogs.push({
+          id: makeId('fl'),
+          date: today,
+          minutes: mins,
+          mode: modeUsed,
+          taskId: focusState.linkedTaskId || '',
+          createdAt: Date.now()
+        });
         saveState();
         triggerHaptic(18);
         showToast(`Записано в аналитику: ${mins} мин фокуса`, 'green');
@@ -8486,6 +8611,7 @@
         islandClock.textContent = t;
         island.classList.toggle('hidden', !focusState.running);
       }
+      document.body.classList.toggle('focus-island-active', Boolean(focusState.running));
     }
 
     // Heatmap Day Inspector (Mobile-friendly tap to inspect any date)
@@ -8514,7 +8640,7 @@
             </div>
             ${ci?.note ? `<div class="text-[11px] text-[#8E8E93] mt-1 italic">«${escapeHTML(ci.note)}»</div>` : ''}
           </div>
-          <button type="button" onclick="const b=document.getElementById('heatmap-scroll-box'); if(b) heatmapScrollLeft=b.scrollLeft; selectedHeatmapDate=null; renderCurrentView(false);" class="p-1.5 rounded-full bg-white/10 text-[#8E8E93] hover:text-white spring-tap">
+          <button type="button" aria-label="Закрыть сводку дня" onclick="inspectHeatmapDay(null)" class="p-1.5 rounded-full bg-white/10 text-[#8E8E93] hover:text-white spring-tap">
             <i data-lucide="x" class="w-3.5 h-3.5"></i>
           </button>
         </div>
@@ -8522,11 +8648,28 @@
     }
 
     function inspectHeatmapDay(dStr) {
-      const hmBox = document.getElementById('heatmap-scroll-box');
-      if (hmBox) heatmapScrollLeft = hmBox.scrollLeft;
-      selectedHeatmapDate = selectedHeatmapDate === dStr ? null : dStr;
+      const prevDate = selectedHeatmapDate;
+      selectedHeatmapDate = (!dStr || selectedHeatmapDate === dStr) ? null : dStr;
       triggerHaptic(8);
-      renderCurrentView(false);
+      if (prevDate) {
+        const prevBtn = document.querySelector(`[data-hm-date="${prevDate}"]`);
+        if (prevBtn) prevBtn.classList.remove('ring-2', 'ring-[#0A84FF]', 'scale-125');
+      }
+      if (selectedHeatmapDate) {
+        const nextBtn = document.querySelector(`[data-hm-date="${selectedHeatmapDate}"]`);
+        if (nextBtn) nextBtn.classList.add('ring-2', 'ring-[#0A84FF]', 'scale-125');
+      }
+      const inspector = document.getElementById('heatmap-day-inspector');
+      if (inspector) {
+        if (selectedHeatmapDate) {
+          inspector.innerHTML = renderHeatmapDaySummaryHTML(selectedHeatmapDate);
+          inspector.classList.remove('hidden');
+          refreshIcons(inspector);
+        } else {
+          inspector.innerHTML = '';
+          inspector.classList.add('hidden');
+        }
+      }
     }
 
     // Wallet Add / Edit / Delete Modal
@@ -8717,7 +8860,8 @@
       const walletId = document.getElementById('f-sub-wallet')?.value || state.wallets[0]?.id || 'w_card';
       const remindRaw = document.getElementById('f-sub-remind')?.value ?? '';
       const remindDaysBefore = remindRaw === '' ? null : Number(remindRaw);
-      if (!name || !amount) return;
+      if (!name) return;
+      if (!amount || amount <= 0) { showToast('Введите сумму подписки больше 0', 'orange'); return; }
       if (!Array.isArray(state.subscriptions)) state.subscriptions = [];
 
       if (subId) {
@@ -8863,7 +9007,7 @@
       if (!tx) return;
       const type = document.querySelector('input[name="eTxType"]:checked').value;
       const amount = roundMoney(parseFormattedMoney(document.getElementById('e-tx-amount').value));
-      if (!amount || amount <= 0) return;
+      if (!amount || amount <= 0) { showToast('Введите сумму больше 0', 'orange'); return; }
       const nextWalletId = document.getElementById('e-tx-wallet').value;
       const nextToWalletId = document.getElementById('e-tx-towallet')?.value || '';
       if (type === 'transfer' && (!nextToWalletId || nextWalletId === nextToWalletId)) {
@@ -9084,11 +9228,16 @@
     }
 
     function setFinanceSearch(v) {
-      financeSearch = v;
+      financeSearch = String(v || '');
+      const inp = document.getElementById('finance-search-input');
+      if (inp && inp.value !== financeSearch) inp.value = financeSearch;
+      const clearBtn = document.getElementById('finance-search-clear');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !financeSearch);
       const ledger = document.getElementById('finance-tx-ledger');
       if (ledger) {
         ledger.innerHTML = renderFinanceTransactionsHTML();
-        if (window.lucide) lucide.createIcons();
+        refreshIcons(ledger);
+        ensureControlNames(ledger);
       }
     }
 
@@ -9340,7 +9489,8 @@
           syncCurrentUserProfile({ force: true, notifyIfChanged: true });
         }
       }
-      if (window.lucide) lucide.createIcons();
+      refreshIcons(el);
+      ensureControlNames(el);
       requestAnimationFrame(() => {
         if (!el.contains(document.activeElement)) {
           const firstInput = el.querySelector('input:not([type="hidden"]):not([disabled]), button:not([disabled])');
@@ -9623,7 +9773,57 @@
           </form>
         `;
       }
+      restoreCreateModalDraft(seg);
+      bindCreateModalDraftSaver(seg);
       ensureControlNames(body);
+    }
+
+    const CREATE_DRAFT_KEY = 'aura_create_draft_v1';
+    function readCreateDrafts() {
+      try { return JSON.parse(window.sessionStorage.getItem(CREATE_DRAFT_KEY) || '{}') || {}; } catch (e) { return {}; }
+    }
+    function writeCreateDraft(seg, data) {
+      try {
+        const all = readCreateDrafts();
+        all[seg] = data;
+        window.sessionStorage.setItem(CREATE_DRAFT_KEY, JSON.stringify(all));
+      } catch (e) {}
+    }
+    function clearCreateDraft(seg) {
+      try {
+        const all = readCreateDrafts();
+        delete all[seg];
+        window.sessionStorage.setItem(CREATE_DRAFT_KEY, JSON.stringify(all));
+      } catch (e) {}
+    }
+    function restoreCreateModalDraft(seg) {
+      const d = readCreateDrafts()[seg];
+      if (!d || typeof d !== 'object') return;
+      Object.entries(d).forEach(([id, val]) => {
+        const el = document.getElementById(id);
+        if (el && typeof val === 'string' && val && !el.value) el.value = val;
+      });
+    }
+    function bindCreateModalDraftSaver(seg) {
+      const map = {
+        task: ['f-task-title', 'f-task-notes'],
+        finance: ['f-tx-amount', 'f-tx-note'],
+        habit: ['f-hab-name'],
+        goal: ['f-goal-title', 'f-goal-steps', 'f-goal-target']
+      };
+      const ids = map[seg] || [];
+      ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('input', () => {
+          const payload = {};
+          ids.forEach(k => {
+            const node = document.getElementById(k);
+            if (node && node.value.trim()) payload[k] = node.value;
+          });
+          writeCreateDraft(seg, payload);
+        });
+      });
     }
 
     function toggleTransferField(isTransfer) {
@@ -9700,6 +9900,7 @@
       } else {
         taskMode = 'backlog';
       }
+      clearCreateDraft('task');
       saveState();
       closeModal('createModal');
       triggerHaptic(12);
@@ -9716,7 +9917,7 @@
       const toWalletId = document.getElementById('f-tx-towallet')?.value || '';
       const category = type === 'transfer' ? 'Перевод' : document.getElementById('f-tx-cat').value;
       const note = document.getElementById('f-tx-note').value.trim();
-      if (!amount || amount <= 0) return;
+      if (!amount || amount <= 0) { showToast('Введите сумму больше 0', 'orange'); return; }
       if (type === 'transfer' && (!toWalletId || walletId === toWalletId)) {
         showToast('Выберите разные счета для перевода', 'orange');
         return;
@@ -9734,6 +9935,7 @@
         note: note || category
       });
       selectedFinanceMonth = date.slice(0, 7);
+      clearCreateDraft('finance');
       saveState();
       closeModal('createModal');
       triggerHaptic(12);
@@ -9757,6 +9959,7 @@
         targetPerWeek,
         history: []
       });
+      clearCreateDraft('habit');
       saveState();
       closeModal('createModal');
       triggerHaptic(12);
@@ -9794,6 +9997,7 @@
         archived: false,
         milestones
       });
+      clearCreateDraft('goal');
       saveState();
       closeModal('createModal');
       triggerHaptic(12);
@@ -9899,6 +10103,25 @@
                 + Шаг
               </button>
             </div>
+          </div>
+
+          <!-- Quick Task Drawer Actions -->
+          <div class="pt-3 border-t border-white/[0.08] grid grid-cols-3 gap-2">
+            <button type="button" onclick="toggleTaskDone('${t.id}'); closeModal('taskDetailModal');"
+              class="py-2.5 px-2 rounded-[12px] text-[12px] font-semibold flex items-center justify-center gap-1.5 spring-tap ${t.completed ? 'bg-[#2C2C2E] text-white' : 'bg-[#30D158] text-black'}">
+              <i data-lucide="${t.completed ? 'rotate-ccw' : 'check'}" class="w-3.5 h-3.5"></i>
+              <span>${t.completed ? 'Вернуть' : 'Готово'}</span>
+            </button>
+            <button type="button" onclick="startFocusOnTask('${t.id}')"
+              class="py-2.5 px-2 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white flex items-center justify-center gap-1.5 spring-tap">
+              <i data-lucide="timer" class="w-3.5 h-3.5 text-[#BF5AF2]"></i>
+              <span>Фокус</span>
+            </button>
+            <button type="button" onclick="closeModal('taskDetailModal'); deleteTaskById('${t.id}');"
+              class="py-2.5 px-2 rounded-[12px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[12px] font-medium text-[#FF453A] flex items-center justify-center gap-1.5 spring-tap">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+              <span>Удалить</span>
+            </button>
           </div>
         </div>
       `;
@@ -10081,10 +10304,29 @@
       });
     }
 
+    function startFocusOnTask(taskId) {
+      focusState.linkedTaskId = taskId;
+      persistFocusState();
+      closeModal('taskDetailModal');
+      if (!focusState.running) toggleFocusTimer();
+      switchTab('overview');
+      showToast('Фокус-таймер запущен для задачи', 'green');
+    }
+
     function updateTaskField(taskId, field, value) {
       const t = state.tasks.find(x => x.id === taskId);
       if (!t) return;
-      t[field] = value;
+      if (field === 'title') {
+        const cleaned = String(value || '').trim();
+        if (!cleaned) {
+          showToast('Название задачи не может быть пустым', 'orange');
+          openTaskDetail(taskId);
+          return;
+        }
+        t.title = cleaned;
+      } else {
+        t[field] = value;
+      }
       if (field === 'recurrence' || field === 'date') {
         t._nextSpawned = false;
       }
@@ -10217,7 +10459,10 @@
     }
 
     // Command Palette (Ctrl+K / Cmd+K)
+    let cmdSelectedIdx = 0;
+
     function openCommandPalette() {
+      cmdSelectedIdx = 0;
       openModal('cmdModal');
       const inp = document.getElementById('cmd-input');
       if (inp) {
@@ -10227,9 +10472,43 @@
       renderCommandResults('');
     }
 
+    function updateCommandSelection() {
+      const box = document.getElementById('cmd-results');
+      if (!box) return;
+      const items = Array.from(box.querySelectorAll('.cmd-item'));
+      if (!items.length) return;
+      cmdSelectedIdx = ((cmdSelectedIdx % items.length) + items.length) % items.length;
+      items.forEach((btn, idx) => {
+        const active = idx === cmdSelectedIdx;
+        btn.classList.toggle('is-selected', active);
+        if (active) btn.scrollIntoView({ block: 'nearest' });
+      });
+    }
+
+    function handleCommandPaletteKeydown(e) {
+      const box = document.getElementById('cmd-results');
+      if (!box) return;
+      const items = box.querySelectorAll('.cmd-item');
+      if (!items.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        cmdSelectedIdx += 1;
+        updateCommandSelection();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        cmdSelectedIdx -= 1;
+        updateCommandSelection();
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        const target = items[cmdSelectedIdx] || items[0];
+        if (target) target.click();
+      }
+    }
+
     function renderCommandResults(query) {
       const box = document.getElementById('cmd-results');
       if (!box) return;
+      cmdSelectedIdx = 0;
       const q = query.trim().toLowerCase();
 
       const quickActions = [
@@ -10240,17 +10519,24 @@
         { label: 'Запустить / поставить на паузу таймер фокуса', icon: 'timer', action: "closeModal('cmdModal'); toggleFocusTimer()" }
       ];
 
+      const shortcutFooter = `
+        <div class="hidden sm:flex items-center justify-between gap-2 px-3 pt-2.5 mt-1.5 border-t border-white/[0.06] text-[10.5px] text-[#8E8E93]">
+          <span>↑↓ выбор • Enter открыть</span>
+          <span class="font-mono">1–6 разделы • N создать • P суммы</span>
+        </div>`;
+
       if (!q) {
         box.innerHTML = `
           <div class="px-2.5 py-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Быстрые действия</div>
-          ${quickActions.map(a => `
-            <button onclick="${a.action}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white spring-tap">
+          ${quickActions.map((a, idx) => `
+            <button onclick="${a.action}" class="cmd-item ${idx === 0 ? 'is-selected' : ''} w-full flex items-center gap-3 px-3 py-2.5 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white spring-tap">
               <i data-lucide="${a.icon}" class="w-4 h-4 text-[#0A84FF]"></i>
               <span>${a.label}</span>
             </button>
           `).join('')}
+          ${shortcutFooter}
         `;
-        if (window.lucide) lucide.createIcons();
+        refreshIcons(box);
         return;
       }
 
@@ -10258,24 +10544,35 @@
         const subText = Array.isArray(t.subtasks) ? t.subtasks.map(s => s.text || '').join(' ') : '';
         return `${t.title || ''} ${t.notes || ''} ${t.category || ''} ${subText}`.toLowerCase().includes(q);
       }).slice(0, 6);
+      const matchedHabits = (state.habits || []).filter(h => (h.name || '').toLowerCase().includes(q)).slice(0, 4);
       const matchedGoals = state.goals.filter(g => `${g.title || ''} ${g.category || ''}`.toLowerCase().includes(q)).slice(0, 4);
       const matchedTxs = state.transactions.filter(t => (t.note || '').toLowerCase().includes(q) || (t.category || '').toLowerCase().includes(q)).slice(0, 5);
+      const matchedSubs = (state.subscriptions || []).filter(s => `${s.name || ''} ${s.category || ''}`.toLowerCase().includes(q)).slice(0, 3);
       const { balances: cmdWalletBalances } = getWalletBalances();
 
       let html = '';
       if (matchedTasks.length) {
         html += `<div class="px-2.5 py-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Задачи</div>`;
         html += matchedTasks.map(t => `
-          <button onclick="closeModal('cmdModal'); openTaskDetail('${t.id}')" class="w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
+          <button onclick="closeModal('cmdModal'); openTaskDetail('${t.id}')" class="cmd-item w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
             <span class="truncate">${escapeHTML(t.title)}</span>
             <span class="text-[11px] text-[#8E8E93] shrink-0 ml-2">${formatShortDate(t.date)}</span>
+          </button>
+        `).join('');
+      }
+      if (matchedHabits.length) {
+        html += `<div class="px-2.5 py-1 mt-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Привычки</div>`;
+        html += matchedHabits.map(h => `
+          <button onclick="closeModal('cmdModal'); switchTab('habits')" class="cmd-item w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
+            <span class="truncate">${h.icon || '🔥'} ${escapeHTML(h.name)}</span>
+            <span class="text-[11px] font-mono text-[#30D158] shrink-0 ml-2">${calcHabitStreaks(h.history).current} дн.</span>
           </button>
         `).join('');
       }
       if (matchedGoals.length) {
         html += `<div class="px-2.5 py-1 mt-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Цели</div>`;
         html += matchedGoals.map(g => `
-          <button onclick="closeModal('cmdModal'); showArchivedGoals=${Boolean(g.archived)}; switchTab('goals')" class="w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
+          <button onclick="closeModal('cmdModal'); showArchivedGoals=${Boolean(g.archived)}; switchTab('goals')" class="cmd-item w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
             <span class="truncate">${escapeHTML(g.title)}${g.archived ? ' (архив)' : ''}</span>
             <span class="text-[11px] font-mono text-[#0A84FF] shrink-0 ml-2">${getGoalEffectiveProgress(g, cmdWalletBalances)}%</span>
           </button>
@@ -10284,18 +10581,30 @@
       if (matchedTxs.length) {
         html += `<div class="px-2.5 py-1 mt-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Финансы</div>`;
         html += matchedTxs.map(tx => `
-          <button onclick="closeModal('cmdModal'); switchTab('finance')" class="w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
+          <button onclick="closeModal('cmdModal'); selectedFinanceMonth='${(tx.date || getLocalDateStr()).slice(0, 7)}'; switchTab('finance')" class="cmd-item w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
             <span class="truncate">${escapeHTML(tx.note || tx.category)}</span>
-            <span class="text-[11px] font-mono ${tx.type === 'income' ? 'text-[#30D158]' : 'text-[#FF453A]'} shrink-0 ml-2">${formatRub(tx.amount)}</span>
+            <span class="text-[11px] font-mono ${tx.type === 'income' ? 'text-[#30D158]' : tx.type === 'transfer' ? 'text-[#0A84FF]' : 'text-[#FF453A]'} shrink-0 ml-2">${formatRub(tx.amount)}</span>
+          </button>
+        `).join('');
+      }
+      if (matchedSubs.length) {
+        html += `<div class="px-2.5 py-1 mt-1 text-[11px] font-semibold text-[#8E8E93] uppercase">Подписки</div>`;
+        html += matchedSubs.map(sub => `
+          <button onclick="closeModal('cmdModal'); switchTab('finance'); openSubscriptionModal('${sub.id}')" class="cmd-item w-full flex items-center justify-between px-3 py-2 rounded-[12px] hover:bg-[#2C2C2E] text-left text-[13px] text-white">
+            <span class="truncate">${escapeHTML(sub.name)}</span>
+            <span class="text-[11px] font-mono text-[#FF9F0A] shrink-0 ml-2">${formatRub(sub.amount)}/мес</span>
           </button>
         `).join('');
       }
 
       if (!html) {
         html = `<div class="py-8 text-center text-[13px] text-[#8E8E93]">Ничего не найдено по запросу «${escapeHTML(query)}»</div>`;
+      } else {
+        html += shortcutFooter;
       }
       box.innerHTML = html;
-      if (window.lucide) lucide.createIcons();
+      refreshIcons(box);
+      updateCommandSelection();
     }
 
     // Cloud Modal & Auth Actions
@@ -10403,7 +10712,8 @@
             </button>
           </div>
         `;
-        if (window.lucide) lucide.createIcons();
+        refreshIcons(body);
+        ensureControlNames(body);
         return;
       }
 
@@ -10441,7 +10751,8 @@
             <button type="button" onclick="retryMfaStatusCheck()" class="w-full bg-[#0A84FF] text-white font-semibold py-3 rounded-[14px] text-[14px]">Повторить проверку</button>
             <button type="button" onclick="signOutCloud()" class="w-full py-2 text-[12px] text-[#8E8E93]">Выйти из аккаунта</button>
           </div>`;
-        if (window.lucide) lucide.createIcons();
+        refreshIcons(body);
+        ensureControlNames(body);
         return;
       }
 
@@ -10509,7 +10820,8 @@
             </button>
           </div>
         `;
-        if (window.lucide) lucide.createIcons();
+        refreshIcons(body);
+        ensureControlNames(body);
         return;
       }
 
@@ -10872,7 +11184,8 @@
             body.querySelector('#c-mfa-qr-error')?.classList.remove('hidden');
           }
         }
-        if (window.lucide) lucide.createIcons();
+        refreshIcons(body);
+        ensureControlNames(body);
         return;
       }
 
@@ -11904,14 +12217,24 @@
     // =========================================================================
     // 17. LIVE CLOCK & KEYBOARD SHORTCUTS
     // =========================================================================
+    let lastClockDateStr = getLocalDateStr();
     function updateHeaderClock() {
       const now = new Date();
+      const todayNow = getLocalDateStr(now);
       const dStr = now.toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
       const tStr = now.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
       const dEl = document.getElementById('header-date');
       const tEl = document.getElementById('header-time');
       if (dEl) dEl.textContent = dStr.charAt(0).toUpperCase() + dStr.slice(1);
       if (tEl) tEl.textContent = tStr;
+      if (todayNow !== lastClockDateStr) {
+        const prevToday = lastClockDateStr;
+        lastClockDateStr = todayNow;
+        if (selectedDate === prevToday) selectedDate = todayNow;
+        updateNavBadges();
+        updateStreakHeaderUI();
+        renderCurrentView(false);
+      }
     }
 
     window.addEventListener('keydown', (e) => {
@@ -12005,11 +12328,6 @@
       });
       initSheetSwipeDismiss();
       initTabSwipeNavigation();
-      ['gesturestart', 'gesturechange', 'gestureend'].forEach(evtName => {
-        document.addEventListener(evtName, (e) => {
-          e.preventDefault();
-        }, { passive: false });
-      });
       ensureControlNames(document);
       updatePrivacyIconUI();
       restoreFocusTimer();
@@ -12018,6 +12336,7 @@
           flushCloudSyncNow();
         } else {
           if (focusState.running) syncFocusTimerUI();
+          try { runNotificationCheck(); } catch (e) {}
           if (currentUser && navigator.onLine) {
             syncCurrentUserProfile({ force: false, notifyIfChanged: true });
             pullFromCloud();
@@ -12028,6 +12347,7 @@
       window.addEventListener('pagehide', () => flushCloudSyncNow());
       window.addEventListener('beforeunload', () => flushCloudSyncNow());
       window.addEventListener('focus', () => {
+        try { runNotificationCheck(); } catch (e) {}
         if (currentUser && navigator.onLine) {
           syncCurrentUserProfile({ force: false, notifyIfChanged: true });
           pullFromCloud();
@@ -12063,10 +12383,6 @@
         updateNotificationBadgeUI();
         runNotificationCheck();
         setInterval(runNotificationCheck, 15000);
-        document.addEventListener('visibilitychange', () => {
-          if (!document.hidden) runNotificationCheck();
-        });
-        window.addEventListener('focus', () => runNotificationCheck());
       } catch (e) {}
       try { initPWAInstallHint(); } catch (e) {}
       try { maybeShowOnboarding(); } catch (e) {}
