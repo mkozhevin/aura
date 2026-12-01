@@ -1006,6 +1006,20 @@
       }
     }
 
+    /* Unified Select Dropdown Chevron & Padding */
+    select {
+      -webkit-appearance: none;
+      appearance: none;
+      padding-right: 2.1rem !important;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23A1A1AA' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+      background-repeat: no-repeat;
+      background-position: right 0.7rem center;
+      background-size: 14px 14px;
+    }
+    html[data-theme="paper"] select {
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23575753' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+    }
+
     /* Range Slider */
     input[type="range"] {
       -webkit-appearance: none;
@@ -1131,9 +1145,10 @@
         gap: 16px;
         padding: 20px;
       }
-      .atelier-finance-summary { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-      .atelier-finance-metric { min-width: 0; padding: 10px 10px; }
-      .atelier-finance-metric strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .atelier-finance-summary { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+      .atelier-finance-metric { min-width: 0; padding: 10px 12px; }
+      .atelier-finance-metric strong { font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+      .atelier-finance-net { grid-column: 1 / -1; }
       .atelier-goals-counts { width: 100%; justify-content: space-between; }
       .atelier-analytics-mark { display: none; }
     }
@@ -1618,9 +1633,9 @@
   <!-- ==================== OVERLAY: IPHONE-STYLE PIN LOCK & SETUP ==================== -->
   <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title"
     style="padding-top: max(24px, env(safe-area-inset-top)); padding-bottom: max(24px, env(safe-area-inset-bottom)); background-color: var(--canvas);"
-    class="hidden fixed inset-0 z-[95] flex flex-col items-center justify-between px-6 select-none">
+    class="hidden fixed inset-0 z-[95] flex flex-col items-center justify-between sm:justify-center sm:gap-7 px-6 select-none">
 
-    <div class="w-full max-w-xs flex flex-col items-center text-center mt-4 sm:mt-8">
+    <div class="w-full max-w-xs flex flex-col items-center text-center mt-4 sm:mt-0">
       <div class="w-11 h-11 rounded-2xl aura-cta flex items-center justify-center mb-3 shadow-md">
         <i id="app-lock-icon" data-lucide="lock" class="w-5 h-5"></i>
       </div>
@@ -1639,7 +1654,7 @@
     </div>
 
     <!-- iPhone 3x4 Circular Keypad -->
-    <div class="w-full max-w-[276px] grid grid-cols-3 gap-x-5 gap-y-3.5 justify-items-center my-auto">
+    <div class="w-full max-w-[276px] grid grid-cols-3 gap-x-5 gap-y-3.5 justify-items-center my-auto sm:my-0">
       <button type="button" onclick="pressPinDigit('1')" class="ios-pin-key"><span class="ios-pin-key-num">1</span><span class="ios-pin-key-sub">&nbsp;</span></button>
       <button type="button" onclick="pressPinDigit('2')" class="ios-pin-key"><span class="ios-pin-key-num">2</span><span class="ios-pin-key-sub">ABC</span></button>
       <button type="button" onclick="pressPinDigit('3')" class="ios-pin-key"><span class="ios-pin-key-num">3</span><span class="ios-pin-key-sub">DEF</span></button>
@@ -1655,7 +1670,7 @@
       </button>
       <div id="app-lock-spacer" class="w-[74px] h-[74px]"></div>
 
-      <button type="button" onclick="pressPinDigit('0')" class="ios-pin-key"><span class="ios-pin-key-num">0</span></button>
+      <button type="button" onclick="pressPinDigit('0')" class="ios-pin-key"><span class="ios-pin-key-num">0</span><span class="ios-pin-key-sub">&nbsp;</span></button>
 
       <button type="button" id="app-lock-backspace-btn" onclick="pressPinBackspace()" aria-label="Удалить цифру" class="w-[74px] h-[74px] flex items-center justify-center text-[#AEAEB2] hover:text-white spring-tap">
         <i data-lucide="delete" class="w-6 h-6"></i>
@@ -6241,7 +6256,7 @@
           closeOtherRevealedTaskCards(wrapper);
           startX = e.touches[0].clientX;
           startY = e.touches[0].clientY;
-          baseOffset = fg.dataset.revealed === '1' ? -124 : 0;
+          baseOffset = fg.dataset.revealed === '1' ? -136 : 0;
           currentX = baseOffset;
           isHorizontal = null;
           cardDragging = true;
@@ -6270,7 +6285,7 @@
             clearTimeout(wrapper._hideActionsTimer);
             wrapper._hideActionsTimer = null;
           }
-          currentX = Math.max(-138, Math.min(112, baseOffset + dx));
+          currentX = Math.max(-150, Math.min(112, baseOffset + dx));
           wrapper.classList.toggle('swipe-show-left', currentX > 2);
           wrapper.classList.toggle('swipe-show-right', currentX < -2);
           fg.style.transform = `translate3d(${currentX.toFixed(1)}px, 0, 0)`;
@@ -6287,7 +6302,7 @@
             if (fg.dataset.revealed === '1') {
               wrapper.classList.add('swipe-show-right');
               wrapper.classList.remove('swipe-show-left');
-              fg.style.transform = 'translate3d(-124px, 0, 0)';
+              fg.style.transform = 'translate3d(-136px, 0, 0)';
             } else {
               fg.style.transform = 'translate3d(0px, 0, 0)';
               hideSwipeActionLayersAfterSnap(wrapper, fg);
@@ -6305,7 +6320,7 @@
             fg.dataset.revealed = '1';
             wrapper.classList.add('swipe-show-right');
             wrapper.classList.remove('swipe-show-left');
-            fg.style.transform = 'translate3d(-124px, 0, 0)';
+            fg.style.transform = 'translate3d(-136px, 0, 0)';
             triggerHaptic(8);
           } else {
             fg.dataset.revealed = '0';
@@ -6775,7 +6790,7 @@
                 onchange="saveDailyReflection(true)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveDailyReflection(false); }"
                 placeholder="Главный фокус или итог сегодняшнего дня в одну строку..."
                 class="flex-1 bg-[#2C2C2E]/80 rounded-[12px] px-3.5 py-2.5 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#0A84FF]" />
-              <button onclick="saveDailyReflection()" class="px-3.5 py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-semibold text-white spring-tap shrink-0">
+              <button onclick="saveDailyReflection()" class="px-3 sm:px-3.5 py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-semibold text-white spring-tap shrink-0">
                 Сохранить
               </button>
             </div>
@@ -6783,14 +6798,14 @@
 
           <!-- Interactive Focus Timer (5 cols) -->
           <div class="stagger-item stagger-4 lg:col-span-5 ios-card rounded-[22px] p-5 flex flex-col justify-between">
-            <div class="flex items-center justify-between gap-2 mb-2">
-              <div class="flex items-center gap-2">
-                <span class="text-[15px] font-semibold text-white">Фокус-сессия</span>
-                <button onclick="toggleFocusSound()" title="${focusState.soundEnabled ? 'Звук сигнала включён' : 'Звук сигнала выключен'}" class="w-6 h-6 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#AEAEB2] hover:text-white spring-tap">
+            <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 mb-2.5">
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-[15px] font-semibold text-white whitespace-nowrap">Фокус-сессия</span>
+                <button onclick="toggleFocusSound()" title="${focusState.soundEnabled ? 'Звук сигнала включён' : 'Звук сигнала выключен'}" class="w-6 h-6 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#AEAEB2] hover:text-white spring-tap shrink-0">
                   <i data-lucide="${focusState.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i>
                 </button>
               </div>
-              <div class="flex items-center gap-1.5">
+              <div class="flex items-center gap-1.5 ml-auto">
                 ${focusState.mode === 'pomodoro' ? `
                   <div class="inline-flex p-0.5 rounded-[9px] bg-[#2C2C2E]">
                     ${[15, 25, 45, 60].map(m => `
@@ -6840,7 +6855,7 @@
               onkeydown="handleQuickInputKeydown(event)"
               autocomplete="off"
               class="flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
-            <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-[14px] spring-tap shrink-0">
+            <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[12.5px] sm:text-[13px] font-semibold px-3 sm:px-4 py-2 rounded-[14px] spring-tap shrink-0">
               Добавить
             </button>
           </div>
@@ -6972,19 +6987,19 @@
         </section>
         <!-- Mode Switcher Tabs -->
         <div class="stagger-item stagger-2 flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div class="flex items-center p-1 rounded-[14px] bg-[#1C1C1E] border border-white/[0.08] gap-1 max-w-full overflow-x-auto no-scrollbar">
-            <button onclick="setTaskMode('date')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+          <div class="flex items-center p-1 rounded-[14px] bg-[#1C1C1E] border border-white/[0.08] gap-0.5 sm:gap-1 max-w-full overflow-x-auto no-scrollbar">
+            <button onclick="setTaskMode('date')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               Календарь
             </button>
-            <button onclick="setTaskMode('backlog')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('backlog')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               <span>Входящие</span>
               <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-white/[0.08]">${backlogTasks.length}</span>
             </button>
-            <button onclick="setTaskMode('overdue')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors flex items-center gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('overdue')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               <span>Просрочено</span>
               ${overdueTasks.length > 0 ? `<span class="text-[10px] font-mono px-1.5 rounded-full bg-[#FF453A]/20 text-[#FF453A]">${overdueTasks.length}</span>` : ''}
             </button>
-            <button onclick="setTaskMode('archive')" class="shrink-0 whitespace-nowrap px-3 sm:px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('archive')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               Архив (${archiveTasks.length})
             </button>
           </div>
@@ -7099,11 +7114,11 @@
 
           <!-- Swipe Left Reveal (Tomorrow & Delete) -->
           <div class="swipe-actions-right">
-            <button onclick="moveTaskToTomorrow('${t.id}')" class="h-full px-4 bg-[#FF9F0A] text-black text-[11px] font-bold flex flex-col items-center justify-center">
+            <button onclick="moveTaskToTomorrow('${t.id}')" class="h-full w-[68px] bg-[#FF9F0A] text-black text-[11px] font-bold flex flex-col items-center justify-center shrink-0">
               <i data-lucide="calendar-plus" class="w-4 h-4 mb-0.5"></i>
               <span>Завтра</span>
             </button>
-            <button onclick="deleteTaskById('${t.id}')" class="h-full px-4 bg-[#FF453A] text-white text-[11px] font-bold flex flex-col items-center justify-center">
+            <button onclick="deleteTaskById('${t.id}')" class="h-full w-[68px] bg-[#FF453A] text-white text-[11px] font-bold flex flex-col items-center justify-center shrink-0">
               <i data-lucide="trash-2" class="w-4 h-4 mb-0.5"></i>
               <span>Удалить</span>
             </button>
@@ -7245,9 +7260,9 @@
                     </div>
                     <div>
                       <h3 class="text-[16px] font-semibold text-white">${escapeHTML(h.name)}</h3>
-                      <div class="flex flex-wrap items-center gap-2 text-[12px] text-[#8E8E93] mt-0.5">
+                      <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#8E8E93] mt-0.5">
                         <span>Цель: ${target} дн/нед</span>
-                        <span>•</span>
+                        <span class="hidden sm:inline">•</span>
                         <span>Серия: <strong class="text-white">${current}</strong> (рекорд ${best})</span>
                       </div>
                     </div>
@@ -7340,7 +7355,7 @@
               <span class="font-mono text-[14px] font-semibold mr-1 ${isInc ? 'text-[#30D158]' : isTr ? 'text-[#0A84FF]' : 'text-white'}">
                 ${isInc ? '+' : isTr ? '' : '-'}${formatRub(tx.amount)}
               </span>
-              <button onclick="openEditTxModal('${tx.id}')" title="Редактировать" class="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1.5 text-[#8E8E93] hover:text-white spring-tap">
+              <button onclick="openEditTxModal('${tx.id}')" title="Редактировать" class="hidden sm:inline-flex opacity-0 group-hover:opacity-100 p-1.5 text-[#8E8E93] hover:text-white spring-tap">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
               <button onclick="deleteTxById('${tx.id}')" title="Удалить" class="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1.5 text-[#8E8E93] hover:text-[#FF453A] spring-tap">
@@ -9632,7 +9647,7 @@
       document.querySelectorAll('.cseg-btn').forEach(btn => {
         const active = btn.id === `cseg-${seg}`;
         btn.className = active
-          ? 'cseg-btn py-1.5 rounded-[9px] text-[12px] font-semibold bg-[#3A3A3C] text-white transition-all'
+          ? 'cseg-btn py-1.5 rounded-[9px] text-[12px] font-semibold aura-cta shadow-sm transition-all'
           : 'cseg-btn py-1.5 rounded-[9px] text-[12px] font-medium text-[#8E8E93] hover:text-white transition-all';
       });
 
@@ -10182,13 +10197,13 @@
           <div>
             <label class="block text-[11px] text-[#8E8E93] mb-1">Заметки</label>
             <textarea rows="2" onchange="updateTaskField('${t.id}', 'notes', this.value)" placeholder="Контекст, ссылки, мысли..."
-              class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none">${escapeHTML(t.notes || '')}</textarea>
+              class="w-full resize-none bg-[#2C2C2E] rounded-[12px] px-3.5 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none">${escapeHTML(t.notes || '')}</textarea>
           </div>
 
           <!-- Subtasks (Editable & Reorderable on PC and Mobile) -->
           <div class="pt-3 border-t border-white/[0.08]">
             <div class="flex items-center justify-between mb-2.5">
-              <div id="task-subtasks-count" class="text-[12px] font-semibold text-white">Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})</div>
+              <div id="task-subtasks-count" class="text-[12px] font-semibold text-white">${t.subtasks.length > 0 ? `Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})` : 'Подзадачи'}</div>
               ${t.subtasks.length > 1 ? '<span class="text-[10.5px] text-[#8E8E93]">Тяните за ⋮⋮ или меняйте стрелками</span>' : ''}
             </div>
             <div id="task-subtasks-list" class="space-y-2 mb-3"></div>
@@ -10239,7 +10254,9 @@
       if (!Array.isArray(t.subtasks)) t.subtasks = [];
 
       if (countEl) {
-        countEl.textContent = `Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})`;
+        countEl.textContent = t.subtasks.length > 0
+          ? `Подзадачи (${t.subtasks.filter(s => s.done).length}/${t.subtasks.length})`
+          : 'Подзадачи';
       }
 
       const total = t.subtasks.length;
@@ -11137,7 +11154,7 @@
                       </div>
                     </div>
                   ` : `
-                    <button type="button" onclick="confirmDisableMfaPending=true; renderCloudModalBody();" class="w-full py-2 rounded-[10px] bg-[#FF453A]/12 hover:bg-[#FF453A]/20 text-[12px] font-medium text-[#FF453A] spring-tap">
+                    <button type="button" onclick="confirmDisableMfaPending=true; renderCloudModalBody();" class="w-full py-2 rounded-[11px] bg-[#FF453A]/12 hover:bg-[#FF453A]/20 border border-[#FF453A]/25 text-[12px] font-semibold text-[#FF453A] spring-tap">
                       Отключить 2FA
                     </button>
                   `
@@ -11189,10 +11206,10 @@
 
               <!-- Change Password & Sessions -->
               <div class="grid grid-cols-2 gap-2">
-                <button type="button" onclick="beginPasswordChange()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
+                <button type="button" onclick="beginPasswordChange()" class="py-2.5 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] border border-white/[0.08] text-[12px] font-medium text-white spring-tap">
                   Сменить пароль
                 </button>
-                <button type="button" onclick="signOutOtherDevices()" class="py-2 rounded-[11px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-[#E5E5EA] spring-tap">
+                <button type="button" onclick="signOutOtherDevices()" class="py-2.5 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] border border-white/[0.08] text-[12px] font-medium text-white spring-tap">
                   Сбросить сессии
                 </button>
               </div>
