@@ -947,6 +947,44 @@
       filter: drop-shadow(0 0 14px rgba(100, 210, 255, 0.45));
     }
 
+    /* Mobile Safe-Area Floating Reminder Banner (clears iPhone Dynamic Island & Status Bar) */
+    @keyframes reminderBannerIn {
+      from { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.98); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    #aura-reminder-banner {
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: max(12px, env(safe-area-inset-left, 0px));
+      right: max(12px, env(safe-area-inset-right, 0px));
+      background-color: #18181C;
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.35);
+      animation: reminderBannerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      touch-action: pan-y;
+    }
+    html[data-theme="paper"] #aura-reminder-banner {
+      background-color: #FFFFFF;
+      border-color: rgba(20, 20, 19, 0.14);
+      box-shadow: 0 18px 44px rgba(20, 20, 19, 0.18), 0 4px 12px rgba(20, 20, 19, 0.08);
+    }
+    @media (min-width: 640px) {
+      #aura-reminder-banner {
+        top: 20px;
+        left: auto;
+        right: 20px;
+        width: 384px;
+      }
+    }
+    @media (max-width: 639px) {
+      #notificationsModal > .sheet-animate,
+      #streakModal > .sheet-animate,
+      #cloudModal > .sheet-animate,
+      #createModal > .sheet-animate,
+      #taskDetailModal > .sheet-animate {
+        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 22px) !important;
+      }
+    }
+
     /* Range Slider */
     input[type="range"] {
       -webkit-appearance: none;
@@ -1470,7 +1508,7 @@
   </div>
 
   <!-- Floating Interactive Reminder Banner -->
-  <div id="aura-reminder-banner" class="hidden fixed top-3 left-3 right-3 sm:left-auto sm:right-5 sm:top-5 sm:w-[380px] z-[88] ios-card rounded-[20px] p-4 border border-white/[0.14] shadow-2xl"></div>
+  <div id="aura-reminder-banner" role="alert" aria-live="polite" class="hidden fixed z-[92] rounded-[20px] p-4"></div>
 
   <!-- ==================== OVERLAY: LOCAL APP PIN LOCK (STAGE 3) ==================== -->
   <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title"
@@ -4357,7 +4395,7 @@
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
-            <div class="text-[14px] font-semibold text-white truncate mt-0.5">${escapeHTML(item.title)}</div>
+            <div class="text-[14px] font-semibold text-white leading-snug break-words mt-0.5">${escapeHTML(item.title)}</div>
             <div class="text-[12px] text-[#AEAEB2] leading-snug mt-0.5">${escapeHTML(item.body)}</div>
             <div class="flex items-center gap-2 mt-2.5">
               ${isTask && item.refId ? `
@@ -4391,8 +4429,40 @@
         </div>
       `;
       el.classList.remove('hidden');
+      el.style.transform = '';
+      el.style.opacity = '';
       if (window.lucide) {
         try { lucide.createIcons({ root: el }); } catch (e) {}
+      }
+      if (!el.dataset.swipeDismissBound) {
+        el.dataset.swipeDismissBound = '1';
+        let bStartY = 0;
+        let bDeltaY = 0;
+        el.addEventListener('touchstart', (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          bStartY = e.touches[0].clientY;
+          bDeltaY = 0;
+          el.style.transition = 'none';
+        }, { passive: true });
+        el.addEventListener('touchmove', (e) => {
+          if (!e.touches || e.touches.length !== 1) return;
+          bDeltaY = e.touches[0].clientY - bStartY;
+          if (bDeltaY < 0) {
+            el.style.transform = `translate3d(0, ${Math.max(-90, bDeltaY)}px, 0)`;
+            el.style.opacity = String(Math.max(0.35, 1 + bDeltaY / 110));
+          }
+        }, { passive: true });
+        el.addEventListener('touchend', () => {
+          el.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
+          if (bDeltaY < -32) {
+            dismissReminderBanner();
+            el.style.transform = '';
+            el.style.opacity = '';
+          } else {
+            el.style.transform = 'translate3d(0, 0, 0)';
+            el.style.opacity = '1';
+          }
+        }, { passive: true });
       }
       if (reminderBannerTimer) clearTimeout(reminderBannerTimer);
       reminderBannerTimer = setTimeout(() => {
