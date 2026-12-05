@@ -1348,6 +1348,71 @@
       .overview-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       #theme-label, #header-cloud-text, .header-search-label { display: none; }
     }
+
+    .workspace-toolbar, .workspace-toolbar-actions, .workspace-list-heading {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      min-width: 0;
+    }
+    .workspace-toolbar, .workspace-list-heading { justify-content: space-between; margin-bottom: 12px; }
+    .workspace-list-heading h2 { font-size: 19px; font-weight: 700; color: var(--ink); }
+    .workspace-segments {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 3px;
+      padding: 4px;
+      max-width: 100%;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .workspace-segments button { min-height: 36px; border-radius: 10px; white-space: normal; color: var(--ink-secondary); }
+    .workspace-segments button[aria-pressed="true"] { color: var(--ink); background: var(--surface-elevated); box-shadow: var(--shadow-card); }
+    .workspace-primary, .workspace-secondary {
+      min-height: 40px;
+      padding: 8px 13px;
+      border-radius: 11px;
+      font-size: 13px;
+      font-weight: 650;
+    }
+    .workspace-primary { flex: 0 0 auto; color: white; background: #0069d9; }
+    .workspace-primary:hover { background: #005bbd; }
+    .workspace-secondary { color: var(--ink); border: 1px solid var(--border); background: var(--surface-subtle); }
+    .workspace-summary {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .workspace-summary > div {
+      min-width: 0;
+      padding: 10px 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+    }
+    .workspace-summary span { display: block; color: var(--ink-muted); font-size: 12px; }
+    .workspace-summary strong { display: block; color: var(--ink); font-size: clamp(16px, 2.4vw, 21px); overflow-wrap: anywhere; }
+    .task-calendar-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+    .task-calendar-picker { min-width: 0; display: flex; align-items: center; gap: 6px; }
+    .task-calendar-picker input { min-width: 0; max-width: 100%; }
+    .task-quick { margin-bottom: 16px; }
+    .task-quick input { flex: 1; min-width: 0; padding: 8px; color: var(--ink); background: transparent; outline: none; font-size: 14px; }
+    .task-quick input::placeholder { color: var(--ink-muted); }
+    .task-filter-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 185px); gap: 8px; margin-bottom: 12px; }
+    .task-search-field { min-width: 0; position: relative; }
+    .workspace-select { width: 100%; min-height: 41px; padding: 6px 10px; color: var(--ink); background: var(--surface); border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
+    .workspace-select option { color: var(--ink); background: var(--surface); }
+    .workspace-toolbar :focus-visible, .workspace-list-heading :focus-visible, .workspace-select:focus-visible { outline: 2px solid #0A84FF; outline-offset: 2px; }
+    @media (max-width: 639px) {
+      .task-modes { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .task-modes button { display: flex; justify-content: center; align-items: center; min-height: 40px; }
+      .workspace-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .task-filter-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 118px); }
+      .task-calendar-head button { min-height: 40px; }
+    }
 </style>
 </head>
 <body class="selection:bg-[#3B82F6]/25">
@@ -6586,11 +6651,11 @@
     // =========================================================================
     const TAB_HEADERS = {
       overview: 'Обзор',
-      tasks: 'Задачи и план',
-      habits: 'Трекер привычек',
-      finance: 'Финансы и бюджет',
-      goals: 'Цели и этапы',
-      analytics: 'Аналитика жизни'
+      tasks: 'Задачи',
+      habits: 'Привычки',
+      finance: 'Финансы',
+      goals: 'Цели',
+      analytics: 'Аналитика'
     };
 
     function positionNavPills() {
@@ -7031,10 +7096,6 @@
       const overdueTasks = state.tasks.filter(t => !t.completed && t.date && t.date < today);
       const backlogTasks = state.tasks.filter(t => !t.completed && !t.date);
       const archiveTasks = state.tasks.filter(t => t.completed);
-      const todayTasksForSummary = state.tasks.filter(t => t.date === today);
-      const completedTodayForSummary = todayTasksForSummary.filter(t => t.completed).length;
-      const todayProgressForSummary = todayTasksForSummary.length ? Math.round(completedTodayForSummary / todayTasksForSummary.length * 100) : 0;
-
       // Build 7-day rolling strip centered around selectedDate
       const strip = [];
       for (let i = -2; i <= 4; i++) {
@@ -7073,53 +7134,35 @@
       const categories = ['all', ...getAllTaskCategories()];
 
       return `
-        <section class="atelier-insight-grid stagger-item stagger-1" aria-label="Сводка задач">
-          <article class="atelier-insight atelier-insight-primary">
-            <div class="atelier-insight-label">План на сегодня</div>
-            <div class="atelier-insight-value">${completedTodayForSummary}<span> / ${todayTasksForSummary.length}</span></div>
-            <div class="atelier-insight-foot">${todayProgressForSummary}% выполнено</div>
-            <div class="atelier-insight-track"><span style="width:${todayProgressForSummary}%"></span></div>
-          </article>
-          <article class="atelier-insight">
-            <div class="atelier-insight-label">Требуют внимания</div>
-            <div class="atelier-insight-value">${overdueTasks.length}</div>
-            <div class="atelier-insight-foot">Просроченные задачи</div>
-          </article>
-          <article class="atelier-insight">
-            <div class="atelier-insight-label">Входящие</div>
-            <div class="atelier-insight-value">${backlogTasks.length}</div>
-            <div class="atelier-insight-foot">Без даты выполнения</div>
-          </article>
-        </section>
         <!-- Mode Switcher Tabs -->
-        <div class="stagger-item stagger-2 flex flex-wrap items-center justify-between gap-3 mb-4">
-          <div class="flex items-center p-1 rounded-[14px] bg-[#1C1C1E] border border-white/[0.08] gap-0.5 sm:gap-1 max-w-full overflow-x-auto no-scrollbar">
-            <button onclick="setTaskMode('date')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
-              Календарь
+        <div class="workspace-toolbar">
+          <div class="workspace-segments task-modes" role="group" aria-label="Списки задач">
+            <button onclick="setTaskMode('date')" aria-pressed="${taskMode === 'date'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+              По дате
             </button>
-            <button onclick="setTaskMode('backlog')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('backlog')" aria-pressed="${taskMode === 'backlog'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               <span>Входящие</span>
               <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-white/[0.08]">${backlogTasks.length}</span>
             </button>
-            <button onclick="setTaskMode('overdue')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setTaskMode('overdue')" aria-pressed="${taskMode === 'overdue'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               <span>Просрочено</span>
               ${overdueTasks.length > 0 ? `<span class="text-[10px] font-mono px-1.5 rounded-full bg-[#FF453A]/20 text-[#FF453A]">${overdueTasks.length}</span>` : ''}
             </button>
-            <button onclick="setTaskMode('archive')" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
-              Архив (${archiveTasks.length})
+            <button onclick="setTaskMode('archive')" aria-pressed="${taskMode === 'archive'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+              Выполнено (${archiveTasks.length})
             </button>
           </div>
 
           <button onclick="openCreateModal('task')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
             <i data-lucide="plus" class="w-4 h-4"></i>
-            <span>Задача</span>
+            <span>Новая задача</span>
           </button>
         </div>
 
         <!-- Infinite Calendar Strip (shown in 'date' mode) -->
         ${taskMode === 'date' ? `
           <div class="stagger-item stagger-2 ios-card rounded-[22px] p-3 mb-4">
-            <div class="flex items-center justify-between gap-2 px-1 mb-2.5">
+            <div class="task-calendar-head">
               <div class="flex items-center gap-1.5">
                 <button onclick="shiftSelectedDate(-7)" class="w-8 h-8 rounded-[10px] bg-[#2C2C2E] hover:bg-[#3A3A3C] flex items-center justify-center text-white spring-tap" title="Назад на неделю">
                   <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -7132,9 +7175,9 @@
                 </button>
               </div>
 
-              <div class="flex items-center gap-2">
-                <span class="text-[13px] font-semibold text-white hidden sm:inline">${formatMonthTitle(selectedDate.slice(0, 7))}</span>
-                <input type="date" value="${selectedDate}" onchange="if(this.value) jumpToExactDate(this.value)"
+              <div class="task-calendar-picker">
+                <span class="text-[13px] font-semibold text-white hidden md:inline">${formatMonthTitle(selectedDate.slice(0, 7))}</span>
+                <input type="date" aria-label="Выбрать дату" value="${selectedDate}" onchange="if(this.value) jumpToExactDate(this.value)"
                   class="bg-[#2C2C2E] border border-white/[0.08] rounded-[10px] px-2.5 py-1 text-[12px] font-mono text-white focus:outline-none" />
               </div>
             </div>
@@ -7143,7 +7186,7 @@
               ${strip.map(d => {
                 const active = d.dStr === selectedDate;
                 return `
-                  <button onclick="jumpToExactDate('${d.dStr}')"
+                  <button onclick="jumpToExactDate('${d.dStr}')" aria-label="${parseLocalDate(d.dStr).toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' })}" aria-pressed="${active}"
                     class="flex flex-col items-center py-2.5 rounded-[14px] transition-all spring-tap ${
                       active ? 'bg-[#0A84FF] text-white shadow-sm' : 'hover:bg-[#2C2C2E] text-[#8E8E93]'
                     }">
@@ -7157,8 +7200,20 @@
           </div>
         ` : ''}
 
-        <!-- Task search -->
-        <div class="stagger-item stagger-2 relative mb-3">
+        ${taskMode === 'date' || taskMode === 'backlog' ? `
+          <form class="overview-quick-field task-quick" onsubmit="event.preventDefault(); addQuickTask(this.elements.title, taskMode === 'backlog' ? '' : selectedDate)">
+            <input name="title" type="text" required autocomplete="off" aria-label="Быстро добавить задачу" placeholder="${taskMode === 'backlog' ? 'Добавить во входящие' : 'Добавить на выбранный день'}" />
+            <button type="submit" class="workspace-primary">Добавить</button>
+          </form>
+        ` : ''}
+
+        <div class="workspace-list-heading">
+          <h2>${taskMode === 'date' ? parseLocalDate(selectedDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : { backlog: 'Входящие', overdue: 'Просрочено', archive: 'Выполнено' }[taskMode]}</h2>
+          ${taskMode === 'overdue' && overdueTasks.length ? '<button type="button" class="workspace-secondary" onclick="rescheduleAllOverdue()">Перенести все на сегодня</button>' : ''}
+        </div>
+
+        <div class="task-filter-bar">
+        <div class="task-search-field">
           <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
           <input type="search" value="${escapeHTML(taskSearchQuery)}" oninput="setTaskSearch(this.value)"
             aria-label="Поиск задач" placeholder="Найти задачу или заметку…"
@@ -7166,32 +7221,21 @@
           <button type="button" onclick="setTaskSearch('')" aria-label="Очистить поиск" class="absolute right-2 top-1/2 -translate-y-1/2 w-7 h-7 rounded-full hover:bg-white/10 text-[#8E8E93] flex items-center justify-center ${taskSearchQuery ? '' : 'hidden'}"><i data-lucide="x" class="w-4 h-4"></i></button>
         </div>
 
-        <!-- Category Filter Chips & Overdue Bulk Action -->
-        <div class="stagger-item stagger-2 flex items-center justify-between gap-3 mb-4 overflow-x-auto no-scrollbar pb-1">
-          <div class="flex items-center gap-1.5">
-            ${categories.map(cat => `
-              <button onclick="setTaskCategoryFilter(${escapeJsAttr(cat)})"
-                class="px-3 py-1.5 rounded-full text-[12px] font-medium whitespace-nowrap transition-colors spring-tap ${
-                  taskCategoryFilter === cat ? 'bg-white text-black font-semibold' : 'bg-[#1C1C1E] border border-white/[0.08] text-[#8E8E93] hover:text-white'
-                }">
-                ${cat === 'all' ? 'Все категории' : escapeHTML(cat)}
-              </button>
-            `).join('')}
-          </div>
+        <div class="task-filters">
+          <label class="sr-only" for="task-category-filter">Категория задач</label>
+          <select id="task-category-filter" onchange="setTaskCategoryFilter(this.value)" class="workspace-select">
+            ${categories.map(cat => `<option value="${escapeHTML(cat)}" ${cat === taskCategoryFilter ? 'selected' : ''}>${cat === 'all' ? 'Все категории' : escapeHTML(cat)}</option>`).join('')}
+          </select>
+        </div>
 
-          ${taskMode === 'overdue' && overdueTasks.length > 0 ? `
-            <button onclick="rescheduleAllOverdue()" class="px-3.5 py-1.5 rounded-full bg-[#FF9F0A] text-black text-[12px] font-semibold whitespace-nowrap spring-tap">
-              Перенести все на сегодня
-            </button>
-          ` : ''}
         </div>
 
         <!-- Task Cards List -->
         <div class="stagger-item stagger-3 space-y-2.5" id="task-search-results">
           ${displayed.length === 0 ? `
             <div class="ios-card rounded-[22px] py-14 px-6 text-center">
-              <div class="text-[14px] text-[#8E8E93] mb-3">${taskMode === 'backlog' ? 'Во «Входящих» пусто — сюда можно складывать идеи без конкретной даты' : 'Задач в этом разделе нет'}</div>
-              <button onclick="openCreateModal('task')" class="px-4 py-2 rounded-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-medium text-white spring-tap">+ Добавить задачу</button>
+              <div class="text-[14px] text-[#8E8E93] mb-3">${taskMode === 'backlog' ? 'Во «Входящих» пока нет задач' : 'Задач в этом разделе нет'}</div>
+              ${taskCategoryFilter !== 'all' ? '<button type="button" class="workspace-secondary" onclick="setTaskCategoryFilter(\'all\')">Сбросить категорию</button>' : ''}
             </div>
           ` : `${displayed.map(t => renderSwipeableTaskCard(t, true)).join('')}
             <div id="task-search-empty" class="ios-card rounded-[18px] py-8 px-5 text-center text-[13px] text-[#8E8E93] ${taskSearchHasResults ? 'hidden' : ''}">Ничего не найдено. Попробуйте изменить запрос.</div>
@@ -7212,7 +7256,7 @@
       const focusMins = getTaskFocusMinutes(t.id);
 
       return `
-        <div class="swipe-wrapper border border-white/[0.07] ${taskSearchQuery.trim() && !`${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU').includes(taskSearchQuery.trim().toLocaleLowerCase('ru-RU')) ? 'hidden' : ''}" data-task-id="${t.id}" data-search="${escapeHTML(`${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU'))}">
+        <div class="swipe-wrapper border border-white/[0.07] ${showDateBadge && taskSearchQuery.trim() && !`${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU').includes(taskSearchQuery.trim().toLocaleLowerCase('ru-RU')) ? 'hidden' : ''}" data-task-id="${t.id}" data-search="${escapeHTML(`${t.title || ''} ${t.notes || ''} ${t.category || ''}`.toLocaleLowerCase('ru-RU'))}">
           <!-- Swipe Right Reveal (Complete) -->
           <div class="swipe-actions-left">
             <i data-lucide="check-circle-2" class="w-5 h-5 text-black"></i>
@@ -7298,29 +7342,9 @@
       const rangeLabel = `${parseLocalDate(days[0].dStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })} — ${parseLocalDate(days[6].dStr).toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' })}`;
       const habitsDoneToday = state.habits.filter(h => (h.history || []).includes(todayStr)).length;
       const habitsWeekDone = state.habits.reduce((sum, h) => sum + days.filter(d => (h.history || []).includes(d.dStr)).length, 0);
-      const habitsWeekPossible = state.habits.length * 7;
-      const habitsWeekPct = habitsWeekPossible ? Math.round(habitsWeekDone / habitsWeekPossible * 100) : 0;
 
       return `
-        <section class="atelier-insight-grid stagger-item stagger-1" aria-label="Сводка привычек">
-          <article class="atelier-insight atelier-insight-primary">
-            <div class="atelier-insight-label">Сегодня выполнено</div>
-            <div class="atelier-insight-value">${habitsDoneToday}<span> / ${state.habits.length}</span></div>
-            <div class="atelier-insight-foot">Привычки за день</div>
-            <div class="atelier-insight-track"><span style="width:${state.habits.length ? Math.round(habitsDoneToday / state.habits.length * 100) : 0}%"></span></div>
-          </article>
-          <article class="atelier-insight">
-            <div class="atelier-insight-label">Ритм недели</div>
-            <div class="atelier-insight-value">${habitsWeekPct}<span>%</span></div>
-            <div class="atelier-insight-foot">${habitsWeekDone} отметок за 7 дней</div>
-          </article>
-          <article class="atelier-insight">
-            <div class="atelier-insight-label">Активные привычки</div>
-            <div class="atelier-insight-value">${state.habits.length}</div>
-            <div class="atelier-insight-foot">В вашем трекере</div>
-          </article>
-        </section>
-        <div class="stagger-item stagger-2 flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="workspace-toolbar">
           <div class="inline-flex items-center gap-1.5 ios-card px-2 py-1.5 rounded-full">
             <button onclick="shiftHabitWeek(-1)" title="Предыдущая неделя" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
@@ -7332,23 +7356,29 @@
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
-          <div class="flex items-center gap-2">
+          <div class="workspace-toolbar-actions">
             ${state.habits.length > 0 && state.habits.some(h => !h.history.includes(todayStr)) ? `
               <button onclick="markAllHabitsToday()" class="px-3 py-2 rounded-full bg-[#30D158]/12 border border-[#30D158]/25 text-[#30D158] text-[12px] font-semibold spring-tap" title="Отметить все привычки выполненными за сегодня">
-                <i data-lucide="check-check" class="w-3.5 h-3.5 inline-block mr-1 align-[-2px]"></i>Все выполнено
+                <i data-lucide="check-check" class="w-3.5 h-3.5 inline-block mr-1 align-[-2px]"></i>Отметить все
               </button>
             ` : ''}
             <button onclick="openCreateModal('habit')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
               <i data-lucide="plus" class="w-4 h-4"></i>
-              <span>Привычка</span>
+              <span>Новая привычка</span>
             </button>
           </div>
         </div>
 
+        ${state.habits.length ? `
+          <div class="workspace-summary" aria-label="Сводка привычек">
+            <div><span>Сегодня</span><strong>${habitsDoneToday} из ${state.habits.length}</strong></div>
+            <div><span>За выбранные 7 дней</span><strong>${habitsWeekDone} отметок</strong></div>
+          </div>
+        ` : ''}
         <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
           ${state.habits.length === 0 ? `
             <div class="col-span-full ios-card rounded-[22px] p-12 text-center text-[14px] text-[#8E8E93]">
-              Привычек пока нет. Добавьте первую привычку для отслеживания дисциплины.
+              Привычек пока нет. Добавьте первую, чтобы отмечать её выполнение.
             </div>
           ` : state.habits.map((h, idx) => {
             const { current, best } = calcHabitStreaks(h.history);
@@ -7521,31 +7551,19 @@
       const curMonth = getMonthStr();
 
       return `
-        <section class="atelier-finance-intro stagger-item stagger-1" aria-label="Итоги финансов за месяц">
-          <div class="atelier-finance-intro-copy">
-            <span class="atelier-kicker">ФИНАНСОВАЯ КАРТИНА</span>
-            <h3>Деньги под контролем</h3>
-            <p>Спокойный взгляд на доходы, расходы и твой баланс.</p>
-          </div>
-          <div class="atelier-finance-summary">
-            <div class="atelier-finance-metric"><span>Доходы</span><strong>+${formatRub(monthIncome)}</strong></div>
-            <div class="atelier-finance-metric"><span>Расходы</span><strong>−${formatRub(monthExpense)}</strong></div>
-            <div class="atelier-finance-metric atelier-finance-net"><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
-          </div>
-        </section>
         <!-- Month Switcher & Action Bar -->
-        <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="workspace-toolbar">
           <div class="inline-flex items-center gap-2 ios-card px-2 py-1.5 rounded-full">
-            <button onclick="shiftFinanceMonth(-1)" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
+            <button onclick="shiftFinanceMonth(-1)" aria-label="Предыдущий месяц" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
-            <span class="text-[13px] font-semibold text-white px-2 min-w-[130px] text-center">${formatMonthTitle(selectedFinanceMonth)}</span>
-            <button onclick="shiftFinanceMonth(1)" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
+            <span class="text-[13px] font-semibold text-white px-2 min-w-[130px] text-center" aria-live="polite">${formatMonthTitle(selectedFinanceMonth)}</span>
+            <button onclick="shiftFinanceMonth(1)" aria-label="Следующий месяц" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="workspace-toolbar-actions">
             <button onclick="openWalletModal()" class="ios-card ios-card-hover text-white text-[13px] font-medium px-3.5 py-2 rounded-full flex items-center gap-1.5 spring-tap">
               <i data-lucide="credit-card" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
               <span>+ Счёт</span>
@@ -7555,6 +7573,12 @@
               <span>Операция</span>
             </button>
           </div>
+        </div>
+
+        <div class="workspace-summary" aria-label="Итоги выбранного месяца">
+          <div><span>Доходы</span><strong>${formatRub(monthIncome)}</strong></div>
+          <div><span>Расходы</span><strong>${formatRub(monthExpense)}</strong></div>
+          <div><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
         </div>
 
         <!-- Wallets Strip -->
@@ -7584,8 +7608,38 @@
 
         <!-- Budgets & Donut + Transactions -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+          <!-- Right 7 Cols: Operations Ledger -->
+          <div class="stagger-item stagger-4 lg:col-span-7 min-w-0 ios-card rounded-[22px] p-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <div class="flex items-center gap-2 min-w-0">
+                <h3 class="text-[16px] font-semibold text-white">История операций</h3>
+                ${financeWalletFilter !== 'all' ? (() => {
+                  const fw = state.wallets.find(w => w.id === financeWalletFilter);
+                  return fw ? `<button type="button" onclick="toggleWalletFilter('${fw.id}')" title="Сбросить фильтр по счёту" class="px-2 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#0A84FF] text-[11px] font-medium flex items-center gap-1 spring-tap">${fw.icon} ${escapeHTML(fw.name)} ✕</button>` : '';
+                })() : ''}
+              </div>
+              <div class="inline-flex p-1 rounded-[10px] bg-[#2C2C2E] overflow-x-auto no-scrollbar">
+                <button onclick="setFinanceTypeFilter('all')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'all' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Все</button>
+                <button onclick="setFinanceTypeFilter('expense')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'expense' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Расходы</button>
+                <button onclick="setFinanceTypeFilter('income')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'income' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Доходы</button>
+                <button onclick="setFinanceTypeFilter('transfer')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'transfer' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Переводы</button>
+              </div>
+            </div>
+
+            <div class="relative mb-3">
+              <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+              <input id="finance-search-input" type="search" value="${escapeHTML(financeSearch)}" oninput="setFinanceSearch(this.value)" placeholder="Поиск по заметке или категории..."
+                class="w-full bg-[#2C2C2E]/75 rounded-[12px] pl-9 pr-9 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none" />
+              <button type="button" id="finance-search-clear" onclick="setFinanceSearch('')" aria-label="Очистить поиск операций" class="${financeSearch ? '' : 'hidden'} absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-white/10 text-[#8E8E93] flex items-center justify-center"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+            </div>
+
+            <div id="finance-tx-ledger" class="divide-y divide-white/[0.06] md:max-h-[620px] md:overflow-y-auto">
+              ${renderFinanceTransactionsHTML()}
+            </div>
+          </div>
+
           <!-- Left 5 Cols: Category Budgets, Donut & Subscriptions -->
-          <div class="stagger-item stagger-3 lg:col-span-5 space-y-5">
+          <div class="stagger-item stagger-3 lg:col-span-5 min-w-0 space-y-5">
             <div class="ios-card rounded-[22px] p-5">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-[16px] font-semibold text-white">Структура расходов</h3>
@@ -7694,35 +7748,6 @@
             </div>
           </div>
 
-          <!-- Right 7 Cols: Operations Ledger -->
-          <div class="stagger-item stagger-4 lg:col-span-7 ios-card rounded-[22px] p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div class="flex items-center gap-2 min-w-0">
-                <h3 class="text-[16px] font-semibold text-white">История операций</h3>
-                ${financeWalletFilter !== 'all' ? (() => {
-                  const fw = state.wallets.find(w => w.id === financeWalletFilter);
-                  return fw ? `<button type="button" onclick="toggleWalletFilter('${fw.id}')" title="Сбросить фильтр по счёту" class="px-2 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#0A84FF] text-[11px] font-medium flex items-center gap-1 spring-tap">${fw.icon} ${escapeHTML(fw.name)} ✕</button>` : '';
-                })() : ''}
-              </div>
-              <div class="inline-flex p-1 rounded-[10px] bg-[#2C2C2E] overflow-x-auto no-scrollbar">
-                <button onclick="setFinanceTypeFilter('all')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'all' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Все</button>
-                <button onclick="setFinanceTypeFilter('expense')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'expense' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Расходы</button>
-                <button onclick="setFinanceTypeFilter('income')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'income' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Доходы</button>
-                <button onclick="setFinanceTypeFilter('transfer')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'transfer' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Переводы</button>
-              </div>
-            </div>
-
-            <div class="relative mb-3">
-              <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"></i>
-              <input id="finance-search-input" type="search" value="${escapeHTML(financeSearch)}" oninput="setFinanceSearch(this.value)" placeholder="Поиск по заметке или категории..."
-                class="w-full bg-[#2C2C2E]/75 rounded-[12px] pl-9 pr-9 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none" />
-              <button type="button" id="finance-search-clear" onclick="setFinanceSearch('')" aria-label="Очистить поиск операций" class="${financeSearch ? '' : 'hidden'} absolute right-2 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full hover:bg-white/10 text-[#8E8E93] flex items-center justify-center"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
-            </div>
-
-            <div id="finance-tx-ledger" class="divide-y divide-white/[0.06] max-h-[520px] overflow-y-auto">
-              ${renderFinanceTransactionsHTML()}
-            </div>
-          </div>
         </div>
       `;
     }
@@ -7736,24 +7761,15 @@
 
       const activeGoalsCount = state.goals.filter(g => !g.archived).length;
       const archivedGoalsCount = state.goals.filter(g => g.archived).length;
-      const fundedGoalsCount = state.goals.filter(g => !g.archived && g.linkedWalletId && Number(g.targetAmount) > 0).length;
 
       return `
-        <section class="atelier-goals-intro stagger-item stagger-1" aria-label="Обзор целей">
-          <div><span class="atelier-kicker">ТВОЁ ДВИЖЕНИЕ ВПЕРЁД</span><h3>Большое складывается из шагов</h3><p>Держи фокус на том, что действительно важно.</p></div>
-          <div class="atelier-goals-counts">
-            <div><strong>${activeGoalsCount}</strong><span>активных целей</span></div>
-            <div><strong>${fundedGoalsCount}</strong><span>с финансовым планом</span></div>
-            <div><strong>${archivedGoalsCount}</strong><span>в архиве</span></div>
-          </div>
-        </section>
-        <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div class="inline-flex p-1 rounded-[12px] bg-[#1C1C1E] border border-white/[0.08]">
-            <button onclick="toggleArchivedGoalsView(false)" class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold ${!showArchivedGoals ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93]'}">
-              Активные (${state.goals.filter(g => !g.archived).length})
+        <div class="workspace-toolbar">
+          <div class="workspace-segments" role="group" aria-label="Списки целей">
+            <button onclick="toggleArchivedGoalsView(false)" aria-pressed="${!showArchivedGoals}" class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold ${!showArchivedGoals ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93]'}">
+              Активные (${activeGoalsCount})
             </button>
-            <button onclick="toggleArchivedGoalsView(true)" class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold ${showArchivedGoals ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93]'}">
-              Архив (${state.goals.filter(g => g.archived).length})
+            <button onclick="toggleArchivedGoalsView(true)" aria-pressed="${showArchivedGoals}" class="px-3.5 py-1.5 rounded-[9px] text-[12px] font-semibold ${showArchivedGoals ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93]'}">
+              Архив (${archivedGoalsCount})
             </button>
           </div>
 
@@ -7766,7 +7782,7 @@
         <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           ${list.length === 0 ? `
             <div class="col-span-full ios-card rounded-[22px] p-12 text-center text-[14px] text-[#8E8E93]">
-              ${showArchivedGoals ? 'Архив целей пока пуст' : 'Активных целей нет. Поставьте первую амбициозную цель!'}
+              ${showArchivedGoals ? 'Архив целей пока пуст' : 'Активных целей пока нет. Создайте цель и добавьте первый шаг.'}
             </div>
           ` : list.map((g, idx) => `
             <div class="stagger-item stagger-${Math.min(6, idx + 1)} ios-card rounded-[22px] p-5 flex flex-col justify-between">
@@ -8003,39 +8019,41 @@
     }
     function renderAnalyticsView() {
       const curMonth = getMonthStr();
-      const prevMonth = offsetMonthStr(-1, curMonth);
       const isAllTime = analyticsRange === 'all';
+      const rangeDays = isAllTime ? 0 : Number(analyticsRange);
+      const todayStr = getLocalDateStr();
+      const rangeStart = rangeDays ? offsetLocalDateStr(1 - rangeDays) : '';
+      const includesDate = date => isAllTime || Boolean(date && date >= rangeStart && date <= todayStr);
       const rep = buildAllTimeReportData();
       const dayIdx = buildDailyActivityIndex();
-
-      // 1. KPI metrics depending on selected horizon ('all' vs 14/30 days)
-      const curInc = state.transactions.filter(t => t.type === 'income' && t.date.startsWith(curMonth)).reduce((s, t) => s + Number(t.amount), 0);
-      const curExp = state.transactions.filter(t => t.type === 'expense' && t.date.startsWith(curMonth)).reduce((s, t) => s + Number(t.amount), 0);
-      const prevExp = state.transactions.filter(t => t.type === 'expense' && t.date.startsWith(prevMonth)).reduce((s, t) => s + Number(t.amount), 0);
-      const expDeltaPct = prevExp > 0 ? Math.round(((curExp - prevExp) / prevExp) * 100) : 0;
-      const monthSavingsRate = curInc > 0 ? Math.max(0, Math.round(((curInc - curExp) / curInc) * 100)) : 0;
-
-      const focusHours = (rep.totalFocusMinutes / 60).toFixed(1);
-      const energyVals = Object.values(state.checkins).map(c => Number(c.energy)).filter(v => v > 0);
-      const avgEnergy = energyVals.length > 0 ? (energyVals.reduce((a, b) => a + b, 0) / energyVals.length).toFixed(1) : '—';
+      const totals = isAllTime ? { income: rep.totalIncome, expense: rep.totalExpense } : state.transactions.reduce((result, transaction) => {
+        if (includesDate(transaction.date) && (transaction.type === 'income' || transaction.type === 'expense')) {
+          result[transaction.type] += Number(transaction.amount) || 0;
+        }
+        return result;
+      }, { income: 0, expense: 0 });
+      const focusMinutes = isAllTime ? rep.totalFocusMinutes : state.focusLogs.reduce((sum, log) => sum + (includesDate(log.date) ? Number(log.minutes) || 0 : 0), 0);
+      const focusHours = (focusMinutes / 60).toFixed(1);
+      const energyVals = Object.entries(state.checkins).filter(([date]) => includesDate(date)).map(([, checkin]) => Number(checkin.energy)).filter(value => value > 0);
+      const avgEnergy = energyVals.length ? (energyVals.reduce((sum, value) => sum + value, 0) / energyVals.length).toFixed(1) : '—';
 
       // 2. Build 365-Day Heatmap Matrix aligned strictly Mon (row 0) -> Sun (row 6)
-      const todayStr = getLocalDateStr();
       const todayDateObj = parseLocalDate(todayStr);
       const todayIsoDow = todayDateObj.getDay() === 0 ? 6 : todayDateObj.getDay() - 1; // 0=Mon..6=Sun
-      const startOffset = -(51 * 7 + todayIsoDow);
+      const earliestOffset = -364;
+      const startOffset = earliestOffset - ((todayIsoDow + earliestOffset % 7 + 7) % 7);
       const weeks = [];
       const monthNamesShort = ['Янв', 'Фев', 'Мар', 'Апр', 'Май', 'Июн', 'Июл', 'Авг', 'Сен', 'Окт', 'Ноя', 'Дек'];
       let totalDays = 0;
       let activeDaysCount = 0;
       let prevMonthLabel = -1;
 
-      for (let w = 0; w < 52; w++) {
+      for (let w = 0; w < 53; w++) {
         const col = [];
         let monthLabel = '';
         for (let r = 0; r < 7; r++) {
           const offset = startOffset + w * 7 + r;
-          if (offset > 0) {
+          if (offset > 0 || offset < earliestOffset) {
             col.push({ dStr: null, score: -1 });
             continue;
           }
@@ -8110,7 +8128,7 @@
       const weekdayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
       const weekdayScores = [0, 0, 0, 0, 0, 0, 0];
       const weekdayCounts = [0, 0, 0, 0, 0, 0, 0];
-      const lookbackDays = isAllTime ? Math.min(365, rep.totalDaysSpan) : 60;
+      const lookbackDays = isAllTime ? Math.min(365, rep.totalDaysSpan) : rangeDays;
       for (let i = 0; i < lookbackDays; i++) {
         const dStr = offsetLocalDateStr(-i);
         const jsDay = parseLocalDate(dStr).getDay();
@@ -8123,20 +8141,16 @@
       const bestWeekdayIdx = weekdayAvg.indexOf(Math.max(...weekdayAvg));
 
       return `
-        <section class="atelier-analytics-intro stagger-item stagger-1" aria-label="Аналитика">
-          <div><span class="atelier-kicker">ТВОИ ДАННЫЕ • ТВОЙ ПРОГРЕСС</span><h3>Замечай свой рост</h3><p>Не идеальные цифры, а понятная картина твоего движения.</p></div>
-          <div class="atelier-analytics-mark" aria-hidden="true"><i data-lucide="chart-no-axes-combined"></i></div>
-        </section>
         <!-- Top Horizon Bar & Export -->
-        <div class="stagger-item stagger-1 flex flex-wrap items-center justify-between gap-3 mb-5">
-          <div class="inline-flex p-1 rounded-[13px] bg-[#1C1C1E] border border-white/[0.08]">
-            <button onclick="setAnalyticsRange('all')" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${isAllTime ? 'bg-[#0A84FF] text-white' : 'text-[#8E8E93] hover:text-white'}">
+        <div class="workspace-toolbar">
+          <div class="workspace-segments" role="group" aria-label="Период аналитики">
+            <button onclick="setAnalyticsRange('all')" aria-pressed="${isAllTime}" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors">
               За всё время
             </button>
-            <button onclick="setAnalyticsRange(30)" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${analyticsRange === 30 ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setAnalyticsRange(30)" aria-pressed="${analyticsRange === 30}" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${analyticsRange === 30 ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               30 дней
             </button>
-            <button onclick="setAnalyticsRange(14)" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${analyticsRange === 14 ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
+            <button onclick="setAnalyticsRange(14)" aria-pressed="${analyticsRange === 14}" class="px-3.5 py-1.5 rounded-[10px] text-[12px] font-semibold transition-colors ${analyticsRange === 14 ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
               14 дней
             </button>
           </div>
@@ -8150,35 +8164,11 @@
           </div>
         </div>
 
-        <!-- Top Analytical KPI Strip -->
-        <div class="stagger-item stagger-1 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-          <div class="ios-card rounded-[20px] p-5">
-            <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Доходы за всё время' : 'Норма сбережений'}</div>
-            <div class="text-[24px] font-bold text-white">${isAllTime ? formatRub(rep.totalIncome) : `${monthSavingsRate}%`}</div>
-            <div class="text-[12px] text-[#30D158] mt-0.5">${isAllTime ? `Накоплено: ${formatRub(rep.netSavings)} (${rep.allTimeSavingsRate}%)` : 'От дохода за месяц'}</div>
-          </div>
-
-          <div class="ios-card rounded-[20px] p-5">
-            <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Расходы за всё время' : 'Расходы vs Прошлый мес.'}</div>
-            <div class="text-[24px] font-bold text-white">${isAllTime ? formatRub(rep.totalExpense) : formatRub(curExp)}</div>
-            <div class="text-[12px] mt-0.5 ${isAllTime ? 'text-[#AEAEB2]' : (expDeltaPct <= 0 ? 'text-[#30D158]' : 'text-[#FF453A]')}">
-              ${isAllTime
-                ? `В среднем ${formatRub(rep.avgMonthlyExpense)} / мес.`
-                : (prevExp > 0 ? `${expDeltaPct > 0 ? '+' : ''}${expDeltaPct}% к прошлому мес.` : 'Первый месяц учёта')}
-            </div>
-          </div>
-
-          <div class="ios-card rounded-[20px] p-5">
-            <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Выполнено задач всего' : 'Часы глубокого фокуса'}</div>
-            <div class="text-[24px] font-bold text-white">${isAllTime ? `${rep.completedTasks} / ${rep.totalTasks}` : `${focusHours} ч`}</div>
-            <div class="text-[12px] text-[#BF5AF2] mt-0.5">${isAllTime ? `Закрыто ${rep.taskCompletionRate}% • Фокус ${focusHours} ч` : `${rep.totalFocusMinutes} минут всего`}</div>
-          </div>
-
-          <div class="ios-card rounded-[20px] p-5">
-            <div class="text-[12px] text-[#8E8E93] mb-1">${isAllTime ? 'Отметок привычек всего' : 'Средняя энергия'}</div>
-            <div class="text-[24px] font-bold text-white">${isAllTime ? rep.totalHabitCheckins : `${avgEnergy} <span class="text-[15px] text-[#8E8E93]">/ 5</span>`}</div>
-            <div class="text-[12px] text-[#0A84FF] mt-0.5">${isAllTime ? `Рекорд серии: ${rep.bestEverStreak} дн. • Энергия ${avgEnergy}` : `По ${energyVals.length} чек-инам`}</div>
-          </div>
+        <div class="workspace-summary analytics-summary" aria-label="Итоги выбранного периода">
+          <div><span>Доходы</span><strong>${formatRub(totals.income)}</strong></div>
+          <div><span>Расходы</span><strong>${formatRub(totals.expense)}</strong></div>
+          <div><span>Время в фокусе</span><strong>${focusHours} ч</strong></div>
+          <div><span>Средняя энергия</span><strong>${avgEnergy}${energyVals.length ? ' / 5' : ''}</strong></div>
         </div>
 
         <!-- 365-Day Productivity Heatmap -->
@@ -8388,7 +8378,7 @@
               { lvl: 5, ic: '🔥', name: 'Уровень 5' }
             ].map(item => {
               const matchingDates = Object.entries(state.checkins || {})
-                .filter(([, val]) => Number(val.energy) === item.lvl)
+                .filter(([date, val]) => includesDate(date) && Number(val.energy) === item.lvl)
                 .map(([d]) => d);
               const avgScore = matchingDates.length > 0
                 ? Math.round(matchingDates.reduce((s, d) => s + dayIdx.getScore(d), 0) / matchingDates.length)
@@ -8415,9 +8405,9 @@
     // =========================================================================
     // 15. INTERACTIONS & STATE MUTATIONS
     // =========================================================================
-    function parseSmartTaskInput(raw) {
+    function parseSmartTaskInput(raw, defaultDate = getLocalDateStr()) {
       let text = raw.trim();
-      let date = getLocalDateStr();
+      let date = defaultDate;
       let time = '';
       let category = 'Личное';
       let priority = 'medium';
@@ -8466,12 +8456,14 @@
     }
 
     function handleQuickOverviewTask() {
-      const inp = document.getElementById('overview-quick-input');
-      if (!inp) return;
-      const raw = inp.value.trim();
-      if (!raw) return;
+      addQuickTask(document.getElementById('overview-quick-input'));
+    }
 
-      const parsed = parseSmartTaskInput(raw);
+    function addQuickTask(input, defaultDate = getLocalDateStr()) {
+      const raw = input?.value.trim();
+      if (!raw) return;
+      const parsed = parseSmartTaskInput(raw, defaultDate);
+      captureUndoSnapshot();
       state.tasks.unshift({
         id: makeId('t'),
         title: parsed.title,
@@ -8486,8 +8478,16 @@
       });
       saveState();
       triggerHaptic(12);
-      showToast(`Добавлено (${formatShortDate(parsed.date)}${parsed.time ? ' ' + parsed.time : ''})`, 'blue');
+      const destination = parsed.date ? formatShortDate(parsed.date) : 'Входящие';
+      showToast(`Задача добавлена · ${destination}${parsed.date && parsed.time ? ' ' + parsed.time : ''}`, 'blue', true);
+      if (activeTab === 'tasks') {
+        taskMode = parsed.date ? 'date' : 'backlog';
+        if (parsed.date) selectedDate = parsed.date;
+        taskCategoryFilter = 'all';
+        taskSearchQuery = '';
+      }
       renderCurrentView(false);
+      document.querySelector(activeTab === 'tasks' ? '.task-quick input' : '#overview-quick-input')?.focus({ preventScroll: true });
     }
 
     function toggleTaskDone(id, event = null) {
@@ -8539,19 +8539,14 @@
 
     function rescheduleAllOverdue() {
       const today = getLocalDateStr();
-      let count = 0;
-      state.tasks.forEach(t => {
-        if (!t.completed && t.date && t.date < today) {
-          t.date = today;
-          count++;
-        }
-      });
-      if (count > 0) {
-        saveState();
-        triggerHaptic(14);
-        showToast(`Перенесено задач на сегодня: ${count}`, 'green');
-        renderCurrentView();
-      }
+      const overdue = state.tasks.filter(task => !task.completed && task.date && task.date < today);
+      if (!overdue.length) return;
+      captureUndoSnapshot();
+      overdue.forEach(task => { task.date = today; });
+      saveState();
+      triggerHaptic(14);
+      showToast(`Перенесено задач на сегодня: ${overdue.length}`, 'green', true);
+      renderCurrentView();
     }
 
     function deleteTaskById(id) {
@@ -9762,7 +9757,7 @@
       const today = getLocalDateStr();
 
       if (seg === 'task') {
-        const defDate = taskMode === 'backlog' ? '' : (selectedDate || today);
+        const defDate = activeTab !== 'tasks' ? today : taskMode === 'backlog' ? '' : taskMode === 'date' ? selectedDate : today;
         body.innerHTML = `
           <form onsubmit="submitNewTask(event)" class="space-y-3.5">
             <div>
