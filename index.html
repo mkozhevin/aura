@@ -1412,6 +1412,31 @@
       .task-filter-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 118px); }
       .task-calendar-head button { min-height: 40px; }
     }
+
+    .planning-sheet { width: min(100%, 680px); max-height: 87dvh; overflow-y: auto; padding: 18px 18px max(18px, env(safe-area-inset-bottom)); border-radius: 22px; }
+    .planning-panel { margin-bottom: 14px; }
+    .planning-muted { color: var(--ink-muted); font-size: 13px; overflow-wrap: anywhere; }
+    .planning-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px 12px; min-width: 0; padding: 9px 0; border-top: 1px solid var(--border); }
+    .planning-row-copy { display: grid; min-width: 0; gap: 2px; overflow-wrap: anywhere; }
+    .planning-row strong { overflow-wrap: anywhere; }
+    .planning-item-title { flex: 1; min-width: 100px; color: var(--ink); text-align: left; font-weight: 650; overflow-wrap: anywhere; }
+    .planning-choice { flex: 1; display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; min-width: 104px; }
+    .planning-choice input { flex: 0 0 18px; width: 18px; height: 18px; accent-color: #0A84FF; }
+    .planning-estimate { display: flex; align-items: center; gap: 4px; font-size: 12px; }
+    .planning-estimate input, .planning-date-row input { min-width: 0; padding: 6px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface-subtle); color: var(--ink); }
+    .planning-estimate input { width: 64px; }
+    .planning-inbox-title { margin: 8px 0; font-size: 20px; font-weight: 700; overflow-wrap: anywhere; }
+    .planning-note { white-space: pre-wrap; }
+    .planning-actions { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; align-items: center; }
+    .planning-subsection { margin-top: 14px; }
+    .planning-subsection h3 { margin-bottom: 5px; font-weight: 700; }
+    .planning-disclosure { margin-top: 10px; }
+    .planning-disclosure summary { cursor: pointer; color: var(--ink-secondary); }
+    .planning-date-row label { display: grid; min-width: 0; gap: 4px; }
+    .planning-sheet button:disabled { opacity: 0.45; }
+    @media (max-width: 639px) {
+      .planning-sheet { border-radius: 22px 22px 0 0; }
+    }
 </style>
 </head>
 <body class="selection:bg-[#3B82F6]/25">
@@ -1706,6 +1731,16 @@
     <div class="ios-card sheet-animate w-full sm:max-w-lg rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div id="task-detail-body"></div>
+    </div>
+  </div>
+
+  <div id="planningModal" role="dialog" aria-modal="true" aria-labelledby="planning-title" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'planningModal')">
+    <div class="ios-card sheet-animate planning-sheet">
+      <div class="overview-panel-head">
+        <h2 id="planning-title" class="text-[17px] font-semibold text-white"></h2>
+        <button type="button" class="workspace-secondary" onclick="closeModal('planningModal')">Закрыть</button>
+      </div>
+      <div id="planning-body"></div>
     </div>
   </div>
 
@@ -5336,21 +5371,14 @@
     function getNextSubscriptionOccurrence(sub, now = new Date()) {
       const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       const paidList = Array.isArray(sub.paidMonths) ? sub.paidMonths : [];
-      const dueDayRaw = Math.min(31, Math.max(1, Number(sub.nextDay) || 1));
-
       for (let monthShift = 0; monthShift <= 1; monthShift++) {
-        const y = now.getFullYear();
-        const m = now.getMonth() + monthShift;
-        const probe = new Date(y, m, 1);
-        const ym = `${probe.getFullYear()}-${String(probe.getMonth() + 1).padStart(2, '0')}`;
-        if (paidList.includes(ym)) continue;
-        const maxDays = new Date(probe.getFullYear(), probe.getMonth() + 1, 0).getDate();
-        const actualDay = Math.min(maxDays, dueDayRaw);
-        const dueDate = new Date(probe.getFullYear(), probe.getMonth(), actualDay);
+        const targetMonth = offsetMonthStr(monthShift, getMonthStr(now));
+        if (paidList.includes(targetMonth)) continue;
+        const date = getSubscriptionDueDate(sub, targetMonth);
+        const [year, month, day] = date.split('-').map(Number);
+        const dueDate = new Date(year, month - 1, day);
         const diffDays = Math.round((dueDate - todayMidnight) / 86400000);
-        if (diffDays >= 0) {
-          return { targetMonth: ym, dueDay: actualDay, dueDate, diffDays };
-        }
+        if (diffDays >= 0) return { targetMonth, dueDay: day, dueDate, diffDays };
       }
       return null;
     }
@@ -6131,6 +6159,7 @@
       saveState();
       triggerHaptic(12);
       renderCurrentView(false);
+      if (getVisibleModal()?.id === 'planningModal') renderPlanning(document.getElementById('planning-body').dataset.mode);
       showToast('Действие отменено', 'green');
     }
 
@@ -6970,6 +6999,259 @@
       return `${m}:${s}`;
     }
 
+    const DAILY_PRIORITY_LIMIT = 3;
+    let inboxReviewSkipped = new Set();
+
+    function getDailyPriorities(day) {
+      return state.tasks.filter(task => task.priorityDay === day && task.date === day)
+        .sort((a, b) => (Number(a.priorityPinnedAt) || 0) - (Number(b.priorityPinnedAt) || 0) || a.id.localeCompare(b.id));
+    }
+
+    function getTaskEstimate(task) {
+      const minutes = Number(task.estimateMinutes);
+      return Number.isInteger(minutes) && minutes > 0 && minutes <= 1440 ? minutes : 0;
+    }
+
+    function renderDailyPriorities(day) {
+      const pinned = getDailyPriorities(day);
+      const priorities = pinned.slice(0, DAILY_PRIORITY_LIMIT);
+      const plannedMinutes = priorities.reduce((sum, task) => sum + getTaskEstimate(task), 0);
+      return `
+        <section class="overview-panel ios-card planning-panel" aria-labelledby="daily-priorities-heading">
+          <div class="overview-panel-head">
+            <div>
+              <h2 id="daily-priorities-heading" class="text-[17px] font-semibold text-white">Главные задачи дня</h2>
+              ${priorities.length ? `<p class="planning-muted">Выполнено ${priorities.filter(task => task.completed).length} из ${priorities.length}${plannedMinutes ? ` · Оценка ${plannedMinutes} мин` : ''}</p>` : ''}
+            </div>
+            <button type="button" class="workspace-secondary" onclick="openPlanning('priorities')">${priorities.length ? 'Изменить' : 'Выбрать задачи'}</button>
+          </div>
+          ${priorities.length ? priorities.map(task => `
+            <div class="planning-row">
+              <button type="button" class="planning-item-title" onclick="openTaskDetail('${task.id}')">${escapeHTML(task.title)}</button>
+              ${task.completed ? '<span class="planning-muted">Выполнено</span>' : `
+                <button type="button" class="workspace-secondary" onclick="startFocusOnTask('${task.id}')">Фокус</button>
+              `}
+            </div>
+          `).join('') : '<p class="planning-muted">Закрепите до трёх задач на сегодня.</p>'}
+        </section>`;
+    }
+
+    function getPlanningWeek() {
+      const today = getLocalDateStr();
+      const dayIndex = (parseLocalDate(today).getDay() + 6) % 7;
+      const start = offsetLocalDateStr(-dayIndex, today);
+      const end = offsetLocalDateStr(6, start);
+      return { today, start, end, next: offsetLocalDateStr(7, start) };
+    }
+
+    function getSubscriptionDueDate(sub, month) {
+      const [year, monthNumber] = month.split('-').map(Number);
+      const day = Math.min(new Date(year, monthNumber, 0).getDate(), Math.max(1, Math.trunc(Number(sub.nextDay)) || 1));
+      return month + '-' + String(day).padStart(2, '0');
+    }
+
+    function getUnpaidCharges(start, end) {
+      const months = [...new Set([start.slice(0, 7), end.slice(0, 7)])];
+      return (state.subscriptions || []).flatMap(sub => months.flatMap(month => {
+        if (sub.paidMonths?.includes(month)) return [];
+        const date = getSubscriptionDueDate(sub, month);
+        if (date < start || date > end || !(Number(sub.amount) > 0)) return [];
+        const wallet = state.wallets.find(item => item.id === sub.walletId);
+        return [{ sub, date, walletName: wallet?.name || 'Счёт не указан' }];
+      })).sort((a, b) => a.date.localeCompare(b.date) || String(a.sub.name).localeCompare(String(b.sub.name), 'ru'));
+    }
+
+    function renderChargeRows(charges) {
+      return charges.length ? charges.map(({ sub, date, walletName }) => `
+        <div class="planning-row">
+          <div class="planning-row-copy"><strong>${escapeHTML(sub.name)}</strong><span class="planning-muted">${formatShortDate(date)} · ${escapeHTML(walletName)}</span></div>
+          <strong>${formatRub(Number(sub.amount))}</strong>
+        </div>`).join('') : '<p class="planning-muted">На этот период нет запланированных списаний.</p>';
+    }
+
+    function renderChargeCalendar(month) {
+      const today = getLocalDateStr();
+      const first = month + '-01';
+      const last = offsetLocalDateStr(-1, offsetMonthStr(1, month) + '-01');
+      const charges = getUnpaidCharges(first, last);
+      const upcoming = charges.filter(charge => charge.date >= today);
+      const pastDue = charges.filter(charge => charge.date < today);
+      const total = upcoming.reduce((sum, charge) => sum + Number(charge.sub.amount), 0);
+      return `
+        <section class="overview-panel ios-card planning-panel" aria-labelledby="charge-calendar-heading">
+          <div class="overview-panel-head">
+            <div><h2 id="charge-calendar-heading" class="text-[17px] font-semibold text-white">Календарь списаний</h2>
+            <p class="planning-muted">${formatMonthTitle(month)} · По вашим подпискам</p></div>
+            <strong>Предстоит ${formatRub(roundMoney(total))}</strong>
+          </div>
+          ${renderChargeRows(upcoming)}
+          ${pastDue.length ? `<details class="planning-disclosure"><summary>Без отметки об оплате · ${pastDue.length}</summary>${renderChargeRows(pastDue)}</details>` : ''}
+        </section>`;
+    }
+
+    function openPlanning(mode) {
+      if (mode === 'inbox') inboxReviewSkipped = new Set();
+      renderPlanning(mode);
+      openModal('planningModal');
+    }
+
+    function renderPlanning(mode) {
+      const body = document.getElementById('planning-body');
+      const heading = document.getElementById('planning-title');
+      body.dataset.mode = mode;
+      const today = getLocalDateStr();
+
+      if (mode === 'priorities') {
+        heading.textContent = 'Главные задачи дня';
+        const pinned = getDailyPriorities(today);
+        const candidates = state.tasks.filter(task => task.date === today && (!task.completed || task.priorityDay === today));
+        body.innerHTML = candidates.length ? `
+          <p class="planning-muted">Выбрано ${pinned.length} из ${DAILY_PRIORITY_LIMIT}. Оценка времени необязательна.</p>
+          ${candidates.sort(compareTasksForPlanning).map(task => `
+            <div class="planning-row">
+              <label class="planning-choice"><input id="priority-choice-${task.id}" type="checkbox" ${task.priorityDay === today ? 'checked' : pinned.length >= DAILY_PRIORITY_LIMIT ? 'disabled' : ''} onchange="toggleDailyPriority('${task.id}', this.checked)" />${escapeHTML(task.title)}</label>
+              <label class="planning-estimate"><input type="number" min="1" max="1440" step="1" inputmode="numeric" placeholder="—" aria-label="Оценка времени для задачи ${escapeHTML(task.title)}" value="${getTaskEstimate(task) || ''}" onchange="setTaskEstimate('${task.id}', this)" /> мин</label>
+            </div>`).join('')}
+        ` : '<p class="planning-muted">Сначала добавьте задачу на сегодня.</p>';
+      } else if (mode === 'inbox') {
+        heading.textContent = 'Разбор входящих';
+        const inbox = state.tasks.filter(task => !task.completed && !task.date);
+        const task = inbox.find(item => !inboxReviewSkipped.has(item.id));
+        body.innerHTML = task ? `
+          <p class="planning-muted" aria-live="polite">Осталось разобрать ${inbox.filter(item => !inboxReviewSkipped.has(item.id)).length} из ${inbox.length}</p>
+          <h3 class="planning-inbox-title" tabindex="-1">${escapeHTML(task.title)}</h3>
+          ${task.notes ? `<p class="planning-muted planning-note">${escapeHTML(task.notes)}</p>` : ''}
+          <div class="workspace-toolbar-actions planning-actions">
+            <button type="button" class="workspace-primary" onclick="reviewInboxTask('${task.id}', getLocalDateStr())">Сегодня</button>
+            <button type="button" class="workspace-secondary" onclick="reviewInboxTask('${task.id}', offsetLocalDateStr(1))">Завтра</button>
+            <button type="button" class="workspace-secondary" onclick="reviewInboxTask('${task.id}', '')">Оставить во входящих</button>
+          </div>
+          <form class="planning-actions planning-date-row" onsubmit="event.preventDefault(); reviewInboxTask('${task.id}', this.elements.plannedDate.value)">
+            <label>Другая дата <input type="date" name="plannedDate" required /></label>
+            <button type="submit" class="workspace-secondary">Запланировать</button>
+          </form>`
+          : `<p class="planning-muted" aria-live="polite">${inbox.length ? `Разбор завершён. Во входящих осталось ${inbox.length}.` : 'Входящие разобраны.'}</p>`;
+      } else {
+        heading.textContent = 'Обзор недели';
+        const week = getPlanningWeek();
+        const inWeek = date => date >= week.start && date <= week.end;
+        const unfinished = state.tasks.filter(task => !task.completed && inWeek(task.date)).sort(compareTasksForPlanning);
+        const nextPriorities = getDailyPriorities(week.next);
+        const nextCandidates = state.tasks.filter(task => task.date === week.next && !task.completed && task.priorityDay !== week.next).sort(compareTasksForPlanning);
+        const sevenDays = getUnpaidCharges(week.today, offsetLocalDateStr(6, week.today));
+        body.innerHTML = `
+          <p class="planning-muted">${formatShortDate(week.start)} — ${formatShortDate(week.end)}</p>
+          <section class="planning-subsection">
+            <h3>Незавершённые задачи · ${unfinished.length}</h3>
+            <p class="planning-muted">Можно перенести на понедельник, ${formatShortDate(week.next)}.</p>
+            ${unfinished.length ? unfinished.map(task => `
+              <div class="planning-row">
+                <div class="planning-row-copy"><strong>${escapeHTML(task.title)}</strong><span class="planning-muted">${formatShortDate(task.date)}</span></div>
+                <div class="workspace-toolbar-actions">
+                  <button type="button" class="workspace-secondary" onclick="moveWeekTask('${task.id}', false)">Перенести</button>
+                  <button type="button" class="workspace-secondary" ${nextPriorities.length >= DAILY_PRIORITY_LIMIT ? 'disabled' : ''} onclick="moveWeekTask('${task.id}', true)">В главные</button>
+                </div>
+              </div>`).join('') : '<p class="planning-muted">Незавершённых задач за эту неделю нет.</p>'}
+          </section>
+          <section class="planning-subsection">
+            <h3>Главные на следующий понедельник · ${nextPriorities.length} из ${DAILY_PRIORITY_LIMIT}</h3>
+            ${nextPriorities.length ? nextPriorities.slice(0, DAILY_PRIORITY_LIMIT).map(task => `
+              <div class="planning-row"><strong>${escapeHTML(task.title)}</strong><button type="button" class="workspace-secondary" onclick="removeNextWeekPriority('${task.id}')">Открепить</button></div>`).join('')
+              : '<p class="planning-muted">Приоритеты пока не выбраны.</p>'}
+            ${nextCandidates.length && nextPriorities.length < DAILY_PRIORITY_LIMIT ? `
+              <form class="planning-actions planning-date-row" onsubmit="event.preventDefault(); pinNextWeekTask(this.elements.taskId.value)">
+                <label>Уже запланировано на понедельник
+                  <select name="taskId" class="workspace-select" required>
+                    <option value="">Выбрать задачу</option>
+                    ${nextCandidates.map(task => `<option value="${task.id}">${escapeHTML(task.title)}</option>`).join('')}
+                  </select>
+                </label>
+                <button type="submit" class="workspace-secondary">Закрепить</button>
+              </form>` : ''}
+          </section>
+          <section class="planning-subsection">
+            <h3>Привычки за неделю</h3>
+            ${state.habits.length ? state.habits.map(habit => `
+              <div class="planning-row"><span>${escapeHTML(habit.name)}</span><strong>${habit.history.filter(inWeek).length} / ${Number(habit.targetPerWeek) || 7}</strong></div>`).join('')
+              : '<p class="planning-muted">Привычек пока нет.</p>'}
+          </section>
+          <section class="planning-subsection">
+            <h3>Списания на 7 дней</h3>
+            ${renderChargeRows(sevenDays)}
+          </section>`;
+      }
+      refreshIcons(body);
+      ensureControlNames(body);
+    }
+
+    function toggleDailyPriority(taskId, checked) {
+      const day = getLocalDateStr();
+      const task = state.tasks.find(item => item.id === taskId && item.date === day);
+      if (!task || (checked && (task.completed || getDailyPriorities(day).length >= DAILY_PRIORITY_LIMIT))) {
+        renderPlanning('priorities');
+        return;
+      }
+      task.priorityDay = checked ? day : '';
+      task.priorityPinnedAt = checked ? Date.now() : 0;
+      saveState();
+      renderCurrentView(false);
+      renderPlanning('priorities');
+      document.getElementById('priority-choice-' + taskId)?.focus({ preventScroll: true });
+    }
+
+    function setTaskEstimate(taskId, input) {
+      const task = state.tasks.find(item => item.id === taskId);
+      if (!task || !input.reportValidity()) return;
+      task.estimateMinutes = input.value ? input.valueAsNumber : 0;
+      saveState();
+      renderCurrentView(false);
+    }
+
+    function reviewInboxTask(taskId, date) {
+      const task = state.tasks.find(item => item.id === taskId && !item.completed && !item.date);
+      if (task && date) {
+        captureUndoSnapshot();
+        updateTaskField(taskId, 'date', date);
+        showToast(`Запланировано · ${formatShortDate(date)}`, 'green', true);
+      } else if (task) inboxReviewSkipped.add(taskId);
+      renderPlanning('inbox');
+      document.querySelector('#planning-body .planning-inbox-title')?.focus({ preventScroll: true });
+    }
+
+    function moveWeekTask(taskId, pin) {
+      const week = getPlanningWeek();
+      const task = state.tasks.find(item => item.id === taskId && !item.completed && item.date >= week.start && item.date <= week.end);
+      if (!task || (pin && getDailyPriorities(week.next).length >= DAILY_PRIORITY_LIMIT)) return;
+      captureUndoSnapshot();
+      task.priorityDay = pin ? week.next : '';
+      task.priorityPinnedAt = pin ? Date.now() : 0;
+      updateTaskField(taskId, 'date', week.next);
+      renderPlanning('week');
+      showToast(pin ? 'Задача перенесена и закреплена' : 'Задача перенесена на понедельник', 'green', true);
+    }
+
+    function pinNextWeekTask(taskId) {
+      const day = getPlanningWeek().next;
+      const task = state.tasks.find(item => item.id === taskId && item.date === day && !item.completed);
+      if (!task || task.priorityDay === day || getDailyPriorities(day).length >= DAILY_PRIORITY_LIMIT) return;
+      task.priorityDay = day;
+      task.priorityPinnedAt = Date.now();
+      saveState();
+      renderCurrentView(false);
+      renderPlanning('week');
+    }
+
+    function removeNextWeekPriority(taskId) {
+      const day = getPlanningWeek().next;
+      const task = getDailyPriorities(day).find(item => item.id === taskId);
+      if (!task) return;
+      task.priorityDay = '';
+      task.priorityPinnedAt = 0;
+      saveState();
+      renderCurrentView(false);
+      renderPlanning('week');
+    }
+
     function renderOverviewView() {
       const today = getLocalDateStr();
       const curMonth = getMonthStr();
@@ -7042,6 +7324,12 @@
             ${overdueCount ? `<button type="button" onclick="openOverviewTasks('overdue')"><i data-lucide="clock" aria-hidden="true"></i> Просрочено <strong>${overdueCount}</strong></button>` : ''}
           </div>
         ` : ''}
+
+        ${renderDailyPriorities(today)}
+        <div class="workspace-toolbar-actions planning-actions">
+          <button type="button" class="workspace-secondary" onclick="openPlanning('week')">Обзор недели</button>
+          ${inboxCount ? '<button type="button" class="workspace-secondary" onclick="openPlanning(\'inbox\')">Разобрать входящие</button>' : ''}
+        </div>
 
         <!-- Bottom Split: Today's Tasks & Habits -->
         <div class="overview-day-grid">
@@ -7330,6 +7618,7 @@
 
         <div class="workspace-list-heading">
           <h2>${taskMode === 'date' ? parseLocalDate(selectedDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : { backlog: 'Входящие', overdue: 'Просрочено', archive: 'Выполнено' }[taskMode]}</h2>
+          ${taskMode === 'backlog' && backlogTasks.length ? '<button type="button" class="workspace-secondary" onclick="openPlanning(\'inbox\')">Разобрать входящие</button>' : ''}
           ${taskMode === 'overdue' && overdueTasks.length ? '<button type="button" class="workspace-secondary" onclick="rescheduleAllOverdue()">Перенести все на сегодня</button>' : ''}
         </div>
 
@@ -7701,6 +7990,8 @@
           <div><span>Расходы</span><strong>${formatRub(monthExpense)}</strong></div>
           <div><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
         </div>
+
+        ${renderChargeCalendar(selectedFinanceMonth)}
 
         <!-- Wallets Strip -->
         <div class="stagger-item stagger-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
@@ -9228,10 +9519,7 @@
         ? sub.walletId
         : (state.wallets[0]?.id || 'w_card');
       const today = getLocalDateStr();
-      const [targetYear, targetMonthNumber] = targetMonth.split('-').map(Number);
-      const daysInTargetMonth = new Date(targetYear, targetMonthNumber, 0).getDate();
-      const paymentDay = Math.min(daysInTargetMonth, Math.max(1, Number(sub.nextDay) || 1));
-      const txDate = today.startsWith(targetMonth) ? today : `${targetMonth}-${String(paymentDay).padStart(2, '0')}`;
+      const txDate = today.startsWith(targetMonth) ? today : getSubscriptionDueDate(sub, targetMonth);
       const cleanSubAmt = roundMoney(Number(sub.amount));
       if (!cleanSubAmt || cleanSubAmt <= 0) return;
       state.transactions.unshift({
@@ -9731,7 +10019,7 @@
     let lastFocusedBeforeModal = null;
 
     function getVisibleModal() {
-      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'notificationsModal', 'streakModal', 'cloudModal'];
+      const ids = ['app-lock-overlay', 'onboardingModal', 'cmdModal', 'createModal', 'taskDetailModal', 'planningModal', 'notificationsModal', 'streakModal', 'cloudModal'];
       for (const id of ids) {
         const el = document.getElementById(id);
         if (el && !el.classList.contains('hidden')) return el;
@@ -10648,6 +10936,10 @@
     }
 
     function startFocusOnTask(taskId) {
+      if ((focusState.running || getFocusElapsedMs() > 0) && focusState.linkedTaskId !== taskId) {
+        showToast('Сначала завершите текущую фокус-сессию', 'orange');
+        return;
+      }
       focusState.linkedTaskId = taskId;
       persistFocusState();
       closeModal('taskDetailModal');
@@ -12613,7 +12905,7 @@
         return;
       }
       if (e.key === 'Escape') {
-        ['cmdModal', 'createModal', 'taskDetailModal', 'notificationsModal', 'streakModal'].forEach(closeModal);
+        ['cmdModal', 'createModal', 'taskDetailModal', 'planningModal', 'notificationsModal', 'streakModal'].forEach(closeModal);
         if (!mfaChallengeRequired && cloudAuthTab !== 'mfa_verify' && cloudAuthTab !== 'mfa_error') {
           closeModal('cloudModal');
         }
