@@ -672,6 +672,28 @@
     #toast-stack {
       transition: transform 0.24s var(--spring);
     }
+    #toast-stack {
+      padding-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    }
+    #toast-stack > .ios-glass {
+      max-width: 100%;
+    }
+    #toast-stack .toast-message {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    @media (max-width: 639px) {
+      #f-task-date {
+        display: block;
+        min-width: 0;
+        max-width: 100%;
+        min-height: 36px;
+      }
+      #f-task-date::-webkit-date-and-time-value {
+        min-width: 0;
+        text-align: left;
+      }
+    }
     .cmd-item.is-selected {
       background-color: var(--surface-hover) !important;
       outline: 1px solid var(--border-strong);
@@ -982,6 +1004,7 @@
       box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.35);
       animation: reminderBannerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
       touch-action: pan-y;
+      overflow-wrap: anywhere;
     }
     html[data-theme="paper"] #aura-reminder-banner {
       background-color: #FFFFFF;
@@ -4893,13 +4916,13 @@
           <div class="min-w-0 flex-1">
             <div class="flex items-center justify-between gap-2">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93]">${kindLabel}</span>
-              <button type="button" onclick="dismissReminderBanner()" aria-label="Скрыть" class="text-[#8E8E93] hover:text-white p-0.5">
+              <button type="button" onclick="dismissReminderBanner()" aria-label="Скрыть" class="shrink-0 text-[#8E8E93] hover:text-white p-0.5">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
             <div class="text-[14px] font-semibold text-white leading-snug break-words mt-0.5">${escapeHTML(item.title)}</div>
             <div class="text-[12px] text-[#AEAEB2] leading-snug mt-0.5">${escapeHTML(item.body)}</div>
-            <div class="flex items-center gap-2 mt-2.5">
+            <div class="flex flex-wrap items-center gap-2 mt-2.5">
               ${isTask && item.refId ? `
                 <button type="button" onclick="completeTaskFromReminder('${item.refId}', '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#30D158] text-black text-[11px] font-semibold spring-tap">Готово</button>
                 <button type="button" onclick="snoozeTaskReminder('${item.refId}', 15, '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">+15 мин</button>
@@ -5829,7 +5852,7 @@
       const el = document.createElement('div');
       const dotColor = tone === 'green' ? 'bg-[#30D158]' : tone === 'red' ? 'bg-[#FF453A]' : tone === 'orange' ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]';
       el.className = 'pointer-events-auto ios-glass border px-4 py-2.5 rounded-full text-[13px] font-medium text-white flex items-center gap-2.5 shadow-2xl sheet-animate';
-      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span><span class="truncate">${escapeHTML(message)}</span>${
+      el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span><span class="toast-message">${escapeHTML(message)}</span>${
         withUndo ? `<button type="button" onclick="performUndo(); this.closest('.ios-glass').remove();" class="ml-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-[#0A84FF] shrink-0 spring-tap">Отменить</button>` : ''
       }`;
       stack.appendChild(el);
@@ -9664,12 +9687,12 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
             </div>
             <div class="grid grid-cols-2 gap-3">
-              <div>
+              <div class="min-w-0">
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Дата (пусто = Входящие)</label>
                 <input id="f-task-date" type="date" value="${defDate}"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Время (24ч)</label>
                 <input id="f-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                   oninput="formatTime24Input(this)"
