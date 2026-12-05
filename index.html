@@ -1136,9 +1136,7 @@
       left: 0;
       right: 0;
       height: env(safe-area-inset-top, 0px);
-      background-color: var(--glass-bg);
-      backdrop-filter: blur(20px);
-      -webkit-backdrop-filter: blur(20px);
+      background-color: var(--canvas);
       z-index: 45;
       pointer-events: none;
     }
@@ -1147,10 +1145,10 @@
       padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
     }
     @media (min-width: 1024px) {
-      .ios-main-wrap { padding-top: 26px; padding-bottom: 48px; }
+      .ios-main-wrap { padding-top: max(26px, calc(env(safe-area-inset-top, 0px) + 18px)); padding-bottom: 48px; }
     }
     @media (display-mode: standalone) and (max-width: 1023px) {
-      .ios-main-wrap { padding-top: max(62px, calc(env(safe-area-inset-top, 0px) + 16px)); }
+      .ios-main-wrap { padding-top: max(62px, calc(env(safe-area-inset-top, 0px) + 20px)); }
       #toast-stack { top: max(58px, calc(env(safe-area-inset-top, 0px) + 12px)) !important; }
       #dynamic-focus-island { top: max(56px, calc(env(safe-area-inset-top, 0px) + 10px)) !important; }
     }
@@ -1307,7 +1305,8 @@
       background: var(--surface);
       box-shadow: var(--shadow-card);
     }
-    .overview-quick-field:focus-within { outline: 2px solid #0A84FF; outline-offset: 2px; }
+    .overview-quick-field:has(input:focus) { outline: 2px solid #0A84FF; outline-offset: 2px; }
+    .overview-quick-field input:focus-visible { outline: none !important; }
     .overview-quick-help { margin: 6px 2px 0; color: var(--ink-muted); font-size: 12px; }
     .overview-queues { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
     .overview-queues button {
@@ -1403,7 +1402,7 @@
     .task-quick input::placeholder { color: var(--ink-muted); }
     .task-filter-bar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 185px); gap: 8px; margin-bottom: 12px; }
     .task-search-field { min-width: 0; position: relative; }
-    .workspace-select { width: 100%; min-height: 41px; padding: 6px 10px; color: var(--ink); background: var(--surface); border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
+    .workspace-select { width: 100%; min-height: 41px; padding: 6px 10px; color: var(--ink); background-color: var(--surface); border-radius: 12px; border: 1px solid var(--border); font-size: 13px; }
     .workspace-select option { color: var(--ink); background: var(--surface); }
     .workspace-toolbar :focus-visible, .workspace-list-heading :focus-visible, .workspace-select:focus-visible { outline: 2px solid #0A84FF; outline-offset: 2px; }
     @media (max-width: 639px) {
