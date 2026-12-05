@@ -1743,7 +1743,7 @@
           </div>
           <div>
             <h3 class="text-[17px] font-bold text-white leading-tight">Напоминания</h3>
-            <p class="text-[12px] text-[#8E8E93]">Напоминания проверяются, пока AURA открыта</p>
+            <p class="text-[12px] text-[#8E8E93]">Напоминания на этом устройстве</p>
           </div>
         </div>
         <button type="button" aria-label="Закрыть напоминания" onclick="closeModal('notificationsModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
@@ -5010,6 +5010,103 @@
       return Notification.permission;
     }
 
+    const AURA_PUSH_KEY = 'aura_background_push_owner';
+    const AURA_PUSH_KINDS = new Set(['task', 'sub', 'habits_evening', 'morning', 'midday', 'streak_rescue']);
+    let pushSettings = null;
+    let pushSettingsLoading = false;
+    let pushSettingsCheckedAt = 0;
+    let pushChangePending = false;
+
+    function backgroundPushEnabled() {
+      return Boolean(currentUser?.id && safeStorageGet(AURA_PUSH_KEY) === currentUser.id
+        && 'Notification' in window && Notification.permission === 'granted');
+    }
+
+    async function loadPushSettings() {
+      if (!currentUser || !('PushManager' in window) || !('serviceWorker' in navigator)
+        || pushSettingsLoading || Date.now() - pushSettingsCheckedAt < 30000) return;
+      pushSettingsLoading = true;
+      pushSettingsCheckedAt = Date.now();
+      try {
+        pushSettings = null;
+        const [response, registration] = await Promise.all([
+          fetch(SUPABASE_URL + '/functions/v1/aura-push', { cache: 'no-store', signal: AbortSignal.timeout(6000) }),
+          navigator.serviceWorker.getRegistration()
+        ]);
+        if (!response.ok || !registration?.active) return;
+        const { publicKey } = await response.json();
+        if (!/^[A-Za-z0-9_-]{87}$/.test(publicKey || '')) return;
+        const base64 = publicKey.replace(/-/g, '+').replace(/_/g, '/') + '=';
+        pushSettings = { registration, key: Uint8Array.from(atob(base64), char => char.charCodeAt(0)) };
+        if (backgroundPushEnabled() && !await registration.pushManager.getSubscription()) {
+          safeStorageRemove(AURA_PUSH_KEY);
+        }
+      } catch {
+        pushSettings = null;
+      } finally {
+        pushSettingsLoading = false;
+        if (!document.getElementById('notificationsModal')?.classList.contains('hidden')) renderNotificationsModalBody();
+      }
+    }
+
+    async function enableBackgroundPush() {
+      if (!currentUser || !pushSettings || pushChangePending) return;
+      const owner = currentUser.id;
+      const { registration, key } = pushSettings;
+      pushChangePending = true;
+      let subscription = null;
+      try {
+        const existing = backgroundPushEnabled();
+        // Keep subscribe inside the user's click, including on iOS.
+        subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+        if (currentUser?.id !== owner) throw new Error('Session changed');
+        const { endpoint, keys } = subscription.toJSON();
+        const { error } = await supabaseClient.from('aura_push_devices').upsert({
+          user_id: owner,
+          endpoint,
+          p256dh: keys.p256dh,
+          auth_key: keys.auth,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'endpoint' });
+        if (error || currentUser?.id !== owner) {
+          if (!existing) await subscription.unsubscribe().catch(() => {});
+          throw error || new Error('Session changed');
+        }
+        safeStorageSet(AURA_PUSH_KEY, owner);
+        saveNotificationPrefs({ enabled: true });
+        showToast('Фоновые напоминания включены на этом устройстве', 'green');
+      } catch {
+        showToast('Не удалось включить фоновые напоминания. Проверьте разрешение и соединение.', 'orange');
+      } finally {
+        pushChangePending = false;
+        renderNotificationsModalBody();
+      }
+    }
+
+    async function disableBackgroundPush({ quiet = false } = {}) {
+      const owner = safeStorageGet(AURA_PUSH_KEY);
+      if (!owner || pushChangePending) return;
+      pushChangePending = true;
+      try {
+        const registration = await navigator.serviceWorker.getRegistration();
+        const subscription = await registration?.pushManager.getSubscription();
+        if (subscription) {
+          await subscription.unsubscribe();
+          if (currentUser?.id === owner) {
+            await supabaseClient.from('aura_push_devices').delete().eq('user_id', owner).eq('endpoint', subscription.endpoint);
+          }
+        }
+        safeStorageRemove(AURA_PUSH_KEY);
+        if (!quiet) showToast('Фоновые напоминания отключены на этом устройстве', 'blue');
+      } catch {
+        if (!quiet) showToast('Не удалось отключить фоновые напоминания', 'orange');
+      } finally {
+        pushChangePending = false;
+        if (!quiet) renderNotificationsModalBody();
+      }
+    }
+
     async function requestSystemNotificationPermission() {
       if (!('Notification' in window)) {
         showToast('Системные уведомления не поддерживаются этим браузером — работают сигналы внутри AURA', 'orange');
@@ -5210,7 +5307,9 @@
       playReminderChime();
       triggerHaptic(18);
       showReminderBanner(item);
-      dispatchSystemPush(item.title, item.body, item.id);
+      if (!backgroundPushEnabled() || !AURA_PUSH_KINDS.has(item.kind)) {
+        dispatchSystemPush(item.title, item.body, item.id);
+      }
     }
 
     function getEffectiveTaskOffsetMins(task, prefs = getNotificationPrefs()) {
@@ -5588,6 +5687,9 @@
 
       const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
       const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const supportsBackground = 'PushManager' in window && 'serviceWorker' in navigator && (!isIOS || isStandalone);
+      if (supportsBackground) loadPushSettings();
+      const backgroundActive = backgroundPushEnabled();
 
       box.innerHTML = `
         <!-- System Notification Permission Status -->
@@ -5618,6 +5720,26 @@
             <div class="text-[11px] text-[#FF9F0A] leading-snug">
               На iPhone системные push-уведомления работают после добавления AURA на экран «Домой» (Поделиться → На экран «Домой»).
             </div>
+          ` : ''}
+        </div>
+
+        <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/65 border border-white/[0.06] mb-3.5 space-y-2.5">
+          <div class="text-[13px] font-semibold text-white">Напоминания при закрытой Aura</div>
+          <div class="text-[12px] text-[#AEAEB2]">
+            ${backgroundActive
+              ? 'Подключены на этом устройстве. Проверьте, что синхронизация завершилась перед закрытием Aura.'
+              : !supportsBackground ? 'На iPhone откройте Aura с экрана «Домой». На других устройствах используйте браузер с поддержкой Web Push.'
+              : !currentUser ? 'Войдите в аккаунт, чтобы получать напоминания о синхронизированных данных.'
+              : sysPerm === 'denied' ? 'Разрешите уведомления в настройках браузера.'
+              : pushSettingsLoading ? 'Проверяем доступность фоновой доставки…'
+              : !pushSettings ? 'Фоновая доставка пока недоступна на этом устройстве.'
+              : 'Задачи со временем, подписки, привычки и сводки по вашему расписанию.'}
+          </div>
+          ${backgroundActive || (currentUser && supportsBackground && pushSettings && sysPerm !== 'denied') ? `
+            <button type="button" class="w-full py-2 rounded-[11px] bg-[#0069D9] text-white text-[12px] font-semibold"
+              onclick="${backgroundActive ? 'disableBackgroundPush()' : 'enableBackgroundPush()'}" ${pushChangePending ? 'disabled' : ''}>
+              ${backgroundActive ? 'Отключить на этом устройстве' : 'Включить на этом устройстве'}
+            </button>
           ` : ''}
         </div>
 
@@ -12294,6 +12416,7 @@
     }
 
     async function signOutCloud() {
+      if (safeStorageGet(AURA_PUSH_KEY) === currentUser?.id) await disableBackgroundPush({ quiet: true });
       if (currentUser && navigator.onLine) {
         clearTimeout(cloudSyncTimer);
         cloudSyncTimer = null;

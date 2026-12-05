@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v65';
+const CACHE_NAME = 'aura-lifeos-v66';
 const CORE_ASSETS = [
   './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
@@ -100,6 +100,20 @@ self.addEventListener('fetch', (event) => {
       return Response.error();
     }
   })());
+});
+
+self.addEventListener('push', (event) => {
+  let payload = {};
+  try { payload = event.data?.json() || {}; } catch {}
+  const title = typeof payload.title === 'string' ? payload.title.slice(0, 100) : 'AURA · Напоминание';
+  const body = typeof payload.body === 'string' ? payload.body.slice(0, 180) : 'Откройте Aura, чтобы посмотреть детали.';
+  const tag = typeof payload.tag === 'string' ? payload.tag.slice(0, 256) : 'aura-background';
+  event.waitUntil(self.registration.showNotification(title, {
+    body,
+    tag,
+    icon: './icon-192.png',
+    badge: './icon-192.png'
+  }));
 });
 
 self.addEventListener('notificationclick', (event) => {
