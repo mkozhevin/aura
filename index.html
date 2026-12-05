@@ -1428,7 +1428,7 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-1.5 sm:gap-2 w-full sm:w-auto max-w-full overflow-x-auto no-scrollbar py-1.5 px-0.5 pr-1">
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto max-w-full sm:overflow-x-auto no-scrollbar py-1.5 px-0.5 pr-1">
             <!-- Daily Streak Flame Pill -->
             <button onclick="openStreakModal()" id="streak-flame-btn" title="Огонёк серии AURA" aria-label="Огонёк серии AURA" class="aura-flame-pill relative ios-card ios-card-hover px-2 sm:px-2.5 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
               <span id="streak-flame-icon" class="text-[13px] leading-none">🔥</span>
@@ -1617,7 +1617,7 @@
           </div>
           <div>
             <h3 class="text-[17px] font-bold text-white leading-tight">Напоминания</h3>
-            <p class="text-[12px] text-[#8E8E93]">Задачи со временем и скорые подписки</p>
+            <p class="text-[12px] text-[#8E8E93]">Напоминания проверяются, пока AURA открыта</p>
           </div>
         </div>
         <button type="button" aria-label="Закрыть напоминания" onclick="closeModal('notificationsModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
@@ -2718,7 +2718,48 @@
     let pendingEmailChange = null;
     let lastEmailChangeTarget = '';
     let lastEmailChangeStep1Confirmed = false;
+    const VERIFY_EMAIL_KEY = 'aura_pending_verify_email';
+    const RESEND_DELAY = 60000;
     let resendCooldownUntil = 0;
+    let resendConfirmationInFlight = false;
+    let verifyEmailNotice = null;
+
+    function rememberPendingVerification(email, until = 0) {
+      pendingVerifyEmail = email;
+      resendCooldownUntil = until;
+      safeStorageSet(VERIFY_EMAIL_KEY, JSON.stringify({ email, until }));
+    }
+
+    function restorePendingVerification() {
+      try {
+        const saved = JSON.parse(safeStorageGet(VERIFY_EMAIL_KEY) || 'null');
+        if (typeof saved?.email === 'string') {
+          pendingVerifyEmail = saved.email;
+          resendCooldownUntil = Number(saved.until) || 0;
+        }
+      } catch (e) {}
+    }
+
+    function clearPendingVerification() {
+      pendingVerifyEmail = '';
+      resendCooldownUntil = 0;
+      verifyEmailNotice = null;
+      safeStorageRemove(VERIFY_EMAIL_KEY);
+    }
+
+    function updateResendCountdown() {
+      const btn = document.getElementById('c-resend-btn');
+      if (!btn || cloudAuthTab !== 'verify_email') return;
+      const seconds = Math.max(0, Math.ceil((resendCooldownUntil - Date.now()) / 1000));
+      btn.disabled = resendConfirmationInFlight || seconds > 0;
+      btn.classList.toggle('opacity-50', btn.disabled);
+      btn.classList.toggle('cursor-not-allowed', btn.disabled);
+      const text = resendConfirmationInFlight
+        ? 'Отправка…'
+        : seconds ? `Отправить повторно через ${seconds} с` : 'Отправить письмо повторно';
+      if (btn.textContent !== text) btn.textContent = text;
+    }
+
     let confirmDisableMfaPending = false;
     let mfaLoginVerifyInFlight = false;
 
@@ -2731,8 +2772,10 @@
         if (window.location.hash && /access_token=|refresh_token=|type=recovery|type=signup|type=email_change|message=|error=/.test(window.location.hash)) {
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
         }
-        if (window.location.search && /type=recovery|type=signup|type=email_change|message=/.test(window.location.search)) {
-          window.history.replaceState(null, '', window.location.pathname);
+        const url = new URL(window.location.href);
+        if (['recovery', 'signup', 'email_change'].includes(url.searchParams.get('type')) || url.searchParams.has('error_code') || url.searchParams.has('error') || url.searchParams.has('message')) {
+          for (const key of ['code', 'type', 'error', 'error_code', 'error_description', 'message']) url.searchParams.delete(key);
+          window.history.replaceState(null, '', url.pathname + url.search + url.hash);
         }
       } catch (e) {}
     }
@@ -2803,6 +2846,8 @@
         return;
       }
       if (isEmailConfirm) {
+        clearPendingVerification();
+        cloudAuthTab = 'profile';
         cleanAuthUrlHash();
         showToast('Почта подтверждена! Добро пожаловать в AURA', 'green');
       }
@@ -2815,6 +2860,12 @@
     }
 
     async function initSupabase() {
+      restorePendingVerification();
+      const authQuery = new URLSearchParams(location.search);
+      const authFragment = new URLSearchParams(location.hash.slice(1));
+      const callbackType = authFragment.get('type') || authQuery.get('type');
+      const signupReturn = callbackType === 'signup' || (!callbackType && Boolean(pendingVerifyEmail));
+      const callbackFailed = [authFragment, authQuery].some(params => params.has('error') || params.has('error_code'));
       if (!ensureSupabaseClient()) {
         updateCloudUI();
         return;
@@ -2824,15 +2875,27 @@
         const urlSearch = String(window.location.search || '');
         const combinedUrl = urlHash + '&' + urlSearch;
         const isRecoveryUrl = combinedUrl.includes('type=recovery');
-        const isConfirmUrl = combinedUrl.includes('type=signup');
         const isEmailChangeUrl = combinedUrl.includes('type=email_change');
         const isEmailChangeStep1 = /Confirmation\+link\+accepted|Confirmation%20link%20accepted|other\+email|other%20email/i.test(combinedUrl);
 
-        const { data: { session } } = await supabaseClient.auth.getSession();
+        const { data: { session }, error: sessionError } = await supabaseClient.auth.getSession();
+        if ((signupReturn || !callbackType) && (callbackFailed || (callbackType === 'signup' && (sessionError || !session?.user)))) {
+          cleanAuthUrlHash();
+          cloudAuthTab = pendingVerifyEmail ? 'verify_email' : 'signin';
+          verifyEmailNotice = {
+            error: true,
+            text: 'Не удалось подтвердить почту по этой ссылке. Если вы уже подтвердили адрес, войдите. Если письмо устарело, запросите новое.'
+          };
+          openModal('cloudModal');
+        }
         if (session?.user) {
+          const confirmed = Boolean(session.user.email_confirmed_at || session.user.confirmed_at);
+          const samePendingEmail = Boolean(pendingVerifyEmail && pendingVerifyEmail.toLowerCase() === session.user.email?.toLowerCase());
+          const isEmailConfirm = (callbackType === 'signup' || (!callbackType && samePendingEmail)) && !callbackFailed && !sessionError && confirmed;
+          if (!signupReturn || isEmailConfirm) clearPendingVerification();
           await handleAuthenticatedSession(session.user, {
             isRecovery: isRecoveryUrl,
-            isEmailConfirm: isConfirmUrl
+            isEmailConfirm
           });
           if (isEmailChangeUrl) {
             lastEmailChangeTarget = '';
@@ -2850,6 +2913,10 @@
         } else if (state.ownerUserId && !state.isDemo) {
           syncStatus = 'session_expired';
           updateCloudUI();
+        }
+
+        if (!session?.user && !callbackType && pendingVerifyEmail) {
+          cloudAuthTab = 'verify_email';
         }
 
         // IMPORTANT: Supabase auth callbacks must stay synchronous. Calling auth
@@ -2892,12 +2959,15 @@
             // Avoid a second concurrent MFA status check while any of them is active.
             if (pendingEmailChange || cloudAuthTab === 'newpassword' || cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
             const signedInUser = session.user;
-            const isEmailConfirm = Boolean(pendingVerifyEmail);
-            pendingVerifyEmail = '';
-            Promise.resolve().then(() => {
+            const isEmailConfirm = Boolean(
+              pendingVerifyEmail && pendingVerifyEmail.toLowerCase() === signedInUser.email?.toLowerCase()
+              && (signedInUser.email_confirmed_at || signedInUser.confirmed_at)
+            );
+            setTimeout(() => {
               if (pendingEmailChange || cloudAuthTab === 'mfa_verify' || cloudAuthTab === 'mfa_error' || mfaLoginVerifyInFlight) return;
-              return handleAuthenticatedSession(signedInUser, { isEmailConfirm });
-            }).catch(err => console.warn('Signed-in session handling failed:', err));
+              handleAuthenticatedSession(signedInUser, { isEmailConfirm })
+                .catch(err => console.warn('Signed-in session handling failed:', err));
+            }, 0);
           } else if (event === 'TOKEN_REFRESHED' && session?.user) {
             currentUser = session.user;
             sessionExpiredNoticeShown = false;
@@ -3533,8 +3603,19 @@
       return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     }
 
+    function validateTimeField(input) {
+      const raw = input.value.trim();
+      const parts = raw.match(/^(\d{1,2})(?::(\d{2}))?$/);
+      const valid = !raw || (parts && Number(parts[1]) <= 23 && Number(parts[2] || 0) <= 59);
+      input.setCustomValidity(valid ? '' : 'Введите время от 00:00 до 23:59.');
+      if (!valid) return false;
+      input.value = raw ? normalizeTime24(raw) : '';
+      return true;
+    }
+
     function formatTime24Input(el) {
       if (!el) return;
+      el.setCustomValidity('');
       const raw = String(el.value || '');
       const cleaned = raw.replace(/[^\d:]/g, '');
       if (!cleaned) {
@@ -5085,7 +5166,10 @@
           if (!firedMap[key]) {
             firedMap[key] = nowMs;
             firedChanged = true;
-            const whenText = offsetMins === 0 ? `Сейчас в ${t.time}` : `Через ${offsetMins} мин (в ${t.time})`;
+            const remainingMins = Math.ceil((eventMs - nowMs) / 60000);
+            const whenText = nowMs >= eventMs + 60000
+              ? `Начало было в ${t.time}`
+              : remainingMins <= 0 ? `Сейчас в ${t.time}` : `Через ${remainingMins} мин (в ${t.time})`;
             triggerReminderDelivery({
               id: makeId('ntf'),
               kind: 'task',
@@ -5488,7 +5572,7 @@
                 <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                   value="${escapeHTML(prefs[row.timeKey] || row.fallback)}"
                   oninput="formatTime24Input(this)"
-                  onchange="const v=normalizeTime24(this.value, '${row.fallback}'); this.value=v; saveNotificationPrefs({ ${row.timeKey}: v, ${row.enKey}: true }); renderNotificationsModalBody();"
+                  onchange="if (validateTimeField(this)) { saveNotificationPrefs({ ${row.timeKey}: this.value || '${row.fallback}', ${row.enKey}: true }); renderNotificationsModalBody(); } else this.reportValidity()"
                   aria-label="${row.label}"
                   class="w-[78px] sm:w-[68px] text-center bg-[#1C1C1E] rounded-[9px] px-2 py-1 text-[12px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
                 <button type="button"
@@ -5566,7 +5650,7 @@
                         ${!item.read ? '<span class="w-1.5 h-1.5 rounded-full bg-[#0A84FF] shrink-0"></span>' : ''}
                         <span class="text-[12.5px] font-semibold text-white truncate">${escapeHTML(item.title)}</span>
                       </div>
-                      <div class="text-[11px] text-[#AEAEB2] mt-0.5">${escapeHTML(item.body)}</div>
+                      <div class="text-[11px] text-[#AEAEB2] mt-0.5 [overflow-wrap:anywhere]">${escapeHTML(item.body)}</div>
                     </div>
                     <span class="text-[10px] font-mono text-[#8E8E93] shrink-0">${timeLabel}</span>
                   </div>
@@ -5609,73 +5693,32 @@
       return Array.from(new Set([...getExpenseFinanceCategories(), ...getIncomeFinanceCategories()]));
     }
 
-    function formatDotNumberValue(rawValue, { allowNegative = false, allowDecimal = true } = {}) {
-      let str = String(rawValue ?? '').trim();
-      if (!str) return '';
-      let sign = '';
-      if (allowNegative && str.startsWith('-')) {
-        sign = '-';
-      }
-      str = str.replace(/[\s .]/g, '');
-      let intPart = '';
-      let decPart = '';
-      let hasComma = false;
-
-      if (allowDecimal && str.includes(',')) {
-        const commaIdx = str.indexOf(',');
-        intPart = str.slice(0, commaIdx).replace(/\D/g, '');
-        decPart = str.slice(commaIdx + 1).replace(/\D/g, '').slice(0, 2);
-        hasComma = true;
-      } else {
-        intPart = str.replace(/\D/g, '');
-      }
-
-      if (!intPart && !hasComma) return sign;
-      if (!intPart && hasComma) intPart = '0';
-      if (intPart.length > 1) {
-        intPart = intPart.replace(/^0+/, '') || '0';
-      }
-      intPart = intPart.slice(0, 12);
-      const groupedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
-      return sign + groupedInt + (hasComma ? ',' + decPart : '');
+    function formatMoneyValue(rawValue, { allowNegative = false, allowDecimal = true } = {}) {
+      const raw = String(rawValue ?? '').replace(/\s/g, '');
+      const sign = allowNegative && raw.startsWith('-') ? '-' : '';
+      const normalized = allowDecimal ? raw.replace('.', ',') : raw;
+      const separator = allowDecimal ? normalized.indexOf(',') : -1;
+      const integer = (separator < 0 ? normalized : normalized.slice(0, separator)).replace(/\D/g, '');
+      if (!integer && separator < 0) return sign;
+      const grouped = (integer || '0').replace(/^0+(?=\d)/, '').slice(0, 12).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+      const decimals = separator < 0 ? '' : ',' + normalized.slice(separator + 1).replace(/\D/g, '').slice(0, 2);
+      return sign + grouped + decimals;
     }
 
-    function formatMoneyInput(el, opts = {}) {
-      if (!el) return;
-      const raw = String(el.value || '');
-      const selStart = typeof el.selectionStart === 'number' ? el.selectionStart : raw.length;
-      const isSignificant = (ch) => /\d/.test(ch) || ch === ',' || (Boolean(opts.allowNegative) && ch === '-');
-
-      let sigBeforeCursor = 0;
-      for (let i = 0; i < selStart; i++) {
-        if (isSignificant(raw[i])) sigBeforeCursor++;
-      }
-
-      const formatted = formatDotNumberValue(raw, opts);
-      el.value = formatted;
-
-      if (typeof el.setSelectionRange === 'function' && document.activeElement === el) {
-        let seen = 0;
-        let newPos = formatted.length;
-        for (let i = 0; i < formatted.length; i++) {
-          if (seen >= sigBeforeCursor) {
-            newPos = i;
-            break;
-          }
-          if (isSignificant(formatted[i])) seen++;
-        }
-        try { el.setSelectionRange(newPos, newPos); } catch (e) {}
-      }
+    function formatMoneyInput(input, { allowNegative = false, allowDecimal = true } = {}) {
+      const raw = input.value.trim();
+      const amount = parseFormattedMoney(raw);
+      const valid = !raw || (Number.isFinite(amount) && (allowNegative || !raw.startsWith('-')) && (allowDecimal || Number.isInteger(amount)));
+      input.setCustomValidity(valid ? '' : 'Введите сумму, например 1 500,50.');
     }
 
     function parseFormattedMoney(rawValue) {
-      const cleaned = String(rawValue ?? '')
-        .trim()
-        .replace(/[\s .]/g, '')
-        .replace(',', '.');
-      if (!cleaned || cleaned === '-' || cleaned === '.') return NaN;
-      const num = parseFloat(cleaned);
-      return Number.isFinite(num) ? num : NaN;
+      const raw = String(rawValue ?? '').trim().replace(/[\u00A0\u202F]/g, ' ');
+      const groupedDots = /^-?\d{1,3}(?:\.\d{3})+(?:,\d{0,2})?$/.test(raw);
+      const cleaned = groupedDots ? raw.replace(/\./g, '').replace(',', '.') : raw.replace(/ /g, '').replace(',', '.');
+      if (!/^-?(?:\d+(?:\.\d{0,2})?|\.\d{1,2})$/.test(cleaned)) return NaN;
+      const number = Number(cleaned);
+      return Number.isFinite(number) ? number : NaN;
     }
 
     function getAllTaskCategories() {
@@ -6812,7 +6855,7 @@
               <input id="checkin-note-input" type="text" value="${escapeHTML(checkin.note || '')}"
                 onchange="saveDailyReflection(true)" onkeydown="if(event.key==='Enter'){ event.preventDefault(); saveDailyReflection(false); }"
                 placeholder="Главный фокус или итог сегодняшнего дня в одну строку..."
-                class="flex-1 bg-[#2C2C2E]/80 rounded-[12px] px-3.5 py-2.5 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#0A84FF]" />
+                class="min-w-0 flex-1 bg-[#2C2C2E]/80 rounded-[12px] px-3.5 py-2.5 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none focus:ring-1 focus:ring-[#0A84FF]" />
               <button onclick="saveDailyReflection()" class="px-3 sm:px-3.5 py-2.5 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-semibold text-white spring-tap shrink-0">
                 Сохранить
               </button>
@@ -6877,7 +6920,7 @@
               oninput="handleQuickSlashInput(this.value)"
               onkeydown="handleQuickInputKeydown(event)"
               autocomplete="off"
-              class="flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
+              class="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
             <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[12.5px] sm:text-[13px] font-semibold px-3 sm:px-4 py-2 rounded-[14px] spring-tap shrink-0">
               Добавить
             </button>
@@ -7150,7 +7193,7 @@
           <!-- Foreground Task Card -->
           <div class="swipe-foreground p-3.5 sm:px-4 flex items-center justify-between gap-3 ${t.completed ? 'is-done' : ''}">
             <div class="flex items-center gap-3.5 min-w-0 flex-1">
-              <button type="button" onclick="toggleTaskDone('${t.id}', event)"
+              <button type="button" onclick="toggleTaskDone('${t.id}', event)" aria-label="${t.completed ? 'Вернуть задачу' : 'Выполнить задачу'}: ${escapeHTML(t.title)}" aria-pressed="${t.completed ? 'true' : 'false'}"
                 class="w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 transition-all spring-tap ${
                   t.completed ? 'bg-[#0A84FF] text-white' : 'border-[1.5px] border-[#636366] hover:border-[#0A84FF]'
                 }">
@@ -8822,7 +8865,7 @@
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">${existing ? 'Текущий фактический баланс (₽)' : 'Начальный баланс (₽)'}</label>
             <input id="f-wal-balance" required type="text" inputmode="decimal" autocomplete="off"
-              value="${escapeHTML(formatDotNumberValue(currentBal, { allowNegative: true }))}"
+              value="${escapeHTML(formatMoneyValue(currentBal, { allowNegative: true }))}"
               oninput="formatMoneyInput(this, { allowNegative: true })"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
@@ -8940,8 +8983,8 @@
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма в месяц (₽)</label>
               <input id="f-sub-amount" required type="text" inputmode="decimal" autocomplete="off"
-                value="${existing ? escapeHTML(formatDotNumberValue(existing.amount)) : ''}"
-                oninput="formatMoneyInput(this)" placeholder="1.490"
+                value="${existing ? escapeHTML(formatMoneyValue(existing.amount)) : ''}"
+                oninput="formatMoneyInput(this)" placeholder="1 490,00"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[15px] font-mono text-white focus:outline-none" />
             </div>
             <div>
@@ -9090,8 +9133,8 @@
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма (₽)</label>
               <input id="e-tx-amount" required type="text" inputmode="decimal" autocomplete="off"
-                value="${escapeHTML(formatDotNumberValue(tx.amount))}"
-                oninput="formatMoneyInput(this)" placeholder="1.500"
+                value="${escapeHTML(formatMoneyValue(tx.amount))}"
+                oninput="formatMoneyInput(this)" placeholder="1 500,00"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
             </div>
             <div>
@@ -9280,8 +9323,8 @@
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
               <input id="e-goal-target" type="text" inputmode="decimal" autocomplete="off"
-                value="${g.targetAmount ? escapeHTML(formatDotNumberValue(g.targetAmount)) : ''}"
-                oninput="formatMoneyInput(this)" placeholder="500.000"
+                value="${g.targetAmount ? escapeHTML(formatMoneyValue(g.targetAmount)) : ''}"
+                oninput="formatMoneyInput(this)" placeholder="500 000"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
             </div>
           </div>
@@ -9290,6 +9333,7 @@
           </button>
         </form>
       `;
+      ensureControlNames(document.getElementById('create-form-body'));
     }
 
     function saveEditedGoal(e, goalId) {
@@ -9298,15 +9342,15 @@
       if (!g) return;
       const title = document.getElementById('e-goal-title').value.trim();
       if (!title) return;
-      g.title = title;
-      g.category = document.getElementById('e-goal-cat').value;
-      g.deadline = document.getElementById('e-goal-dead').value.trim() || 'Без срока';
       const wId = document.getElementById('e-goal-wallet')?.value || '';
       const tAmt = roundMoney(parseFormattedMoney(document.getElementById('e-goal-target')?.value) || 0);
       if (wId && tAmt <= 0) {
         showToast('Укажите целевую сумму для автопрогресса от счёта', 'orange');
         return;
       }
+      g.title = title;
+      g.category = document.getElementById('e-goal-cat').value;
+      g.deadline = document.getElementById('e-goal-dead').value.trim() || 'Без срока';
       g.linkedWalletId = (wId && tAmt > 0) ? wId : '';
       g.targetAmount = (wId && tAmt > 0) ? tAmt : 0;
       saveState();
@@ -9442,7 +9486,7 @@
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">Месячный лимит расходов (₽)</label>
             <input id="budget-limit-input" type="text" inputmode="numeric" autocomplete="off" required
-              value="${escapeHTML(formatDotNumberValue(currentLimit, { allowDecimal: false }))}"
+              value="${escapeHTML(formatMoneyValue(currentLimit, { allowDecimal: false }))}"
               oninput="formatMoneyInput(this, { allowDecimal: false })"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
@@ -9696,7 +9740,7 @@
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Время (24ч)</label>
                 <input id="f-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                   oninput="formatTime24Input(this)"
-                  onblur="this.value=normalizeTime24(this.value, '')"
+                  onblur="if (!validateTimeField(this)) this.reportValidity()"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
               </div>
             </div>
@@ -9772,7 +9816,7 @@
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма (₽)</label>
                 <input id="f-tx-amount" required type="text" inputmode="decimal" autocomplete="off"
-                  oninput="formatMoneyInput(this)" placeholder="1.500"
+                  oninput="formatMoneyInput(this)" placeholder="1 500,00"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
               </div>
               <div>
@@ -9891,7 +9935,7 @@
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
                 <input id="f-goal-target" type="text" inputmode="decimal" autocomplete="off"
-                  oninput="formatMoneyInput(this)" placeholder="500.000"
+                  oninput="formatMoneyInput(this)" placeholder="500 000"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
               </div>
             </div>
@@ -10005,7 +10049,12 @@
       e.preventDefault();
       const title = document.getElementById('f-task-title').value.trim();
       const date = document.getElementById('f-task-date').value;
-      const time = normalizeTime24(document.getElementById('f-task-time').value, '');
+      const timeField = document.getElementById('f-task-time');
+      if (!validateTimeField(timeField)) {
+        timeField.reportValidity();
+        return;
+      }
+      const time = timeField.value;
       const category = document.getElementById('f-task-cat').value;
       const priority = document.getElementById('f-task-prio').value;
       const recurrence = document.getElementById('f-task-rec').value;
@@ -10175,7 +10224,7 @@
               <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                 value="${escapeHTML(normalizeTime24(t.time || '', ''))}"
                 oninput="formatTime24Input(this)"
-                onchange="const v=normalizeTime24(this.value, ''); this.value=v; updateTaskField('${t.id}', 'time', v)"
+                onchange="if (validateTimeField(this)) updateTaskField('${t.id}', 'time', this.value); else this.reportValidity()"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
             </div>
           </div>
@@ -10935,7 +10984,6 @@
       }
 
       if (cloudAuthTab === 'verify_email' && !currentUser) {
-        const secsLeft = Math.max(0, Math.ceil((resendCooldownUntil - Date.now()) / 1000));
         body.innerHTML = `
           <div class="space-y-4">
             <div class="p-4 rounded-[18px] bg-[#2C2C2E]/70 border border-white/[0.06] text-center space-y-2">
@@ -10947,11 +10995,9 @@
                 Мы отправили письмо со ссылкой активации на <strong class="text-white">${escapeHTML(pendingVerifyEmail || 'вашу почту')}</strong>. Проверьте «Входящие» и папку «Спам».
               </p>
             </div>
-            <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
-            <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
-            <button type="button" id="c-resend-btn" onclick="resendConfirmationEmail()" ${secsLeft > 0 ? 'disabled' : ''}
-              class="w-full py-2.5 rounded-[13px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-semibold text-white spring-tap ${secsLeft > 0 ? 'opacity-50 cursor-not-allowed' : ''}">
-              ${secsLeft > 0 ? `Отправить повторно через ${secsLeft} с` : 'Отправить письмо повторно'}
+            <div role="status" class="text-[12px] ${verifyEmailNotice?.error ? 'text-[#FF453A]' : 'text-[#30D158]'}">${escapeHTML(verifyEmailNotice?.text || '')}</div>
+            <button type="button" id="c-resend-btn" onclick="resendConfirmationEmail()" class="w-full py-2.5 rounded-[13px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[13px] font-semibold text-white spring-tap">
+              Отправить письмо повторно
             </button>
             <button type="button" onclick="setCloudAuthTab('signin')" class="w-full py-1.5 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
               ← Вернуться ко входу
@@ -10960,6 +11006,7 @@
         `;
         refreshIcons(body);
         ensureControlNames(body);
+        updateResendCountdown();
         return;
       }
 
@@ -11364,7 +11411,7 @@
         <form onsubmit="submitCloudAuth(event)" class="space-y-3 mb-4">
           <div>
             <label class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
-            <input id="c-auth-email" required type="email" autocomplete="email" placeholder="you@example.com"
+            <input id="c-auth-email" required type="email" autocomplete="email" placeholder="you@example.com" value="${escapeHTML(pendingVerifyEmail)}"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
           <div>
@@ -11378,10 +11425,7 @@
           ${cloudAuthTab === 'signup' ? `
             <p class="text-[11px] text-[#8E8E93] leading-snug">На указанную почту придёт письмо со ссылкой для подтверждения аккаунта.</p>
           ` : ''}
-          <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
-          <button type="button" id="c-inline-resend-btn" onclick="resendConfirmationEmail()" class="hidden text-[12px] text-[#0A84FF] hover:underline font-medium">
-            Отправить письмо подтверждения повторно
-          </button>
+          <div id="c-auth-err" role="status" class="${verifyEmailNotice?.error ? '' : 'hidden '}text-[12px] text-[#FF453A]">${escapeHTML(verifyEmailNotice?.error ? verifyEmailNotice.text : '')}</div>
           <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
           <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт'}
@@ -11483,7 +11527,6 @@
       const password = document.getElementById('c-auth-pass').value;
       const errEl = document.getElementById('c-auth-err');
       const okEl = document.getElementById('c-auth-ok');
-      const resendBtn = document.getElementById('c-inline-resend-btn');
       const btn = document.getElementById('c-auth-btn');
       if (!ensureSupabaseClient()) {
         if (errEl) {
@@ -11495,7 +11538,6 @@
 
       errEl.classList.add('hidden');
       if (okEl) okEl.classList.add('hidden');
-      if (resendBtn) resendBtn.classList.add('hidden');
       btn.disabled = true;
       btn.textContent = 'Подключение...';
 
@@ -11512,9 +11554,11 @@
           const msg = String(res.error.message || '').toLowerCase();
           errEl.textContent = translateAuthError(res.error.message);
           errEl.classList.remove('hidden');
-          if (msg.includes('email not confirmed') && resendBtn) {
-            pendingVerifyEmail = email;
-            resendBtn.classList.remove('hidden');
+          if (res.error.code === 'email_not_confirmed' || msg.includes('email not confirmed')) {
+            rememberPendingVerification(email, email.toLowerCase() === pendingVerifyEmail.toLowerCase() ? resendCooldownUntil : 0);
+            verifyEmailNotice = { error: true, text: 'Адрес ещё не подтверждён. Откройте ссылку из письма или запросите новое.' };
+            setCloudAuthTab('verify_email');
+            return;
           }
           btn.disabled = false;
           btn.textContent = cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт';
@@ -11522,14 +11566,15 @@
         }
 
         if (cloudAuthTab === 'signup' && res.data?.user && !res.data?.session) {
-          pendingVerifyEmail = email;
-          resendCooldownUntil = Date.now() + 60000;
+          rememberPendingVerification(email, Date.now() + RESEND_DELAY);
+          verifyEmailNotice = null;
           cloudAuthTab = 'verify_email';
           renderCloudModalBody();
           return;
         }
 
         if (res.data?.user) {
+          clearPendingVerification();
           currentUser = res.data.user;
           const { requiresMfa, error: mfaCheckError } = await refreshMfaStatus();
           if (mfaCheckError) {
@@ -11559,32 +11604,31 @@
     }
 
     async function resendConfirmationEmail() {
-      const email = pendingVerifyEmail || document.getElementById('c-auth-email')?.value?.trim() || '';
-      if (!email || !ensureSupabaseClient()) return;
-      if (Date.now() < resendCooldownUntil) return;
-      const errEl = document.getElementById('c-auth-err');
-      const okEl = document.getElementById('c-auth-ok');
-      const btn = document.getElementById('c-resend-btn');
-      if (errEl) errEl.classList.add('hidden');
-      if (okEl) okEl.classList.add('hidden');
-      if (btn) { btn.disabled = true; btn.textContent = 'Отправка…'; }
+      const email = pendingVerifyEmail;
+      if (!email || resendConfirmationInFlight || Date.now() < resendCooldownUntil || !ensureSupabaseClient()) return;
+      resendConfirmationInFlight = true;
+      verifyEmailNotice = null;
+      updateResendCountdown();
       try {
         const { error } = await supabaseClient.auth.resend({
           type: 'signup',
           email,
           options: { emailRedirectTo: getAuthRedirectUrl() }
         });
+        if (email !== pendingVerifyEmail) return;
         if (error) {
-          if (errEl) { errEl.textContent = translateAuthError(error.message); errEl.classList.remove('hidden'); }
+          if (error.status === 429) rememberPendingVerification(email, Date.now() + RESEND_DELAY);
+          verifyEmailNotice = { error: true, text: translateAuthError(error.message) };
         } else {
-          resendCooldownUntil = Date.now() + 60000;
-          if (okEl) { okEl.textContent = 'Письмо отправлено повторно. Проверьте «Входящие» и «Спам».'; okEl.classList.remove('hidden'); }
-          showToast('Письмо подтверждения отправлено', 'green');
+          rememberPendingVerification(email, Date.now() + RESEND_DELAY);
+          verifyEmailNotice = { error: false, text: 'Письмо отправлено повторно. Проверьте «Входящие» и «Спам».' };
         }
       } catch (err) {
-        if (errEl) { errEl.textContent = 'Не удалось отправить письмо'; errEl.classList.remove('hidden'); }
+        if (email === pendingVerifyEmail) verifyEmailNotice = { error: true, text: 'Не удалось отправить письмо. Попробуйте ещё раз.' };
+      } finally {
+        resendConfirmationInFlight = false;
+        if (cloudAuthTab === 'verify_email') renderCloudModalBody();
       }
-      if (cloudAuthTab === 'verify_email') renderCloudModalBody();
     }
 
     async function submitPasswordReset(e) {
@@ -12509,6 +12553,7 @@
       });
       updateHeaderClock();
       setInterval(updateHeaderClock, 15000);
+      setInterval(updateResendCountdown, 1000);
       updateNavBadges();
       updateCloudUI();
       if (storageRecoveryNotice) {

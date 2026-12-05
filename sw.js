@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-lifeos-v64';
+const CACHE_NAME = 'aura-lifeos-v65';
 const CORE_ASSETS = [
   './index.html', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
@@ -43,6 +43,10 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
+async function cachedNavigation(cache, request) {
+  return (await cache.match(request, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./'));
+}
+
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -76,9 +80,10 @@ self.addEventListener('fetch', (event) => {
           await cache.put('./index.html', response.clone()).catch(() => {});
           await cache.put('./', response.clone()).catch(() => {});
         }
-        return response;
+        if (response.status < 500) return response;
+        return (await cachedNavigation(cache, request)) || response;
       } catch (error) {
-        return (await cache.match(request, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./')) || Response.error();
+        return (await cachedNavigation(cache, request)) || Response.error();
       }
     })());
     return;
