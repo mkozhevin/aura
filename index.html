@@ -1287,6 +1287,67 @@
       .ios-pin-key { width: 64px; height: 64px; }
       .ios-pin-key-num { font-size: 24px; }
     }
+
+    .overview-hero {
+      margin-bottom: 12px;
+      min-height: 122px;
+      padding: 22px 24px;
+      background-image: linear-gradient(110deg, var(--surface), var(--surface-subtle));
+    }
+    .overview-hero .aura-day-copy h2 { margin: 0 0 6px; }
+    .overview-quick { margin-bottom: 14px; }
+    .overview-quick-field {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 52px;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      background: var(--surface);
+      box-shadow: var(--shadow-card);
+    }
+    .overview-quick-field:focus-within { outline: 2px solid #0A84FF; outline-offset: 2px; }
+    .overview-quick-help { margin: 6px 2px 0; color: var(--ink-muted); font-size: 12px; }
+    .overview-queues { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+    .overview-queues button {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-height: 40px;
+      padding: 6px 12px;
+      color: var(--ink);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 13px;
+    }
+    .overview-queues svg { width: 15px; height: 15px; color: var(--ink-muted); }
+    .overview-queues strong { font-variant-numeric: tabular-nums; }
+    .overview-day-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .overview-panel { min-width: 0; padding: 18px; border-radius: 20px; }
+    .overview-panel-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 12px; margin-bottom: 12px; }
+    .overview-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .overview-summary button { min-width: 0; padding: 14px 16px; border-radius: 16px; text-align: left; }
+    .overview-summary span, .overview-summary small { display: block; color: var(--ink-muted); font-size: 12px; }
+    .overview-summary strong { display: block; color: var(--ink); margin: 2px 0; font-size: 18px; overflow-wrap: anywhere; }
+    @media (max-width: 767px) {
+      .overview-day-grid { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 639px) {
+      .overview-hero.aura-day-hero { flex-direction: row; align-items: center; gap: 10px; padding: 14px; min-height: 0; }
+      .overview-hero .aura-day-copy h2 { font-size: clamp(20px, 5vw, 26px); }
+      .overview-hero .aura-hero-progress { padding: 4px; }
+      .overview-hero .aura-hero-progress > div:nth-child(2) { display: none; }
+      .overview-panel { padding: 14px; }
+      .overview-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+      #theme-label, #header-cloud-text, .header-search-label { display: none; }
+    }
 </style>
 </head>
 <body class="selection:bg-[#3B82F6]/25">
@@ -1453,9 +1514,9 @@
             </button>
 
             <!-- Command Palette Trigger -->
-            <button onclick="openCommandPalette()" class="ios-card ios-card-hover px-2.5 sm:px-3 py-2 rounded-full text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
+            <button onclick="openCommandPalette()" aria-label="Поиск" class="ios-card ios-card-hover px-2.5 sm:px-3 py-2 rounded-full text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
-              <span>Поиск</span>
+              <span class="header-search-label">Поиск</span>
               <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">⌘K</kbd>
             </button>
 
@@ -6728,6 +6789,8 @@
       const curMonth = getMonthStr();
 
       const todayTasks = state.tasks.filter(t => t.date === today);
+      const remainingToday = todayTasks.filter(t => !t.completed).length;
+      const inboxCount = state.tasks.filter(t => !t.completed && !t.date).length;
       const overdueCount = state.tasks.filter(t => !t.completed && t.date && t.date < today).length;
       const doneToday = todayTasks.filter(t => t.completed).length;
       const pctToday = todayTasks.length > 0 ? Math.round((doneToday / todayTasks.length) * 100) : 0;
@@ -6749,81 +6812,106 @@
 
       const openTasksForTimer = state.tasks.filter(t => !t.completed).slice(0, 12);
 
-      const hourNow = new Date().getHours();
-      const greeting = hourNow < 12 ? 'Доброе утро' : hourNow < 18 ? 'Хорошего дня' : 'Добрый вечер';
-      const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
 
       return `
-        <section class="aura-day-hero stagger-item stagger-1" aria-label="План на день">
+        <section class="aura-day-hero overview-hero" aria-label="План на день">
           <div class="aura-day-copy">
-            <div class="aura-eyebrow"><span class="aura-live-dot"></span> ${dateLabel}</div>
-            <h2>${greeting}!</h2>
-            <p>${(() => { const rem = Math.max(0, todayTasks.length - doneToday); if (todayTasks.length === 0) return 'Сегодня отличный день, чтобы начать с малого.'; if (rem === 0) return 'Все задачи на сегодня выполнены. Отличный темп!'; return `У тебя ${rem} ${pluralizeRu(rem, 'задача', 'задачи', 'задач')} ${pluralizeRu(rem, 'осталась', 'осталось', 'осталось')} на сегодня. Двигайся в своём темпе.`; })()}</p>
+            <h2>План на сегодня</h2>
+            <p>${!todayTasks.length ? 'Запланированных задач пока нет.' : remainingToday ? `Осталось ${remainingToday} из ${todayTasks.length}` : 'Все задачи на сегодня выполнены.'}</p>
           </div>
-          <div class="aura-hero-progress">
-            <div class="aura-progress-ring" style="--progress:${pctToday * 3.6}deg"><span class="${pctToday >= 100 ? 'is-full' : ''}">${pctToday}<small>%</small></span></div>
-            <div><strong>Твой ритм</strong><small>${doneToday} из ${todayTasks.length} выполнено</small></div>
-          </div>
-          <div class="aura-hero-decoration" aria-hidden="true"></div>
-        </section>
-        <!-- Overdue Alert Banner if any -->
-        ${overdueCount > 0 ? `
-          <div class="stagger-item stagger-1 mb-5 p-3.5 rounded-[18px] bg-[#FF9F0A]/12 border border-[#FF9F0A]/30 flex flex-wrap items-center justify-between gap-3">
-            <div class="flex items-center gap-2.5 text-[13px] text-[#FFD60A]">
-              <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
-              <span>У вас <strong>${overdueCount}</strong> ${pluralizeRu(overdueCount, 'просроченная задача', 'просроченные задачи', 'просроченных задач')} с прошлых дней</span>
+          ${todayTasks.length ? `
+            <div class="aura-hero-progress" role="img" aria-label="Выполнено задач ${doneToday} из ${todayTasks.length}">
+              <div class="aura-progress-ring" style="--progress:${pctToday * 3.6}deg" aria-hidden="true">
+                <span class="${pctToday >= 100 ? 'is-full' : ''}">${pctToday}<small>%</small></span>
+              </div>
+              <div aria-hidden="true"><strong>${doneToday} из ${todayTasks.length}</strong><small>выполнено</small></div>
             </div>
-            <button onclick="rescheduleAllOverdue()" class="px-3.5 py-1.5 rounded-full bg-[#FF9F0A] text-black text-[12px] font-semibold spring-tap">
-              Перенести на сегодня
+          ` : ''}
+        </section>
+
+        <!-- Quick-Add Task Bar with Notion Slash Commands (/) -->
+        <div class="overview-quick relative z-20">
+          <div class="overview-quick-field">
+            <div class="pl-3 text-[#8E8E93]">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+            </div>
+            <input id="overview-quick-input" type="text"
+              placeholder="Что нужно сделать?" aria-label="Быстро добавить задачу"
+              oninput="handleQuickSlashInput(this.value)"
+              onkeydown="handleQuickInputKeydown(event)"
+              autocomplete="off"
+              class="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
+            <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[12.5px] sm:text-[13px] font-semibold px-3 sm:px-4 py-2 rounded-[14px] spring-tap shrink-0">
+              Добавить
             </button>
+          </div>
+          <p class="overview-quick-help">Можно указать срок в тексте, например «Отчёт завтра 14:00».</p>
+          <div id="slash-cmd-menu" class="hidden ios-glass border border-white/[0.12]"></div>
+        </div>
+
+
+        ${inboxCount || overdueCount ? `
+          <div class="overview-queues">
+            ${inboxCount ? `<button type="button" onclick="openOverviewTasks('backlog')"><i data-lucide="inbox" aria-hidden="true"></i> Входящие <strong>${inboxCount}</strong></button>` : ''}
+            ${overdueCount ? `<button type="button" onclick="openOverviewTasks('overdue')"><i data-lucide="clock" aria-hidden="true"></i> Просрочено <strong>${overdueCount}</strong></button>` : ''}
           </div>
         ` : ''}
 
-        <!-- 4 Tactile Bento KPI Cards -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3.5 mb-6">
-          <!-- KPI 1: Today Tasks -->
-          <div onclick="switchTab('tasks')" class="stagger-item stagger-1 ios-card ios-card-hover rounded-[20px] p-5 cursor-pointer spring-tap">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[12px] font-medium text-[#8E8E93]">Задачи на сегодня</span>
-              <i data-lucide="check-circle-2" class="w-4 h-4 text-[#8E8E93]"></i>
+        <!-- Bottom Split: Today's Tasks & Habits -->
+        <div class="overview-day-grid">
+          <div class="overview-panel ios-card">
+            <div class="overview-panel-head">
+              <h2 class="text-[17px] font-semibold text-white">Задачи на сегодня</h2>
+              <button onclick="openOverviewTasks()" class="text-[13px] text-[#0A84FF] font-medium hover:underline">Открыть планер</button>
             </div>
-            <div class="text-[24px] font-bold text-white tracking-tight">${doneToday} / ${todayTasks.length}</div>
-            <div class="text-[12px] text-[#0A84FF] font-medium mt-0.5">${todayTasks.length - doneToday > 0 ? `Осталось: ${todayTasks.length - doneToday}` : 'Всё закрыто'}</div>
+            ${todayTasks.length === 0 ? `
+              <div class="py-10 text-center text-[13px] text-[#8E8E93]">На сегодня задач нет</div>
+            ` : `
+              <div class="space-y-2">
+                ${todayTasks.sort(compareTasksForPlanning).map(t => renderSwipeableTaskCard(t)).join('')}
+              </div>
+            `}
           </div>
 
-          <!-- KPI 2: Net Worth & Month Spend -->
-          <div onclick="switchTab('finance')" class="stagger-item stagger-2 ios-card ios-card-hover rounded-[22px] p-5 cursor-pointer spring-tap">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[12px] font-medium text-[#8E8E93]">Общий капитал</span>
-              <i data-lucide="wallet" class="w-4 h-4 text-[#8E8E93]"></i>
+          <div class="overview-panel ios-card">
+            <div class="overview-panel-head">
+              <h2 class="text-[17px] font-semibold text-white">Привычки дня</h2>
+              <button onclick="openCreateModal('habit')" class="text-[13px] text-[#0A84FF] font-medium hover:underline">+ Добавить</button>
             </div>
-            <div class="text-[24px] font-bold text-white tracking-tight">${formatRub(totalBalance)}</div>
-            <div class="text-[12px] text-[#8E8E93] mt-0.5">Траты месяца: <span class="text-[#FF453A] font-medium">-${formatRub(monthExpense)}</span></div>
-          </div>
-
-          <!-- KPI 3: Habit Streak -->
-          <div onclick="switchTab('habits')" class="stagger-item stagger-3 ios-card ios-card-hover rounded-[22px] p-5 cursor-pointer spring-tap">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[12px] font-medium text-[#8E8E93]">Серия привычек</span>
-              <span class="text-[14px]">🔥</span>
-            </div>
-            <div class="text-[24px] font-bold text-white tracking-tight">${maxStreak} дн.</div>
-            <div class="text-[12px] text-[#30D158] font-medium mt-0.5">Сегодня: ${habitsDoneToday} из ${state.habits.length}</div>
-          </div>
-
-          <!-- KPI 4: Focus Time -->
-          <div onclick="switchTab('analytics')" class="stagger-item stagger-4 ios-card ios-card-hover rounded-[22px] p-5 cursor-pointer spring-tap">
-            <div class="flex items-center justify-between mb-1">
-              <span class="text-[12px] font-medium text-[#8E8E93]">Глубокий фокус</span>
-              <i data-lucide="timer" class="w-4 h-4 text-[#BF5AF2]"></i>
-            </div>
-            <div class="text-[24px] font-bold text-white tracking-tight">${todayFocusMins} мин</div>
-            <div class="text-[12px] text-[#BF5AF2] font-medium mt-0.5">Смотреть статистику →</div>
+            ${state.habits.length === 0 ? `
+              <div class="py-10 text-center text-[13px] text-[#8E8E93]">Добавьте ежедневные привычки для трекинга</div>
+            ` : `
+              <div class="space-y-2.5">
+                ${state.habits.map(h => {
+                  const done = h.history.includes(today);
+                  const { current } = calcHabitStreaks(h.history);
+                  return `
+                    <button type="button" aria-pressed="${done}" onclick="toggleHabitDate('${h.id}', '${today}', event)"
+                      class="w-full text-left p-3 rounded-[15px] cursor-pointer flex items-center justify-between gap-2 transition-all spring-tap ${
+                        done ? 'bg-[#30D158]/14 border border-[#30D158]/30' : 'bg-[#2C2C2E]/65 hover:bg-[#2C2C2E] border border-transparent'
+                      }">
+                      <span class="flex items-center gap-3 min-w-0">
+                        <span class="text-[20px]">${h.icon}</span>
+                        <span class="block truncate">
+                          <span class="block text-[14px] font-medium text-white truncate">${escapeHTML(h.name)}</span>
+                          <span class="block text-[11px] text-[#8E8E93]">Серия: <span class="text-[#30D158] font-semibold">${current} дн.</span></span>
+                        </span>
+                      </span>
+                      <span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
+                        done ? 'bg-[#30D158] text-black' : 'border border-[#636366]'
+                      }">
+                        ${done ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
+                      </span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            `}
           </div>
         </div>
 
         <!-- Daily Check-in + Interactive Focus Timer Row -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-6">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
           <!-- Energy & Reflection Check-in (7 cols) -->
           <div class="stagger-item stagger-3 lg:col-span-7 ios-card rounded-[22px] p-5 flex flex-col justify-between">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -6909,78 +6997,30 @@
           </div>
         </div>
 
-        <!-- Quick-Add Task Bar with Notion Slash Commands (/) -->
-        <div class="stagger-item stagger-4 relative mb-6 z-20">
-          <div class="ios-card rounded-[20px] p-2 flex items-center gap-2">
-            <div class="pl-3 text-[#8E8E93]">
-              <i data-lucide="plus-circle" class="w-4 h-4"></i>
-            </div>
-            <input id="overview-quick-input" type="text"
-              placeholder="Быстрая задача или введите «/» для команд (завтра 14:00 #Авто !высокий)..."
-              oninput="handleQuickSlashInput(this.value)"
-              onkeydown="handleQuickInputKeydown(event)"
-              autocomplete="off"
-              class="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
-            <button onclick="handleQuickOverviewTask()" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[12.5px] sm:text-[13px] font-semibold px-3 sm:px-4 py-2 rounded-[14px] spring-tap shrink-0">
-              Добавить
-            </button>
-          </div>
-          <div id="slash-cmd-menu" class="hidden ios-glass border border-white/[0.12]"></div>
-        </div>
 
-        <!-- Bottom Split: Today's Tasks & Habits -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <div class="stagger-item stagger-5 lg:col-span-7 ios-card rounded-[22px] p-5">
-            <div class="flex items-center justify-between mb-3.5">
-              <h2 class="text-[17px] font-semibold text-white">Задачи на сегодня</h2>
-              <button onclick="switchTab('tasks')" class="text-[13px] text-[#0A84FF] font-medium hover:underline">Открыть планер</button>
-            </div>
-            ${todayTasks.length === 0 ? `
-              <div class="py-10 text-center text-[13px] text-[#8E8E93]">На сегодня задач нет — можно отдохнуть или заглянуть во «Входящие»</div>
-            ` : `
-              <div class="space-y-2">
-                ${todayTasks.sort(compareTasksForPlanning).map(t => renderSwipeableTaskCard(t)).join('')}
-              </div>
-            `}
-          </div>
-
-          <div class="stagger-item stagger-6 lg:col-span-5 ios-card rounded-[22px] p-5">
-            <div class="flex items-center justify-between mb-3.5">
-              <h2 class="text-[17px] font-semibold text-white">Привычки дня</h2>
-              <button onclick="openCreateModal('habit')" class="text-[13px] text-[#0A84FF] font-medium hover:underline">+ Добавить</button>
-            </div>
-            ${state.habits.length === 0 ? `
-              <div class="py-10 text-center text-[13px] text-[#8E8E93]">Добавьте ежедневные привычки для трекинга</div>
-            ` : `
-              <div class="space-y-2.5">
-                ${state.habits.map(h => {
-                  const done = h.history.includes(today);
-                  const { current } = calcHabitStreaks(h.history);
-                  return `
-                    <div onclick="toggleHabitDate('${h.id}', '${today}', event)"
-                      class="p-3 rounded-[15px] cursor-pointer flex items-center justify-between transition-all spring-tap ${
-                        done ? 'bg-[#30D158]/14 border border-[#30D158]/30' : 'bg-[#2C2C2E]/65 hover:bg-[#2C2C2E] border border-transparent'
-                      }">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <span class="text-[20px]">${h.icon}</span>
-                        <div class="truncate">
-                          <div class="text-[14px] font-medium text-white truncate">${escapeHTML(h.name)}</div>
-                          <div class="text-[11px] text-[#8E8E93]">Серия: <span class="text-[#30D158] font-semibold">${current} дн.</span></div>
-                        </div>
-                      </div>
-                      <div class="w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition-colors ${
-                        done ? 'bg-[#30D158] text-black' : 'border border-[#636366]'
-                      }">
-                        ${done ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
-              </div>
-            `}
-          </div>
+        <div class="overview-summary">
+          <button type="button" onclick="switchTab('finance')" class="ios-card ios-card-hover">
+            <span>Общий капитал</span><strong>${formatRub(totalBalance)}</strong>
+            <small>Траты месяца: −${formatRub(monthExpense)}</small>
+          </button>
+          <button type="button" onclick="switchTab('habits')" class="ios-card ios-card-hover">
+            <span>Серия привычек</span><strong>${maxStreak} дн.</strong>
+            <small>Сегодня: ${habitsDoneToday} из ${state.habits.length}</small>
+          </button>
+          <button type="button" onclick="switchTab('analytics')" class="ios-card ios-card-hover">
+            <span>Фокус сегодня</span><strong>${todayFocusMins} мин</strong>
+            <small>Открыть аналитику</small>
+          </button>
         </div>
       `;
+    }
+
+    function openOverviewTasks(mode = 'date') {
+      selectedDate = getLocalDateStr();
+      taskMode = mode;
+      taskCategoryFilter = 'all';
+      taskSearchQuery = '';
+      switchTab('tasks');
     }
 
     // =========================================================================
