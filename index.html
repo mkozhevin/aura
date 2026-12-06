@@ -122,9 +122,6 @@
       --red: #EF4444;
       --glass-bg: rgba(16, 16, 20, 0.80);
       --ring-track: rgba(255, 255, 255, 0.12);
-      --ring-fill: #F5F5F7;
-      --ring-core: #121216;
-      --dot-grid: rgba(255, 255, 255, 0.045);
       --spring: cubic-bezier(0.22, 1, 0.36, 1);
       --spring-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
     }
@@ -155,9 +152,6 @@
       --red: #DC2626;
       --glass-bg: rgba(255, 255, 255, 0.84);
       --ring-track: rgba(20, 20, 19, 0.09);
-      --ring-fill: #141413;
-      --ring-core: #FFFFFF;
-      --dot-grid: rgba(20, 20, 19, 0.055);
     }
 
     *, *::before, *::after {
@@ -425,125 +419,6 @@
     }
     #toast-stack .text-white,
     #dynamic-focus-island .text-white { color: #FFFFFF !important; }
-
-    /* =====================================================================
-       EDITORIAL HERO & SECTION INTRO CARDS (ZERO NEUROSLOP)
-       ===================================================================== */
-    .aura-day-hero {
-      position: relative;
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 24px;
-      padding: 26px 28px;
-      margin: 0 0 20px;
-      border-radius: 24px;
-      background-color: var(--surface);
-      background-image: radial-gradient(var(--dot-grid) 1px, transparent 1px);
-      background-size: 18px 18px;
-      border: 1px solid var(--border);
-      box-shadow: var(--specular), var(--shadow-card);
-    }
-    .aura-day-copy, .aura-hero-progress { position: relative; z-index: 2; }
-    .aura-hero-decoration { display: none !important; }
-    .aura-eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      color: var(--ink-muted);
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: capitalize;
-    }
-    .aura-live-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--green);
-      box-shadow: 0 0 0 3px rgba(34, 197, 94, 0.18);
-    }
-    .aura-day-copy h2 {
-      margin: 8px 0 4px;
-      color: var(--ink);
-      font-size: clamp(24px, 3vw, 32px);
-      line-height: 1.12;
-      letter-spacing: -0.035em;
-      font-weight: 700;
-    }
-    .aura-day-copy p {
-      margin: 0;
-      color: var(--ink-secondary);
-      font-size: 13.5px;
-      max-width: 520px;
-    }
-
-    /* Apple Watch Progress Ring Pill */
-    .aura-hero-progress {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      padding: 10px 16px 10px 10px;
-      border: 1px solid var(--border);
-      background: var(--surface-subtle);
-      border-radius: 18px;
-      flex-shrink: 0;
-    }
-    .aura-progress-ring {
-      width: 56px;
-      height: 56px;
-      border-radius: 50%;
-      display: grid;
-      place-items: center;
-      background: conic-gradient(var(--ring-fill) var(--progress), var(--ring-track) 0);
-      position: relative;
-      flex-shrink: 0;
-    }
-    .aura-progress-ring:before {
-      content: "";
-      position: absolute;
-      inset: 5px;
-      border-radius: 50%;
-      background: var(--ring-core);
-    }
-    .aura-progress-ring > span {
-      position: relative;
-      z-index: 1;
-      display: inline-flex;
-      align-items: baseline;
-      justify-content: center;
-      gap: 1px;
-      color: var(--ink);
-      font-family: "JetBrains Mono", monospace;
-      font-size: 16px;
-      font-weight: 700;
-      line-height: 1;
-      letter-spacing: -0.03em;
-      white-space: nowrap;
-    }
-    .aura-progress-ring > span.is-full { font-size: 13px; }
-    .aura-progress-ring > span > small {
-      display: inline;
-      margin: 0;
-      font-size: 0.62em;
-      font-weight: 600;
-      color: var(--ink-muted);
-    }
-    .aura-hero-progress > div > strong {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--ink);
-      white-space: nowrap;
-    }
-    .aura-hero-progress > div > small {
-      display: block;
-      margin-top: 2px;
-      font-size: 11.5px;
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
 
     /* Unified Insight & Section Intro Strips (Tasks, Habits, Finance, Goals, Analytics) */
     .atelier-insight-grid {
@@ -1145,7 +1020,6 @@
     #view-root, #view-root > *, .ios-main-wrap, header { min-width: 0; }
     img, svg, canvas, video { max-width: 100%; }
     @media (max-width: 700px) {
-      .aura-day-hero,
       .atelier-finance-intro,
       .atelier-goals-intro,
       .atelier-analytics-intro {
@@ -1274,13 +1148,71 @@
       .ios-pin-key-num { font-size: 24px; }
     }
 
-    .overview-hero {
-      margin-bottom: 12px;
-      min-height: 122px;
-      padding: 22px 24px;
-      background-image: linear-gradient(110deg, var(--surface), var(--surface-subtle));
+    .today-plan {
+      --today-accent: #bbefce;
+      --today-ink: #f0faf3;
+      --today-muted: #b6c8bd;
+      --today-line: #ffffff28;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: clamp(18px, 3.2vw, 36px);
+      margin-bottom: 14px;
+      padding: clamp(18px, 3.2vw, 32px);
+      color: var(--today-ink);
+      background: radial-gradient(ellipse at 2% 2%, #234136, transparent 70%), #14251e;
+      border: 1px solid var(--today-line);
+      border-radius: 24px;
     }
-    .overview-hero .aura-day-copy h2 { margin: 0 0 6px; }
+    html[data-theme="paper"] .today-plan {
+      --today-accent: #174e37;
+      --today-ink: #15291f;
+      --today-muted: #3e594b;
+      --today-line: #245c4038;
+      background: radial-gradient(ellipse at 2% 2%, #e0f2df, transparent 70%), #f0f5eb;
+    }
+    .today-plan h2 {
+      font: 500 clamp(31px, 4vw, 48px)/1.07 Georgia, "Times New Roman", serif;
+      letter-spacing: -.035em;
+      margin: 0 0 8px;
+    }
+    .today-plan p { color: var(--today-muted); font-size: 13px; }
+    .today-plan progress {
+      display: block;
+      width: min(100%, 220px);
+      height: 5px;
+      margin-top: 12px;
+      appearance: none;
+      border: 0;
+      border-radius: 8px;
+      background: var(--today-line);
+      accent-color: var(--today-accent);
+    }
+    .today-plan progress::-webkit-progress-bar { background: var(--today-line); border-radius: 8px; }
+    .today-plan progress::-webkit-progress-value { background: var(--today-accent); border-radius: 8px; }
+    .today-plan progress::-moz-progress-bar { background: var(--today-accent); border-radius: 8px; }
+    .today-next { min-width: 0; border-left: 1px solid var(--today-line); padding-left: clamp(18px, 3.2vw, 36px); }
+    .today-next h3 { font-size: 13px; font-weight: 650; color: var(--today-accent); }
+    .today-next h3 + p { margin-top: 4px; }
+    .today-next .today-task {
+      display: block;
+      margin-top: 4px;
+      color: inherit;
+      font-size: clamp(18px, 2.4vw, 24px);
+      font-weight: 650;
+      line-height: 1.25;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+    .today-task:hover { text-decoration: underline; text-underline-offset: .15em; }
+    .today-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-top: 13px; }
+    .today-action, .today-plan-link { min-height: 44px; font-size: 13px; font-weight: 700; border-radius: 12px; }
+    .today-action { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; background: var(--today-accent); color: #14251e; }
+    html[data-theme="paper"] .today-action { color: #fff; }
+    .today-action:hover { filter: brightness(.92); }
+    .today-action svg { width: 15px; height: 15px; }
+    .today-plan-link { color: var(--today-accent); text-decoration: underline; text-underline-offset: 3px; }
+    .today-plan button:focus-visible { outline: 2px solid var(--today-accent); outline-offset: 4px; }
+    #overview-focus-timer, #overview-quick-input { scroll-margin-block: 96px; }
     .overview-quick { margin-bottom: 14px; }
     .overview-quick-field {
       display: flex;
@@ -1327,10 +1259,8 @@
       .overview-day-grid { grid-template-columns: minmax(0, 1fr); }
     }
     @media (max-width: 639px) {
-      .overview-hero.aura-day-hero { flex-direction: row; align-items: center; gap: 10px; padding: 14px; min-height: 0; }
-      .overview-hero .aura-day-copy h2 { font-size: clamp(20px, 5vw, 26px); }
-      .overview-hero .aura-hero-progress { padding: 4px; }
-      .overview-hero .aura-hero-progress > div:nth-child(2) { display: none; }
+      .today-plan { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+      .today-next { border-left: 0; border-top: 1px solid var(--today-line); padding: 13px 0 0; }
       .overview-panel { padding: 14px; }
       .overview-summary { grid-template-columns: minmax(0, 1fr); gap: 8px; }
       #theme-label, #header-cloud-text, .header-search-label { display: none; }
@@ -1913,18 +1843,18 @@
   </div>
 
   <!-- ==================== MODAL: FIRST-LAUNCH ONBOARDING ==================== -->
-  <div id="onboardingModal" role="dialog" aria-modal="true" aria-label="Добро пожаловать в AURA" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
+  <div id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" aria-describedby="onboarding-description" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[26px] p-6 sm:p-7 border border-white/[0.14]">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5 sm:hidden"></div>
       <div class="w-12 h-12 rounded-[15px] bg-[#0A84FF] flex items-center justify-center text-white font-bold text-[24px] mb-4 shadow-lg">A</div>
-      <h2 class="text-[22px] font-bold text-white tracking-tight mb-1.5">Добро пожаловать в AURA</h2>
-      <p class="text-[13px] text-[#AEAEB2] leading-relaxed mb-5">
-        Личная система задач, привычек, финансов, целей и годовой аналитики. Работает офлайн и синхронизируется между телефоном и ПК.
+      <h2 id="onboarding-title" class="text-[22px] font-bold text-white tracking-tight mb-1.5">Спланируйте свой день</h2>
+      <p id="onboarding-description" class="text-[13px] text-[#AEAEB2] leading-relaxed mb-5">
+        Добавьте первую задачу, выберите главное и начните фокус-сессию. Для первого плана аккаунт не нужен.
       </p>
 
       <div class="space-y-2.5">
         <button type="button" onclick="completeOnboarding('clean')" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
-          Начать с чистого листа
+          Начать планировать
         </button>
         <button type="button" onclick="completeOnboarding('demo')" class="w-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white font-medium py-3 rounded-[14px] text-[14px] spring-tap">
           Посмотреть демо-пример
@@ -7056,27 +6986,66 @@
       return Number.isInteger(minutes) && minutes > 0 && minutes <= 1440 ? minutes : 0;
     }
 
-    function renderDailyPriorities(day) {
-      const pinned = getDailyPriorities(day);
-      const priorities = pinned.slice(0, DAILY_PRIORITY_LIMIT);
+    function renderDailyPriorities(priorities) {
+      if (!priorities.length) return '';
       const plannedMinutes = priorities.reduce((sum, task) => sum + getTaskEstimate(task), 0);
       return `
         <section class="overview-panel ios-card planning-panel" aria-labelledby="daily-priorities-heading">
           <div class="overview-panel-head">
             <div>
               <h2 id="daily-priorities-heading" class="text-[17px] font-semibold text-white">Главные задачи дня</h2>
-              ${priorities.length ? `<p class="planning-muted">Выполнено ${priorities.filter(task => task.completed).length} из ${priorities.length}${plannedMinutes ? ` · Оценка ${plannedMinutes} мин` : ''}</p>` : ''}
+              <p class="planning-muted">Выполнено ${priorities.filter(task => task.completed).length} из ${priorities.length}${plannedMinutes ? ` · Оценка ${plannedMinutes} мин` : ''}</p>
             </div>
-            <button type="button" class="workspace-secondary" onclick="openPlanning('priorities')">${priorities.length ? 'Изменить' : 'Выбрать задачи'}</button>
           </div>
-          ${priorities.length ? priorities.map(task => `
+          ${priorities.map(task => `
             <div class="planning-row">
               <button type="button" class="planning-item-title" onclick="openTaskDetail('${task.id}')">${escapeHTML(task.title)}</button>
               ${task.completed ? '<span class="planning-muted">Выполнено</span>' : `
                 <button type="button" class="workspace-secondary" onclick="startFocusOnTask('${task.id}')">Фокус</button>
               `}
             </div>
-          `).join('') : '<p class="planning-muted">Закрепите до трёх задач на сегодня.</p>'}
+          `).join('')}
+        </section>`;
+    }
+
+    function focusOverviewControl(id) {
+      const control = document.getElementById(id);
+      control?.scrollIntoView({ block: 'center' });
+      control?.focus({ preventScroll: true });
+    }
+
+    function renderTodayPlan(tasks, priorities) {
+      const nextPriority = priorities.find(task => !task.completed);
+      const nextTask = nextPriority || tasks.find(task => !task.completed);
+      const done = tasks.filter(task => task.completed).length;
+      const hasSession = focusState.running || getFocusElapsedMs() > 0;
+      const sessionTask = hasSession && state.tasks.find(task => task.id === focusState.linkedTaskId);
+      const featuredTask = hasSession ? sessionTask : nextTask;
+      const nextLabel = hasSession ? (focusState.running ? 'Фокус-сессия идёт' : 'Фокус-сессия на паузе')
+        : nextPriority ? 'Главная задача' : nextTask ? 'Следующая задача' : 'Что дальше?';
+
+      return `
+        <section class="today-plan" aria-labelledby="today-plan-heading">
+          <div>
+            <h2 id="today-plan-heading">Сегодня</h2>
+            <p>${tasks.length ? `Выполнено задач: ${done} из ${tasks.length}` : 'На сегодня пока нет задач.'}</p>
+            ${tasks.length ? `<progress value="${done}" max="${tasks.length}" aria-label="Прогресс задач на сегодня"></progress>` : ''}
+          </div>
+          <div class="today-next">
+            <h3>${nextLabel}</h3>
+            ${featuredTask ? `<button type="button" class="today-task" data-task-id="${escapeHTML(featuredTask.id)}" onclick="openTaskDetail(this.dataset.taskId)">${escapeHTML(featuredTask.title)}</button>` : ''}
+            ${!featuredTask && !hasSession ? `<p>${tasks.length ? 'Все задачи на сегодня выполнены.' : 'Добавьте задачу, с которой хотите начать день.'}</p>` : ''}
+            <div class="today-actions">
+              ${hasSession ? `
+                <button type="button" class="today-action" onclick="focusOverviewControl('overview-focus-timer')"><i data-lucide="timer" aria-hidden="true"></i> К таймеру</button>
+              ` : nextTask ? `
+                <button type="button" class="today-action" data-task-id="${escapeHTML(nextTask.id)}" onclick="if (startFocusOnTask(this.dataset.taskId)) focusOverviewControl('overview-focus-timer')"><i data-lucide="play" aria-hidden="true"></i> Начать фокус</button>
+              ` : `
+                <button type="button" class="today-action" onclick="focusOverviewControl('overview-quick-input')"><i data-lucide="plus" aria-hidden="true"></i> Добавить задачу</button>
+              `}
+              ${nextTask || priorities.length ? `<button type="button" class="today-plan-link" onclick="openPlanning('priorities')">${priorities.length ? 'Изменить приоритеты' : 'Выбрать приоритеты'}</button>` : ''}
+            </div>
+          </div>
         </section>`;
     }
 
@@ -7300,12 +7269,10 @@
       const today = getLocalDateStr();
       const curMonth = getMonthStr();
 
-      const todayTasks = state.tasks.filter(t => t.date === today);
-      const remainingToday = todayTasks.filter(t => !t.completed).length;
+      const todayTasks = state.tasks.filter(t => t.date === today).sort(compareTasksForPlanning);
+      const priorities = getDailyPriorities(today).slice(0, DAILY_PRIORITY_LIMIT);
       const inboxCount = state.tasks.filter(t => !t.completed && !t.date).length;
       const overdueCount = state.tasks.filter(t => !t.completed && t.date && t.date < today).length;
-      const doneToday = todayTasks.filter(t => t.completed).length;
-      const pctToday = todayTasks.length > 0 ? Math.round((doneToday / todayTasks.length) * 100) : 0;
 
       const { total: totalBalance } = getWalletBalances();
       const monthExpense = state.transactions
@@ -7323,23 +7290,12 @@
       const timerDisplay = formatTimerClock(getFocusDisplaySeconds());
 
       const openTasksForTimer = state.tasks.filter(t => !t.completed).slice(0, 12);
+      const linkedTask = state.tasks.find(task => task.id === focusState.linkedTaskId);
+      if (linkedTask && !openTasksForTimer.includes(linkedTask)) openTasksForTimer.push(linkedTask);
 
 
       return `
-        <section class="aura-day-hero overview-hero" aria-label="План на день">
-          <div class="aura-day-copy">
-            <h2>План на сегодня</h2>
-            <p>${!todayTasks.length ? 'Запланированных задач пока нет.' : remainingToday ? `Осталось ${remainingToday} из ${todayTasks.length}` : 'Все задачи на сегодня выполнены.'}</p>
-          </div>
-          ${todayTasks.length ? `
-            <div class="aura-hero-progress" role="img" aria-label="Выполнено задач ${doneToday} из ${todayTasks.length}">
-              <div class="aura-progress-ring" style="--progress:${pctToday * 3.6}deg" aria-hidden="true">
-                <span class="${pctToday >= 100 ? 'is-full' : ''}">${pctToday}<small>%</small></span>
-              </div>
-              <div aria-hidden="true"><strong>${doneToday} из ${todayTasks.length}</strong><small>выполнено</small></div>
-            </div>
-          ` : ''}
-        </section>
+        ${renderTodayPlan(todayTasks, priorities)}
 
         <!-- Quick-Add Task Bar with Notion Slash Commands (/) -->
         <div class="overview-quick relative z-20">
@@ -7369,7 +7325,7 @@
           </div>
         ` : ''}
 
-        ${renderDailyPriorities(today)}
+        ${renderDailyPriorities(priorities)}
         <div class="workspace-toolbar-actions planning-actions">
           <button type="button" class="workspace-secondary" onclick="openPlanning('week')">Обзор недели</button>
           ${inboxCount ? '<button type="button" class="workspace-secondary" onclick="openPlanning(\'inbox\')">Разобрать входящие</button>' : ''}
@@ -7386,7 +7342,7 @@
               <div class="py-10 text-center text-[13px] text-[#8E8E93]">На сегодня задач нет</div>
             ` : `
               <div class="space-y-2">
-                ${todayTasks.sort(compareTasksForPlanning).map(t => renderSwipeableTaskCard(t)).join('')}
+                ${todayTasks.map(t => renderSwipeableTaskCard(t)).join('')}
               </div>
             `}
           </div>
@@ -7469,10 +7425,10 @@
           </div>
 
           <!-- Interactive Focus Timer (5 cols) -->
-          <div class="stagger-item stagger-4 lg:col-span-5 ios-card rounded-[22px] p-5 flex flex-col justify-between">
+          <section id="overview-focus-timer" tabindex="-1" aria-labelledby="focus-session-heading" class="stagger-item stagger-4 lg:col-span-5 ios-card rounded-[22px] p-5 flex flex-col justify-between">
             <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-2 mb-2.5">
               <div class="flex items-center gap-2 shrink-0">
-                <span class="text-[15px] font-semibold text-white whitespace-nowrap">Фокус-сессия</span>
+                <h2 id="focus-session-heading" class="text-[15px] font-semibold text-white whitespace-nowrap">Фокус-сессия</h2>
                 <button onclick="toggleFocusSound()" title="${focusState.soundEnabled ? 'Звук сигнала включён' : 'Звук сигнала выключен'}" class="w-6 h-6 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#AEAEB2] hover:text-white spring-tap shrink-0">
                   <i data-lucide="${focusState.soundEnabled ? 'volume-2' : 'volume-x'}" class="w-3.5 h-3.5"></i>
                 </button>
@@ -7508,11 +7464,11 @@
               </div>
             </div>
 
-            <select onchange="focusState.linkedTaskId=this.value; persistFocusState();" class="w-full bg-[#2C2C2E]/80 rounded-[11px] px-3 py-2 text-[12px] text-[#E5E5EA] focus:outline-none mt-1">
+            <select id="focus-linked-task" aria-label="Задача фокус-сессии" onchange="setOverviewFocusTask(this.value)" class="w-full bg-[#2C2C2E]/80 rounded-[11px] px-3 py-2 text-[12px] text-[#E5E5EA] focus:outline-none mt-1">
               <option value="">Без привязки к задаче</option>
               ${openTasksForTimer.map(t => `<option value="${t.id}" ${focusState.linkedTaskId === t.id ? 'selected' : ''}>${escapeHTML(t.title)}</option>`).join('')}
             </select>
-          </div>
+          </section>
         </div>
 
 
@@ -9151,6 +9107,13 @@
       persistFocusState();
       updateFocusSideLabel();
       renderCurrentView(false);
+    }
+
+    function setOverviewFocusTask(taskId) {
+      focusState.linkedTaskId = taskId;
+      persistFocusState();
+      renderCurrentView(false);
+      document.getElementById('focus-linked-task')?.focus({ preventScroll: true });
     }
 
     function toggleFocusSound() {
@@ -10981,14 +10944,15 @@
     function startFocusOnTask(taskId) {
       if ((focusState.running || getFocusElapsedMs() > 0) && focusState.linkedTaskId !== taskId) {
         showToast('Сначала завершите текущую фокус-сессию', 'orange');
-        return;
+        return false;
       }
       focusState.linkedTaskId = taskId;
       persistFocusState();
       closeModal('taskDetailModal');
       if (!focusState.running) toggleFocusTimer();
-      switchTab('overview');
+      if (activeTab !== 'overview') switchTab('overview');
       showToast('Фокус-таймер запущен для задачи', 'green');
+      return true;
     }
 
     function updateTaskField(taskId, field, value) {
@@ -12690,8 +12654,8 @@
         safeStorageSet(STORAGE_KEY, JSON.stringify(state));
         updateNavBadges();
         updateCloudUI();
-        renderCurrentView(true);
-        showToast('Готово! Чистый профиль создан', 'green');
+        renderCurrentView(false);
+        requestAnimationFrame(() => focusOverviewControl('overview-quick-input'));
       } else if (choice === 'signin') {
         state = normalizeState({ isDemo: false, lastModified: 0 });
         safeStorageSet(STORAGE_KEY, JSON.stringify(state));
