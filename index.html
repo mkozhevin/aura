@@ -682,18 +682,6 @@
       min-width: 0;
       overflow-wrap: anywhere;
     }
-    @media (max-width: 639px) {
-      #f-task-date {
-        display: block;
-        min-width: 0;
-        max-width: 100%;
-        min-height: 36px;
-      }
-      #f-task-date::-webkit-date-and-time-value {
-        min-width: 0;
-        text-align: left;
-      }
-    }
     .cmd-item.is-selected {
       background-color: var(--surface-hover) !important;
       outline: 1px solid var(--border-strong);
@@ -1406,8 +1394,6 @@
     .workspace-select option { color: var(--ink); background: var(--surface); }
     .workspace-toolbar :focus-visible, .workspace-list-heading :focus-visible, .workspace-select:focus-visible { outline: 2px solid #0A84FF; outline-offset: 2px; }
     @media (max-width: 639px) {
-      .task-modes { width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .task-modes button { display: flex; justify-content: center; align-items: center; min-height: 40px; }
       .workspace-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .task-filter-bar { grid-template-columns: minmax(0, 1fr) minmax(0, 118px); }
       .task-calendar-head button { min-height: 40px; }
@@ -1436,6 +1422,64 @@
     .planning-sheet button:disabled { opacity: 0.45; }
     @media (max-width: 639px) {
       .planning-sheet { border-radius: 22px 22px 0 0; }
+    }
+
+    .task-modes { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+    .task-mode {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 40px;
+      min-width: 0;
+      padding: 6px 10px;
+      border: 1px solid transparent;
+      border-radius: 12px;
+      color: var(--ink-secondary);
+      font-size: 13px;
+      font-weight: 600;
+      overflow-wrap: anywhere;
+      transition: background-color 0.18s, color 0.18s;
+    }
+    .task-mode:hover { color: var(--ink); background: var(--surface-subtle); }
+    .task-mode[aria-pressed="true"] {
+      color: var(--ink);
+      background: var(--surface-elevated);
+      border-color: var(--border-strong);
+    }
+    .task-mode-icon { display: inline-flex; flex: none; }
+    .task-mode-icon svg { width: 16px; height: 16px; }
+    .task-mode-count {
+      padding: 1px 5px;
+      border-radius: 7px;
+      background: var(--surface-subtle);
+      color: var(--ink-secondary);
+      font-size: 10px;
+      line-height: 14px;
+    }
+
+    .task-schedule { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .task-schedule > div { min-width: 0; }
+    .task-schedule input {
+      display: block;
+      box-sizing: border-box;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      min-height: 42px;
+    }
+    .task-schedule input[type="date"]::-webkit-date-and-time-value {
+      min-width: 0;
+      margin: 0;
+      text-align: left;
+    }
+    @media (max-width: 639px) {
+      .task-toolbar { row-gap: 10px; }
+      .task-modes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); width: 100%; }
+      .task-mode { position: relative; flex-direction: column; justify-content: flex-start; gap: 4px; min-height: 52px; padding: 7px 2px; font-size: 11px; }
+      .task-mode-count { position: absolute; top: 3px; inset-inline-end: 3px; }
+      .task-schedule { grid-template-columns: minmax(0, 1fr); }
+      .task-schedule input { min-height: 44px; }
     }
 </style>
 </head>
@@ -7543,23 +7587,20 @@
       const categories = ['all', ...getAllTaskCategories()];
 
       return `
-        <!-- Mode Switcher Tabs -->
-        <div class="workspace-toolbar">
-          <div class="workspace-segments task-modes" role="group" aria-label="Списки задач">
-            <button onclick="setTaskMode('date')" aria-pressed="${taskMode === 'date'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'date' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
-              По дате
-            </button>
-            <button onclick="setTaskMode('backlog')" aria-pressed="${taskMode === 'backlog'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'backlog' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
-              <span>Входящие</span>
-              <span class="text-[10px] font-mono px-1.5 py-0.2 rounded-full bg-white/[0.08]">${backlogTasks.length}</span>
-            </button>
-            <button onclick="setTaskMode('overdue')" aria-pressed="${taskMode === 'overdue'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors flex items-center gap-1 sm:gap-1.5 ${taskMode === 'overdue' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
-              <span>Просрочено</span>
-              ${overdueTasks.length > 0 ? `<span class="text-[10px] font-mono px-1.5 rounded-full bg-[#FF453A]/20 text-[#FF453A]">${overdueTasks.length}</span>` : ''}
-            </button>
-            <button onclick="setTaskMode('archive')" aria-pressed="${taskMode === 'archive'}" class="shrink-0 whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-[10px] text-[11.5px] sm:text-[12px] font-semibold transition-colors ${taskMode === 'archive' ? 'bg-[#2C2C2E] text-white' : 'text-[#8E8E93] hover:text-white'}">
-              Выполнено (${archiveTasks.length})
-            </button>
+        <div class="workspace-toolbar task-toolbar">
+          <div class="task-modes" role="group" aria-label="Списки задач">
+            ${[
+              ['date', 'По дате', 'calendar-days', 0],
+              ['backlog', 'Входящие', 'inbox', backlogTasks.length],
+              ['overdue', 'Просрочено', 'clock', overdueTasks.length],
+              ['archive', 'Выполнено', 'circle-check', archiveTasks.length]
+            ].map(([mode, label, icon, count]) => `
+              <button type="button" class="task-mode spring-tap" data-task-mode="${mode}"
+                aria-pressed="${taskMode === mode}" onclick="setTaskMode('${mode}')">
+                <span class="task-mode-icon" aria-hidden="true"><i data-lucide="${icon}"></i></span>
+                <span>${label}</span>
+                ${count ? `<span class="task-mode-count">${count}</span>` : ''}
+              </button>`).join('')}
           </div>
 
           <button onclick="openCreateModal('task')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
@@ -8991,8 +9032,10 @@
     }
 
     function setTaskMode(mode) {
+      const wasFocused = Boolean(document.activeElement?.dataset.taskMode);
       taskMode = mode;
       renderCurrentView();
+      if (wasFocused) document.querySelector('.task-mode[aria-pressed="true"]')?.focus({ preventScroll: true });
     }
 
     function shiftSelectedDate(days) {
@@ -10174,14 +10217,14 @@
               <input id="f-task-title" required type="text" placeholder="Что нужно сделать?"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none" />
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div class="min-w-0">
-                <label class="block text-[12px] text-[#8E8E93] mb-1">Дата (пусто = Входящие)</label>
+            <div class="task-schedule">
+              <div>
+                <label for="f-task-date" class="block text-[12px] text-[#8E8E93] mb-1">Дата (пусто = Входящие)</label>
                 <input id="f-task-date" type="date" value="${defDate}"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
               </div>
-              <div class="min-w-0">
-                <label class="block text-[12px] text-[#8E8E93] mb-1">Время (24ч)</label>
+              <div>
+                <label for="f-task-time" class="block text-[12px] text-[#8E8E93] mb-1">Время (24ч)</label>
                 <input id="f-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                   oninput="formatTime24Input(this)"
                   onblur="if (!validateTimeField(this)) this.reportValidity()"
@@ -10657,15 +10700,15 @@
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[15px] font-semibold text-white focus:outline-none" />
           </div>
 
-          <div class="grid grid-cols-2 gap-3">
+          <div class="task-schedule">
             <div>
-              <label class="block text-[11px] text-[#8E8E93] mb-1">Дата</label>
-              <input type="date" value="${t.date || ''}" onchange="updateTaskField('${t.id}', 'date', this.value)"
+              <label for="detail-task-date" class="block text-[11px] text-[#8E8E93] mb-1">Дата</label>
+              <input id="detail-task-date" type="date" value="${escapeHTML(t.date || '')}" onchange="updateTaskField('${t.id}', 'date', this.value)"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none" />
             </div>
             <div>
-              <label class="block text-[11px] text-[#8E8E93] mb-1">Время (24ч)</label>
-              <input type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
+              <label for="detail-task-time" class="block text-[11px] text-[#8E8E93] mb-1">Время (24ч)</label>
+              <input id="detail-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                 value="${escapeHTML(normalizeTime24(t.time || '', ''))}"
                 oninput="formatTime24Input(this)"
                 onchange="if (validateTimeField(this)) updateTaskField('${t.id}', 'time', this.value); else this.reportValidity()"
