@@ -1,12 +1,12 @@
 {
   "name": "AURA — Личный планер",
   "short_name": "AURA",
-  "description": "Задачи, привычки, финансы, цели, фокус-таймер и аналитика в одном приложении.",
+  "description": "Выберите главные задачи дня, выделите время на фокус и подведите итог.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#09090B",
-  "theme_color": "#09090B",
+  "background_color": "#171815",
+  "theme_color": "#171815",
   "orientation": "any",
   "icons": [
     {

@@ -1,13 +1,12 @@
-const CACHE_NAME = 'aura-lifeos-v67';
+const CACHE_NAME = 'aura-lifeos-v68';
 const CORE_ASSETS = [
-  './index.html', './manifest.json', './favicon.svg',
+  './index.html', './tailwind.css', './aura.css', './day.js', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
 ];
 const EXTERNAL_ASSETS = [
-  { url: 'https://cdn.tailwindcss.com/3.4.17', mode: 'no-cors' },
   { url: 'https://unpkg.com/lucide@0.468.0', mode: 'no-cors' },
   { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0', mode: 'no-cors' },
-  { url: 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap', mode: 'cors' }
+  { url: 'https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap', mode: 'cors' }
 ];
 
 self.addEventListener('install', (event) => {
@@ -17,11 +16,10 @@ self.addEventListener('install', (event) => {
     await Promise.all(CORE_ASSETS.map(async (assetUrl) => {
       const req = new Request(assetUrl, { cache: 'reload' });
       const res = await fetch(req);
-      if (res && res.ok) {
-        await cache.put(assetUrl, res.clone());
-        if (assetUrl === './index.html') {
-          await cache.put('./', res.clone());
-        }
+      if (!res.ok) throw new Error(`Could not cache Aura asset: ${assetUrl}`);
+      await cache.put(assetUrl, res.clone());
+      if (assetUrl === './index.html') {
+        await cache.put('./', res.clone());
       }
     }));
     await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
@@ -90,14 +88,19 @@ self.addEventListener('fetch', (event) => {
   }
 
   event.respondWith((async () => {
-    const cached = await caches.match(request, { ignoreSearch: true });
-    if (cached) return cached;
+    const cache = await caches.open(CACHE_NAME);
+    const cached = await cache.match(request);
+    const isAppCode = request.destination === 'script' || request.destination === 'style';
+    if (cached && !isAppCode) return cached;
     try {
       const response = await fetch(request);
-      if (response && response.ok) (await caches.open(CACHE_NAME)).put(request, response.clone()).catch(() => {});
-      return response;
+      if (response.ok) {
+        await cache.put(request, response.clone()).catch(() => {});
+        return response;
+      }
+      return cached || response;
     } catch (error) {
-      return Response.error();
+      return cached || Response.error();
     }
   })());
 });
