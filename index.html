@@ -29,7 +29,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="color-scheme" content="dark light" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="AURA" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta id="meta-theme-color" name="theme-color" content="#171815" />
@@ -374,17 +374,6 @@
       background-color: rgba(20, 20, 19, 0.09) !important;
     }
 
-    /* Toast & Dynamic Focus Island stay crisp inverted */
-    #toast-stack .ios-glass,
-    #dynamic-focus-island {
-      background-color: #141416 !important;
-      border-color: rgba(255, 255, 255, 0.12) !important;
-      color: #FFFFFF !important;
-      box-shadow: var(--shadow-float);
-    }
-    #toast-stack .text-white,
-    #dynamic-focus-island .text-white { color: #FFFFFF !important; }
-
     /* Unified Insight & Section Intro Strips (Tasks, Habits, Finance, Goals, Analytics) */
     .atelier-insight-grid {
       display: grid;
@@ -504,23 +493,6 @@
     }
     .atelier-finance-net strong {
       font-size: 15px;
-    }
-    body.focus-island-active #toast-stack {
-      transform: translate(-50%, 48px);
-      transition: transform 0.24s var(--spring);
-    }
-    #toast-stack {
-      transition: transform 0.24s var(--spring);
-    }
-    #toast-stack {
-      padding-inline: max(16px, env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-    }
-    #toast-stack > .ios-glass {
-      max-width: 100%;
-    }
-    #toast-stack .toast-message {
-      min-width: 0;
-      overflow-wrap: anywhere;
     }
     .cmd-item.is-selected {
       background-color: var(--surface-hover) !important;
@@ -674,9 +646,6 @@
 
     /* Floating Glass Mobile Dock */
     #mobile-floating-dock {
-      left: 12px;
-      right: 12px;
-      bottom: max(12px, env(safe-area-inset-bottom));
       border-radius: 22px;
       border: 1px solid var(--border-strong);
       box-shadow: var(--shadow-float), var(--specular);
@@ -818,45 +787,6 @@
       filter: drop-shadow(0 0 14px rgba(100, 210, 255, 0.45));
     }
 
-    /* Mobile Safe-Area Floating Reminder Banner (clears iPhone Dynamic Island & Status Bar) */
-    @keyframes reminderBannerIn {
-      from { opacity: 0; transform: translate3d(0, -14px, 0) scale(0.98); }
-      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
-    }
-    #aura-reminder-banner {
-      top: calc(env(safe-area-inset-top, 0px) + 12px);
-      left: max(12px, env(safe-area-inset-left, 0px));
-      right: max(12px, env(safe-area-inset-right, 0px));
-      background-color: #18181C;
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.62), 0 4px 14px rgba(0, 0, 0, 0.35);
-      animation: reminderBannerIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      touch-action: pan-y;
-      overflow-wrap: anywhere;
-    }
-    html[data-theme="paper"] #aura-reminder-banner {
-      background-color: #FFFFFF;
-      border-color: rgba(20, 20, 19, 0.14);
-      box-shadow: 0 18px 44px rgba(20, 20, 19, 0.18), 0 4px 12px rgba(20, 20, 19, 0.08);
-    }
-    @media (min-width: 640px) {
-      #aura-reminder-banner {
-        top: 20px;
-        left: auto;
-        right: 20px;
-        width: 384px;
-      }
-    }
-    @media (max-width: 639px) {
-      #notificationsModal > .sheet-animate,
-      #streakModal > .sheet-animate,
-      #cloudModal > .sheet-animate,
-      #createModal > .sheet-animate,
-      #taskDetailModal > .sheet-animate {
-        max-height: calc(100dvh - env(safe-area-inset-top, 0px) - 22px) !important;
-      }
-    }
-
     /* Unified Select Dropdown Chevron & Padding */
     select {
       -webkit-appearance: none;
@@ -957,30 +887,6 @@
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
 
-    /* iOS Standalone PWA Safe-Area */
-    .ios-safe-top-bar {
-      position: fixed;
-      top: 0;
-      left: 0;
-      right: 0;
-      height: env(safe-area-inset-top, 0px);
-      background-color: var(--canvas);
-      z-index: 45;
-      pointer-events: none;
-    }
-    .ios-main-wrap {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 18px);
-      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 104px);
-    }
-    @media (min-width: 1024px) {
-      .ios-main-wrap { padding-top: max(26px, calc(env(safe-area-inset-top, 0px) + 18px)); padding-bottom: 48px; }
-    }
-    @media (display-mode: standalone) and (max-width: 1023px) {
-      .ios-main-wrap { padding-top: max(62px, calc(env(safe-area-inset-top, 0px) + 20px)); }
-      #toast-stack { top: max(58px, calc(env(safe-area-inset-top, 0px) + 12px)) !important; }
-      #dynamic-focus-island { top: max(56px, calc(env(safe-area-inset-top, 0px) + 10px)) !important; }
-    }
-
     /* Responsive Polish */
     #view-root, #view-root > *, .ios-main-wrap, header { min-width: 0; }
     img, svg, canvas, video { max-width: 100%; }
@@ -1001,7 +907,6 @@
       .atelier-analytics-mark { display: none; }
     }
     @media (max-width: 639px) {
-      .ios-main-wrap { padding-left: 14px !important; padding-right: 14px !important; }
       #view-root .grid-cols-3,
       #view-root .grid-cols-4,
       #view-root .atelier-insight-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
@@ -1009,7 +914,6 @@
       #view-root input, #view-root select, #view-root textarea { max-width: 100%; }
     }
     @media (max-width: 370px) {
-      .ios-main-wrap { padding-left: 12px !important; padding-right: 12px !important; }
       #mobile-nav-grid button span { font-size: 9px; }
       .atelier-finance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .atelier-finance-net { grid-column: 1 / -1; }
@@ -1284,18 +1188,6 @@
 </head>
 <body class="selection:bg-[#3B82F6]/25">
 
-  <!-- iOS Status Bar Safe-Area Cap -->
-  <div class="ios-safe-top-bar" aria-hidden="true"></div>
-
-  <!-- Dynamic Focus Island (Appears when Focus Timer runs) -->
-  <div id="dynamic-focus-island" style="top: calc(env(safe-area-inset-top, 0px) + 12px);" class="hidden fixed left-1/2 -translate-x-1/2 z-[65] ios-glass border border-white/[0.15] rounded-full px-4 py-1.5 shadow-2xl flex items-center gap-3 sheet-animate">
-    <span class="w-2 h-2 rounded-full bg-[#30D158] animate-pulse"></span>
-    <span class="text-[11px] font-medium text-[#AEAEB2] hidden sm:inline">Фокус</span>
-    <span id="island-timer-clock" class="font-mono text-[13px] font-bold text-white">25:00</span>
-    <button onclick="toggleFocusTimer()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white spring-tap">Пауза</button>
-    <button onclick="finishFocusSession()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#30D158] text-black spring-tap">Готово</button>
-  </div>
-
   <div id="app-shell" class="relative z-10 flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
 
     <!-- ==================== DESKTOP SIDEBAR (macOS / Notion Style) ==================== -->
@@ -1494,7 +1386,7 @@
     </main>
 
     <!-- ==================== MOBILE BOTTOM TAB BAR (iOS 18 Style) ==================== -->
-    <nav id="mobile-floating-dock" aria-label="Основная навигация" class="lg:hidden fixed z-40 ios-glass">
+    <nav id="mobile-floating-dock" aria-label="Основная навигация" class="lg:hidden fixed z-40">
       <div class="relative grid grid-cols-6 max-w-lg mx-auto" id="mobile-nav-grid">
         <div id="mobile-nav-pill" class="nav-pill-bg absolute top-0.5 bottom-0.5 rounded-[14px] bg-white/[0.1] pointer-events-none"></div>
         <button data-tab="overview" aria-label="Сегодня" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
@@ -1529,12 +1421,21 @@
 
   </div>
 
-  <!-- TOAST NOTIFICATION STACK -->
-  <div id="toast-stack" style="top: calc(env(safe-area-inset-top, 0px) + 14px);" class="fixed left-1/2 -translate-x-1/2 z-[70] flex flex-col items-center gap-2 pointer-events-none w-full max-w-sm px-4"></div>
+  <div id="aura-feedback">
+    <div id="aura-reminder-banner" role="alert" class="hidden aura-feedback-card rounded-[20px] p-4"></div>
+    <div id="dynamic-focus-island" class="hidden aura-feedback-card border border-white/[0.15] rounded-full px-4 py-1.5 flex items-center gap-3">
+    <span class="w-2 h-2 rounded-full bg-[#30D158] animate-pulse"></span>
+    <span class="text-[11px] font-medium text-[#AEAEB2] hidden sm:inline">Фокус</span>
+    <span id="island-timer-clock" class="font-mono text-[13px] font-bold text-white">25:00</span>
+    <button onclick="toggleFocusTimer()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white spring-tap">Пауза</button>
+    <button onclick="finishFocusSession()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#30D158] text-black spring-tap">Готово</button>
+  </div>
+    <div id="toast-stack"></div>
+  </div>
   <div id="aura-live-region" class="aura-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
   <!-- ==================== MODAL: COMMAND PALETTE (Cmd/Ctrl + K) ==================== -->
-  <div id="cmdModal" role="dialog" aria-modal="true" aria-label="Поиск и команды" style="padding-top: max(10vh, calc(env(safe-area-inset-top, 0px) + 20px));" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
+  <div id="cmdModal" role="dialog" aria-modal="true" aria-label="Поиск и команды" class="hidden fixed inset-0 z-[60] flex items-start justify-center bg-black/80 backdrop-blur-md px-4" onclick="closeOnBackdrop(event, 'cmdModal')">
     <div class="ios-card sheet-animate w-full max-w-lg rounded-[22px] overflow-hidden shadow-2xl border border-white/[0.12]">
       <div class="flex items-center gap-3 px-4 py-3.5 border-b border-white/[0.08]">
         <i data-lucide="search" class="w-4 h-4 text-[#0A84FF]"></i>
@@ -1654,7 +1555,6 @@
   </div>
 
   <!-- Floating Interactive Reminder Banner -->
-  <div id="aura-reminder-banner" role="alert" aria-live="polite" class="hidden fixed z-[92] rounded-[20px] p-4"></div>
 
   <!-- ==================== OVERLAY: IPHONE-STYLE PIN LOCK & SETUP ==================== -->
   <div id="app-lock-overlay" role="dialog" aria-modal="true" aria-labelledby="app-lock-title"
@@ -5213,7 +5113,7 @@
             <i data-lucide="${iconName}" class="w-4 h-4"></i>
           </div>
           <div class="min-w-0 flex-1">
-            <div class="flex items-center justify-between gap-2">
+            <div class="reminder-banner-head flex items-center justify-between gap-2">
               <span class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93]">${kindLabel}</span>
               <button type="button" onclick="dismissReminderBanner()" aria-label="Скрыть" class="shrink-0 text-[#8E8E93] hover:text-white p-0.5">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
@@ -5221,7 +5121,7 @@
             </div>
             <div class="text-[14px] font-semibold text-white leading-snug break-words mt-0.5">${escapeHTML(item.title)}</div>
             <div class="text-[12px] text-[#AEAEB2] leading-snug mt-0.5">${escapeHTML(item.body)}</div>
-            <div class="flex flex-wrap items-center gap-2 mt-2.5">
+            <div class="aura-reminder-actions flex flex-wrap items-center gap-2 mt-2.5">
               ${isTask && item.refId ? `
                 <button type="button" onclick="completeTaskFromReminder('${item.refId}', '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#30D158] text-black text-[11px] font-semibold spring-tap">Готово</button>
                 <button type="button" onclick="snoozeTaskReminder('${item.refId}', 15, '${item.id}')" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">+15 мин</button>
@@ -5260,16 +5160,16 @@
       }
       if (!el.dataset.swipeDismissBound) {
         el.dataset.swipeDismissBound = '1';
-        let bStartY = 0;
+        let bStartY = null;
         let bDeltaY = 0;
         el.addEventListener('touchstart', (e) => {
-          if (!e.touches || e.touches.length !== 1) return;
+          if (e.touches.length !== 1 || !e.target.closest('.reminder-banner-head') || e.target.closest('button')) return;
           bStartY = e.touches[0].clientY;
           bDeltaY = 0;
           el.style.transition = 'none';
         }, { passive: true });
         el.addEventListener('touchmove', (e) => {
-          if (!e.touches || e.touches.length !== 1) return;
+          if (e.touches.length !== 1 || bStartY === null) return;
           bDeltaY = e.touches[0].clientY - bStartY;
           if (bDeltaY < 0) {
             el.style.transform = `translate3d(0, ${Math.max(-90, bDeltaY)}px, 0)`;
@@ -5277,6 +5177,8 @@
           }
         }, { passive: true });
         el.addEventListener('touchend', () => {
+          if (bStartY === null) return;
+          bStartY = null;
           el.style.transition = 'transform 0.2s ease, opacity 0.2s ease';
           if (bDeltaY < -32) {
             dismissReminderBanner();
@@ -5286,6 +5188,11 @@
             el.style.transform = 'translate3d(0, 0, 0)';
             el.style.opacity = '1';
           }
+        }, { passive: true });
+        el.addEventListener('touchcancel', () => {
+          bStartY = null;
+          el.style.transform = '';
+          el.style.opacity = '';
         }, { passive: true });
       }
       if (reminderBannerTimer) clearTimeout(reminderBannerTimer);
@@ -6124,6 +6031,24 @@
       showToast('Действие отменено', 'green');
     }
 
+    if (window.visualViewport) {
+      const viewport = window.visualViewport;
+      const updateKeyboardInset = () => {
+        const input = document.activeElement;
+        const editing = input?.matches('textarea, input:not([type]), input:is([type="text"], [type="search"], [type="email"], [type="password"], [type="number"], [type="tel"], [type="url"]), [contenteditable="true"]');
+        const inset = editing && viewport.scale === 1
+          ? Math.max(0, window.innerHeight - viewport.height - viewport.offsetTop)
+          : 0;
+        const keyboardOpen = inset >= 120;
+        document.documentElement.style.setProperty('--aura-keyboard-inset', keyboardOpen ? `${Math.round(inset)}px` : '0px');
+        document.documentElement.classList.toggle('aura-keyboard-open', keyboardOpen);
+      };
+      viewport.addEventListener('resize', updateKeyboardInset);
+      viewport.addEventListener('scroll', updateKeyboardInset);
+      document.addEventListener('focusin', updateKeyboardInset);
+      document.addEventListener('focusout', () => requestAnimationFrame(updateKeyboardInset));
+    }
+
     function showToast(message, tone = 'blue', withUndo = false) {
       const stack = document.getElementById('toast-stack');
       if (!stack) return;
@@ -6131,11 +6056,12 @@
       if (liveRegion) liveRegion.textContent = String(message || '');
       const el = document.createElement('div');
       const dotColor = tone === 'green' ? 'bg-[#30D158]' : tone === 'red' ? 'bg-[#FF453A]' : tone === 'orange' ? 'bg-[#FF9F0A]' : 'bg-[#0A84FF]';
-      el.className = 'pointer-events-auto ios-glass border px-4 py-2.5 rounded-full text-[13px] font-medium text-white flex items-center gap-2.5 shadow-2xl sheet-animate';
+      el.className = 'aura-feedback-card aura-toast flex items-center gap-2.5';
       el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColor} shrink-0"></span><span class="toast-message">${escapeHTML(message)}</span>${
-        withUndo ? `<button type="button" onclick="performUndo(); this.closest('.ios-glass').remove();" class="ml-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-[#0A84FF] shrink-0 spring-tap">Отменить</button>` : ''
+        withUndo ? `<button type="button" onclick="performUndo(); this.closest('.aura-toast').remove();" class="ml-1 px-2.5 py-0.5 rounded-full bg-white/15 hover:bg-white/25 text-[11px] font-semibold text-[#0A84FF] shrink-0 spring-tap">Отменить</button>` : ''
       }`;
       stack.appendChild(el);
+      stack.scrollTop = stack.scrollHeight;
       const ttl = withUndo ? 4500 : 2500;
       setTimeout(() => {
         if (!el.isConnected) return;
@@ -8959,7 +8885,6 @@
         islandClock.textContent = t;
         island.classList.toggle('hidden', !focusState.running);
       }
-      document.body.classList.toggle('focus-island-active', Boolean(focusState.running));
     }
 
     // Heatmap Day Inspector (Mobile-friendly tap to inspect any date)
