@@ -2524,12 +2524,22 @@
           const remoteReviewTs = Number(rEntry.reviewChangedAt) || 0;
           const reviewChangedAt = Math.max(localReviewTs, remoteReviewTs);
           const lastReview = reviewChangedAt ? (localReviewTs >= remoteReviewTs ? lEntry : rEntry) : primary;
+          const localScheduleTs = Number(lEntry.scheduleChangedAt) || 0;
+          const remoteScheduleTs = Number(rEntry.scheduleChangedAt) || 0;
+          const scheduleChangedAt = Math.max(localScheduleTs, remoteScheduleTs);
+          const scheduleEntry = localScheduleTs >= remoteScheduleTs ? lEntry : rEntry;
+          const localWeekTs = Number(lEntry.weekReviewChangedAt) || 0;
+          const remoteWeekTs = Number(rEntry.weekReviewChangedAt) || 0;
+          const weekReviewChangedAt = Math.max(localWeekTs, remoteWeekTs);
+          const weekEntry = localWeekTs >= remoteWeekTs ? lEntry : rEntry;
           mergedCheckins[dateKey] = {
             energy: lastReview.energy ?? secondary.energy ?? 0,
             note: lastReview.note ?? secondary.note ?? '',
             ...(planChangedAt ? { planMinutes: getDayMinutes(lastPlan.planMinutes), planChangedAt } : {}),
             ...(reviewedAt ? { reviewedAt } : {}),
-            ...(reviewChangedAt ? { reviewChangedAt } : {})
+            ...(reviewChangedAt ? { reviewChangedAt } : {}),
+            ...(scheduleChangedAt ? { schedule: getDaySchedule(scheduleEntry.schedule), scheduleChangedAt } : {}),
+            ...(weekReviewChangedAt ? { weekReview: String(weekEntry.weekReview || '').slice(0, 1000), weekReviewChangedAt } : {})
           };
           mergedCheckinMeta[dateKey] = maxMeta;
         }
@@ -3666,10 +3676,17 @@
       }
     }
 
-    function computeNextRecurrence(currentDateStr, rule, currentStep = 0) {
+    function computeNextRecurrence(currentDateStr, rule, currentStep = 0, days = [], anchorDay = 0) {
       const baseStr = currentDateStr || getLocalDateStr();
       const base = parseLocalDate(baseStr);
       if (rule === 'daily') return { date: offsetLocalDateStr(1, baseStr), nextStep: 0 };
+      if (rule === 'selectedDays') {
+        for (let offset = 1; offset <= 7; offset++) {
+          const date = offsetLocalDateStr(offset, baseStr);
+          if (days.includes(parseLocalDate(date).getDay())) return { date, nextStep: 0 };
+        }
+        return null;
+      }
       if (rule === 'weekdays') {
         let next = offsetLocalDateStr(1, baseStr);
         let wd = parseLocalDate(next).getDay();
@@ -3690,7 +3707,7 @@
       if (rule === 'monthly') {
         const targetMonth = new Date(base.getFullYear(), base.getMonth() + 1, 1, 12, 0, 0);
         const lastDay = new Date(targetMonth.getFullYear(), targetMonth.getMonth() + 1, 0).getDate();
-        const d = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(base.getDate(), lastDay), 12, 0, 0);
+        const d = new Date(targetMonth.getFullYear(), targetMonth.getMonth(), Math.min(anchorDay || base.getDate(), lastDay), 12, 0, 0);
         return { date: getLocalDateStr(d), nextStep: 0 };
       }
       return null;
@@ -3702,8 +3719,93 @@
       weekdays: 'По будням',
       '2on2off': 'График 2/2 (2 раб. / 2 вых.)',
       weekly: 'Каждую неделю',
+      selectedDays: 'По выбранным дням',
       monthly: 'Каждый месяц'
     };
+
+    const RECURRENCE_DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+    function getRecurrenceDays(days) {
+      return Array.isArray(days) ? [...new Set(days.filter(day => Number.isInteger(day) && day >= 0 && day <= 6))] : [];
+    }
+
+    function renderRecurrenceFields(prefix, task = {}) {
+      const rule = task.recurrence || 'none';
+      const days = getRecurrenceDays(task.recurrenceDays);
+      return `
+        <div class="recurrence-fields">
+          <label for="${prefix}-rec" class="recurrence-label">Повторение</label>
+          <select id="${prefix}-rec" name="recurrence" class="workspace-select"
+            onchange="updateRecurrenceControls(this.closest('.recurrence-fields'))">
+            ${Object.entries(RECURRENCE_LABELS).map(([key, label]) => `<option value="${key}" ${rule === key ? 'selected' : ''}>${label}</option>`).join('')}
+          </select>
+          <fieldset class="recurrence-weekdays" ${rule === 'selectedDays' ? '' : 'hidden'}>
+            <legend class="recurrence-label">Дни недели</legend>
+            <div class="recurrence-weekday-grid">
+              ${RECURRENCE_DAYS.map((label, index) => {
+                const day = (index + 1) % 7;
+                return `<label><input type="checkbox" name="recurrenceDay" value="${day}" ${days.includes(day) ? 'checked' : ''}><span>${label}</span></label>`;
+              }).join('')}
+            </div>
+          </fieldset>
+          <label class="recurrence-label recurrence-end" ${rule === 'none' ? 'hidden' : ''}>
+            Повторять до
+            <input type="date" name="recurrenceUntil" class="workspace-select" value="${escapeHTML(task.recurrenceUntil || '')}">
+          </label>
+          <p class="recurrence-hint planning-muted" ${rule === 'none' ? 'hidden' : ''}>Следующая задача появится после завершения текущей. Без даты окончания повтор продолжается.</p>
+        </div>`;
+    }
+
+    function updateRecurrenceControls(container) {
+      const rule = container.querySelector('[name="recurrence"]').value;
+      container.querySelector('.recurrence-weekdays').hidden = rule !== 'selectedDays';
+      container.querySelector('.recurrence-end').hidden = rule === 'none';
+      container.querySelector('.recurrence-hint').hidden = rule === 'none';
+    }
+
+    function readTaskRecurrence(container, date, alignStart = false) {
+      const recurrence = container.querySelector('[name="recurrence"]').value;
+      const recurrenceDays = recurrence === 'selectedDays'
+        ? [...container.querySelectorAll('[name="recurrenceDay"]:checked')].map(input => Number(input.value))
+        : [];
+      const recurrenceUntil = recurrence === 'none' ? '' : container.querySelector('[name="recurrenceUntil"]').value;
+      let problem = '';
+      if (recurrence !== 'none' && !date) problem = 'Укажите дату первой задачи с повтором.';
+      else if (recurrence === 'selectedDays' && !recurrenceDays.length) problem = 'Выберите хотя бы один день недели.';
+      if (!problem && alignStart && recurrence === 'selectedDays' && !recurrenceDays.includes(parseLocalDate(date).getDay())) {
+        date = computeNextRecurrence(date, recurrence, 0, recurrenceDays).date;
+      }
+      if (!problem && recurrenceUntil && recurrenceUntil < date) problem = 'Дата окончания должна быть не раньше даты задачи.';
+      if (problem) {
+        showToast(problem, 'orange');
+        return null;
+      }
+      return { date, recurrence, recurrenceDays, recurrenceUntil };
+    }
+
+    function saveTaskRecurrence(taskId, container) {
+      const task = state.tasks.find(item => item.id === taskId);
+      if (!task || task.completed) return;
+      const settings = readTaskRecurrence(container, task.date);
+      if (!settings) return;
+      if ((task.recurrence || 'none') !== settings.recurrence) {
+        task.recurrenceStep = 0;
+        task.recurrenceAnchorDate = '';
+        task.recurrenceAnchorDay = 0;
+      }
+      Object.assign(task, settings);
+      saveState();
+      renderCurrentView(false);
+      showToast(task._nextSpawned ? 'Повтор сохранён. Уже созданная задача сохранена.' : 'Повтор сохранён', 'green');
+    }
+
+    function setTaskDate(task, date) {
+      if (date === task.date) return;
+      if (task.recurrence && task.recurrence !== 'none' && task.date && !task.recurrenceAnchorDate) {
+        task.recurrenceAnchorDate = task.date;
+      }
+      task.date = date;
+    }
 
     // =========================================================================
     // 4. STATE & REALISTIC DEMO GENERATOR
@@ -5511,7 +5613,7 @@
       if (!t) return;
       const base = new Date();
       base.setMinutes(base.getMinutes() + addMins);
-      t.date = `${base.getFullYear()}-${String(base.getMonth() + 1).padStart(2, '0')}-${String(base.getDate()).padStart(2, '0')}`;
+      setTaskDate(t, getLocalDateStr(base));
       t.time = `${String(base.getHours()).padStart(2, '0')}:${String(base.getMinutes()).padStart(2, '0')}`;
       t.reminderOffsetMins = 0;
       saveState();
@@ -6924,13 +7026,13 @@
         </section>`;
     }
 
-    function openPlanning(mode) {
+    function openPlanning(mode, scheduleDate) {
       if (mode === 'inbox') inboxReviewSkipped = new Set();
-      renderPlanning(mode);
+      renderPlanning(mode, scheduleDate);
       openModal('planningModal');
     }
 
-    function renderPlanning(mode) {
+    function renderPlanning(mode, scheduleDate = getLocalDateStr()) {
       const body = document.getElementById('planning-body');
       const heading = document.getElementById('planning-title');
       body.dataset.mode = mode;
@@ -6962,6 +7064,9 @@
       } else if (mode === 'review') {
         heading.textContent = 'Итог дня';
         body.innerHTML = renderDayReview(today);
+      } else if (mode === 'schedule') {
+        heading.textContent = 'Расписание дня';
+        body.innerHTML = renderScheduleForm(scheduleDate);
       } else if (mode === 'inbox') {
         heading.textContent = 'Разбор входящих';
         const inbox = state.tasks.filter(task => !task.completed && !task.date);
@@ -6988,11 +7093,28 @@
         const nextPriorities = getDailyPriorities(week.next);
         const nextCandidates = state.tasks.filter(task => task.date === week.next && !task.completed && task.priorityDay !== week.next).sort(compareTasksForPlanning);
         const sevenDays = getUnpaidCharges(week.today, offsetLocalDateStr(6, week.today));
+        const weekTasks = state.tasks.filter(task => inWeek(task.date));
+        const done = weekTasks.filter(task => task.completed).length;
+        const focus = state.focusLogs.filter(log => inWeek(log.date)).reduce((sum, log) => sum + (Number(log.minutes) || 0), 0);
+        const expense = state.transactions.filter(tx => tx.type === 'expense' && inWeek(tx.date)).reduce((sum, tx) => sum + Number(tx.amount), 0);
+        const weekDateFormat = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
         body.innerHTML = `
-          <p class="planning-muted">${formatShortDate(week.start)} — ${formatShortDate(week.end)}</p>
+          <p class="planning-muted">${weekDateFormat.formatRange(parseLocalDate(week.start), parseLocalDate(week.end))}</p>
+          <dl class="week-summary">
+            <div><dt>Готовые задачи</dt><dd>${done} из ${weekTasks.length}</dd></div>
+            <div><dt>Фокус</dt><dd>${focus} мин</dd></div>
+            <div><dt>Расходы</dt><dd>${formatRub(expense)}</dd></div>
+          </dl>
+          <form class="day-plan-form planning-subsection" data-week="${week.start}"
+            onsubmit="event.preventDefault(); saveWeekReview(this)">
+            <label>Главный вывод недели
+              <textarea name="review" rows="2" maxlength="1000" placeholder="Что сохранить или изменить на следующей неделе?">${escapeHTML(state.checkins[week.start]?.weekReview || '')}</textarea>
+            </label>
+            <div class="day-form-footer"><button type="submit" class="workspace-secondary">Сохранить вывод</button></div>
+          </form>
           <section class="planning-subsection">
             <h3>Незавершённые задачи · ${unfinished.length}</h3>
-            <p class="planning-muted">Можно перенести на понедельник, ${formatShortDate(week.next)}.</p>
+            <p class="planning-muted">Можно перенести на понедельник, ${parseLocalDate(week.next).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })}.</p>
             ${unfinished.length ? unfinished.map(task => `
               <div class="planning-row">
                 <div class="planning-row-copy"><strong>${escapeHTML(task.title)}</strong><span class="planning-muted">${formatShortDate(task.date)}</span></div>
@@ -7031,6 +7153,22 @@
       }
       refreshIcons(body);
       ensureControlNames(body);
+    }
+
+    function saveWeekReview(form) {
+      const week = getPlanningWeek();
+      if (form.dataset.week !== week.start) {
+        showToast('Началась новая неделя. Проверьте дату обзора.', 'orange');
+        return;
+      }
+      const now = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
+      state.checkins[week.start] = {
+        ...state.checkins[week.start],
+        weekReview: form.elements.review.value.trim().slice(0, 1000),
+        weekReviewChangedAt: now
+      };
+      saveState();
+      showToast('Вывод недели сохранён', 'green');
     }
 
     function reviewInboxTask(taskId, date) {
@@ -7243,6 +7381,9 @@
         <div class="workspace-list-heading">
           <h2>${taskMode === 'date' ? parseLocalDate(selectedDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : { backlog: 'Входящие', overdue: 'Просрочено', archive: 'Выполнено' }[taskMode]}</h2>
           ${taskMode === 'date' ? `
+            <button type="button" id="task-schedule-action" class="workspace-secondary" onclick="openPlanning('schedule', selectedDate)">
+              ${getDaySchedule(state.checkins[selectedDate]?.schedule) ? 'Изменить расписание' : 'Расписание'}
+            </button>
             <div class="workspace-segments task-layout" role="group" aria-label="Вид задач">
               <button type="button" aria-pressed="${!showTimeline}" data-task-layout="list" onclick="setTaskLayout('list')">Список</button>
               <button type="button" aria-pressed="${showTimeline}" data-task-layout="timeline" onclick="setTaskLayout('timeline')">По времени</button>
@@ -7333,7 +7474,7 @@
                   <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${escapeHTML(t.category || 'Личное')}</span>
                   <span class="text-[11px] px-2 py-0.5 rounded-md font-medium ${prioStyles[t.priority] || prioStyles.low}">${prioNames[t.priority] || 'Обычный'}</span>
                   ${t.recurrence && t.recurrence !== 'none' ? (() => {
-                    const shortRec = { daily: 'Ежедн.', weekdays: 'Будни', '2on2off': '2/2', weekly: 'Еженед.', monthly: 'Ежемес.' }[t.recurrence] || 'Повтор';
+                    const shortRec = { daily: 'Ежедн.', weekdays: 'Будни', '2on2off': '2/2', weekly: 'Еженед.', selectedDays: 'По дням', monthly: 'Ежемес.' }[t.recurrence] || 'Повтор';
                     return `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#0A84FF]/15 text-[#0A84FF] flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>${shortRec}</span>`;
                   })() : ''}
                   ${subs.length > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">☑ ${subsDone}/${subs.length}</span>` : ''}
@@ -7365,11 +7506,10 @@
     // 11. VIEW 3: HABIT MATRIX (ПРИВЫЧКИ)
     // =========================================================================
     function renderHabitsView() {
-      const todayStr = getLocalDateStr();
-      const endOffset = habitWeekOffset * 7;
+      const { today: todayStr, start } = getPlanningWeek();
       const days = [];
-      for (let i = 6; i >= 0; i--) {
-        const dStr = offsetLocalDateStr(endOffset - i);
+      for (let i = 0; i < 7; i++) {
+        const dStr = offsetLocalDateStr(habitWeekOffset * 7 + i, start);
         const dObj = parseLocalDate(dStr);
         days.push({
           dStr,
@@ -7433,7 +7573,7 @@
                     <div class="w-11 h-11 rounded-[14px] bg-[#2C2C2E] flex items-center justify-center text-[22px]">
                       ${h.icon}
                     </div>
-                    <div>
+                    <div class="habit-title-copy">
                       <h3 class="text-[16px] font-semibold text-white">${escapeHTML(h.name)}</h3>
                       <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[12px] text-[#8E8E93] mt-0.5">
                         <span>Цель: ${target} дн/нед</span>
@@ -7469,6 +7609,7 @@
                     const checked = h.history.includes(d.dStr);
                     return `
                       <button onclick="toggleHabitDate('${h.id}', '${d.dStr}', event)"
+                        ${d.dStr > todayStr ? 'disabled' : ''}
                         aria-label="${escapeHTML(h.name)}: ${d.dStr}, ${checked ? 'выполнено' : 'не выполнено'}" aria-pressed="${checked ? 'true' : 'false'}"
                         class="flex flex-col items-center gap-1.5 py-2 rounded-[12px] transition-colors spring-tap ${
                           d.isToday ? 'bg-[#2C2C2E]/80' : 'hover:bg-[#2C2C2E]/40'
@@ -7796,9 +7937,21 @@
     // =========================================================================
     // 13. VIEW 5: GOALS & MILESTONES (ЦЕЛИ)
     // =========================================================================
+    function getGoalDeadlineDate(value) {
+      const raw = String(value || '').trim();
+      const parts = /^(\d{2})\.(\d{2})\.(\d{4})$/.exec(raw);
+      const date = parts ? `${parts[3]}-${parts[2]}-${parts[1]}` : raw;
+      return /^\d{4}-\d{2}-\d{2}$/.test(date) && getLocalDateStr(parseLocalDate(date)) === date ? date : '';
+    }
+
     function renderGoalsView() {
       const list = state.goals.filter(g => Boolean(g.archived) === showArchivedGoals);
       const { balances: goalWalletBalances } = getWalletBalances();
+      const today = getLocalDateStr();
+      if (!showArchivedGoals) {
+        list.sort((a, b) => Number(getGoalEffectiveProgress(a, goalWalletBalances) >= 100) - Number(getGoalEffectiveProgress(b, goalWalletBalances) >= 100)
+          || (getGoalDeadlineDate(a.deadline) || '9999').localeCompare(getGoalDeadlineDate(b.deadline) || '9999'));
+      }
 
       const activeGoalsCount = state.goals.filter(g => !g.archived).length;
       const archivedGoalsCount = state.goals.filter(g => g.archived).length;
@@ -7826,12 +7979,12 @@
               ${showArchivedGoals ? 'Архив целей пока пуст' : 'Активных целей пока нет. Создайте цель и добавьте первый шаг.'}
             </div>
           ` : list.map((g, idx) => `
-            <div class="stagger-item stagger-${Math.min(6, idx + 1)} ios-card rounded-[22px] p-5 flex flex-col justify-between">
+            <div class="goal-card stagger-item stagger-${Math.min(6, idx + 1)} ios-card rounded-[22px] p-5 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-3">
-                  <div class="flex items-center gap-1.5">
+                  <div class="goal-card-tags flex items-center gap-1.5">
                     <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#0A84FF]">${escapeHTML(g.category || 'Личное')}</span>
-                    <span class="text-[11px] font-medium px-2.5 py-0.5 rounded-full bg-[#2C2C2E] text-[#AEAEB2]">${escapeHTML(g.deadline)}</span>
+                    ${g.deadline ? `<span class="goal-deadline ${!g.archived && getGoalDeadlineDate(g.deadline) && getGoalDeadlineDate(g.deadline) < today && getGoalEffectiveProgress(g, goalWalletBalances) < 100 ? 'goal-deadline-overdue' : ''}">${escapeHTML(g.deadline)}</span>` : ''}
                   </div>
                   <div class="flex items-center gap-1">
                     <button onclick="openEditGoalModal('${g.id}')" title="Редактировать цель и этапы" class="p-1.5 text-[#8E8E93] hover:text-white spring-tap">
@@ -7884,14 +8037,14 @@
                 <div class="space-y-2 pt-3 border-t border-white/[0.06]">
                   ${(g.milestones || []).map(m => `
                     <div class="flex items-start justify-between gap-2 py-1 group">
-                      <div onclick="toggleGoalMilestone('${g.id}', '${m.id}', event)" class="flex items-start gap-2.5 cursor-pointer flex-1 min-w-0">
+                      <button type="button" aria-pressed="${Boolean(m.done)}" onclick="toggleGoalMilestone('${g.id}', '${m.id}', event)" class="goal-milestone flex items-start gap-2.5 flex-1 min-w-0">
                         <div class="w-4 h-4 mt-0.5 rounded-[5px] flex items-center justify-center shrink-0 transition-colors ${
                           m.done ? 'bg-[#30D158] text-black' : 'border border-[#636366] group-hover:border-[#0A84FF]'
                         }">
                           ${m.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
                         </div>
                         <span class="text-[13px] leading-snug ${m.done ? 'line-through text-[#8E8E93]' : 'text-[#E5E5EA]'}">${escapeHTML(m.text)}</span>
-                      </div>
+                      </button>
                       <button onclick="deleteGoalMilestone('${g.id}', '${m.id}')" title="Удалить этап" class="opacity-50 sm:opacity-0 group-hover:opacity-100 text-[#8E8E93] hover:text-[#FF453A] p-0.5">
                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                       </button>
@@ -7900,7 +8053,7 @@
                   <div class="flex items-center gap-1.5 pt-2">
                     <input id="goal-ms-inp-${g.id}" type="text" placeholder="+ Новый этап..."
                       onkeydown="if(event.key==='Enter'){ event.preventDefault(); addGoalMilestone('${g.id}'); }"
-                      class="flex-1 bg-[#2C2C2E]/70 rounded-[10px] px-2.5 py-1.5 text-[12px] text-white placeholder-[#8E8E93] focus:outline-none" />
+                      class="min-w-0 flex-1 bg-[#2C2C2E]/70 rounded-[10px] px-2.5 py-1.5 text-[12px] text-white placeholder-[#8E8E93] focus:outline-none" />
                     <button type="button" onclick="addGoalMilestone('${g.id}')" class="px-2.5 py-1.5 rounded-[10px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-semibold text-white spring-tap">+</button>
                   </div>
                 </div>
@@ -8548,23 +8701,35 @@
         }
         // Handle recurring task auto-scheduling without duplicates
         if (t.recurrence && t.recurrence !== 'none' && !t._nextSpawned) {
-          const nextRec = computeNextRecurrence(t.date || getLocalDateStr(), t.recurrence, t.recurrenceStep || 0);
-          if (nextRec && nextRec.date) {
+          const base = t.recurrenceAnchorDate || t.date || getLocalDateStr();
+          const anchorDay = Number(t.recurrenceAnchorDay) || parseLocalDate(base).getDate();
+          const nextRec = computeNextRecurrence(base, t.recurrence, t.recurrenceStep, getRecurrenceDays(t.recurrenceDays), anchorDay);
+          if (nextRec && (!t.recurrenceUntil || nextRec.date <= t.recurrenceUntil)) {
+            const seriesId = normalizeSafeId(t.recurrenceSeriesId || t.id, 't').slice(0, 64);
+            const id = `r_${seriesId}_${nextRec.date}`;
             t._nextSpawned = true;
-            state.tasks.unshift({
-              id: makeId('t'),
-              title: t.title,
-              date: nextRec.date,
-              time: t.time || '',
-              category: t.category || 'Личное',
-              priority: t.priority || 'medium',
-              recurrence: t.recurrence,
-              recurrenceStep: nextRec.nextStep,
-              completed: false,
-              notes: t.notes || '',
-              subtasks: (t.subtasks || []).map((s, idx) => ({ id: makeId('st'), text: s.text, done: false }))
-            });
-            showToast(`Следующий повтор создан на ${formatShortDate(nextRec.date)}`, 'green');
+            if (!state.tasks.some(task => task.id === id) && !state.deletedIds[id]) {
+              state.tasks.unshift({
+                id,
+                title: t.title,
+                date: nextRec.date,
+                time: t.time || '',
+                category: t.category || 'Личное',
+                priority: t.priority || 'medium',
+                recurrence: t.recurrence,
+                recurrenceDays: getRecurrenceDays(t.recurrenceDays),
+                recurrenceUntil: t.recurrenceUntil || '',
+                recurrenceSeriesId: seriesId,
+                recurrenceAnchorDay: anchorDay,
+                recurrenceStep: nextRec.nextStep,
+                reminderOffsetMins: t.reminderOffsetMins ?? null,
+                estimateMinutes: getTaskEstimate(t),
+                completed: false,
+                notes: t.notes || '',
+                subtasks: (t.subtasks || []).map((subtask, index) => ({ id: `st_${index}`, text: subtask.text, done: false }))
+              });
+              showToast(`Следующий повтор создан на ${formatShortDate(nextRec.date)}`, 'green');
+            }
           }
         }
       }
@@ -8575,7 +8740,7 @@
     function moveTaskToTomorrow(id) {
       const t = state.tasks.find(x => x.id === id);
       if (!t) return;
-      t.date = offsetLocalDateStr(1);
+      setTaskDate(t, offsetLocalDateStr(1));
       saveState();
       triggerHaptic(10);
       showToast('Перенесено на завтра', 'orange');
@@ -8587,7 +8752,7 @@
       const overdue = state.tasks.filter(task => !task.completed && task.date && task.date < today);
       if (!overdue.length) return;
       captureUndoSnapshot();
-      overdue.forEach(task => { task.date = today; });
+      overdue.forEach(task => setTaskDate(task, today));
       saveState();
       triggerHaptic(14);
       showToast(`Перенесено задач на сегодня: ${overdue.length}`, 'green', true);
@@ -9825,18 +9990,7 @@
                 </select>
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-3">
-              <div>
-                <label class="block text-[12px] text-[#8E8E93] mb-1">Повторение</label>
-                <select id="f-task-rec" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
-                  <option value="none">Без повтора</option>
-                  <option value="daily">Каждый день</option>
-                  <option value="weekdays">По будням (Пн–Пт)</option>
-                  <option value="2on2off">График 2/2 (2 раб. / 2 вых.)</option>
-                  <option value="weekly">Каждую неделю</option>
-                  <option value="monthly">Каждый месяц</option>
-                </select>
-              </div>
+            ${renderRecurrenceFields('f-task')}
               <div>
                 <label class="block text-[12px] text-[#8E8E93] mb-1">Напоминание</label>
                 <select id="f-task-remind" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
@@ -9849,11 +10003,10 @@
                   <option value="-1">Без напоминания</option>
                 </select>
               </div>
-            </div>
             <div>
               <label class="block text-[12px] text-[#8E8E93] mb-1">Заметка (необязательно)</label>
-              <input id="f-task-notes" type="text" placeholder="Детали или ссылка..."
-                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none" />
+              <textarea id="f-task-notes" rows="2" placeholder="Детали или ссылка..."
+                class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none"></textarea>
             </div>
             <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
               Создать задачу
@@ -10113,7 +10266,6 @@
     function submitNewTask(e) {
       e.preventDefault();
       const title = document.getElementById('f-task-title').value.trim();
-      const date = document.getElementById('f-task-date').value;
       const timeField = document.getElementById('f-task-time');
       if (!validateTimeField(timeField)) {
         timeField.reportValidity();
@@ -10122,7 +10274,10 @@
       const time = timeField.value;
       const category = document.getElementById('f-task-cat').value;
       const priority = document.getElementById('f-task-prio').value;
-      const recurrence = document.getElementById('f-task-rec').value;
+      const taskDate = document.getElementById('f-task-date').value;
+      const settings = readTaskRecurrence(e.currentTarget.querySelector('.recurrence-fields'), taskDate, true);
+      if (!settings) return;
+      const { date, ...recurrenceSettings } = settings;
       const remindRaw = document.getElementById('f-task-remind')?.value ?? '';
       const reminderOffsetMins = remindRaw === '' ? null : Number(remindRaw);
       const notes = document.getElementById('f-task-notes').value.trim();
@@ -10135,7 +10290,7 @@
         time,
         category,
         priority,
-        recurrence,
+        ...recurrenceSettings,
         reminderOffsetMins,
         completed: false,
         notes,
@@ -10315,7 +10470,7 @@
             <label class="block text-[11px] text-[#8E8E93] mb-1">Напоминание (работает при указанном времени)</label>
             <select onchange="updateTaskField('${t.id}', 'reminderOffsetMins', this.value === '' ? null : Number(this.value))" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
               <option value="" ${t.reminderOffsetMins === undefined || t.reminderOffsetMins === null || t.reminderOffsetMins === '' ? 'selected' : ''}>По умолчанию (как в настройках)</option>
-              <option value="0" ${Number(t.reminderOffsetMins) === 0 ? 'selected' : ''}>В момент события</option>
+              <option value="0" ${t.reminderOffsetMins === 0 ? 'selected' : ''}>В момент события</option>
               <option value="5" ${Number(t.reminderOffsetMins) === 5 ? 'selected' : ''}>За 5 минут</option>
               <option value="15" ${Number(t.reminderOffsetMins) === 15 ? 'selected' : ''}>За 15 минут</option>
               <option value="30" ${Number(t.reminderOffsetMins) === 30 ? 'selected' : ''}>За 30 минут</option>
@@ -10324,12 +10479,12 @@
             </select>
           </div>
 
-          <div>
-            <label class="block text-[11px] text-[#8E8E93] mb-1">Повтор</label>
-            <select onchange="updateTaskField('${t.id}', 'recurrence', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
-              ${Object.entries(RECURRENCE_LABELS).map(([k, lbl]) => `<option value="${k}" ${t.recurrence === k ? 'selected' : ''}>${lbl}</option>`).join('')}
-            </select>
-          </div>
+          ${!t.completed ? `<div>
+            ${renderRecurrenceFields('detail-task', t)}
+            <button type="button" class="workspace-secondary recurrence-save"
+              onclick="saveTaskRecurrence('${t.id}', this.previousElementSibling)">Сохранить повтор</button>
+          </div>` : t.recurrence && t.recurrence !== 'none'
+            ? `<p class="planning-muted">Повтор: ${escapeHTML(RECURRENCE_LABELS[t.recurrence] || '')}</p>` : ''}
 
           <div>
             <label class="block text-[11px] text-[#8E8E93] mb-1">Заметки</label>
@@ -10581,11 +10736,10 @@
           return;
         }
         t.title = cleaned;
+      } else if (field === 'date') {
+        setTaskDate(t, value);
       } else {
         t[field] = value;
-      }
-      if (field === 'recurrence' || field === 'date') {
-        t._nextSpawned = false;
       }
       saveState();
       renderCurrentView();

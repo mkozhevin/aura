@@ -2,6 +2,104 @@ const DAILY_PRIORITY_LIMIT = 3;
 const MAX_DAY_MINUTES = 1440;
 const DAY_ENERGY_LEVELS = ['Низкая', 'Ниже обычной', 'Средняя', 'Высокая', 'Очень высокая'];
 
+function getDaySchedule(value) {
+  const validTime = time => typeof time === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time);
+  if (!validTime(value?.start) || !validTime(value?.end) || value.start >= value.end) return null;
+  return { label: String(value.label || '').trim().slice(0, 60) || 'Занято', start: value.start, end: value.end };
+}
+
+function getSchedulePresets() {
+  const unique = new Map();
+  Object.keys(state.checkins).sort().reverse().forEach(day => {
+    const schedule = getDaySchedule(state.checkins[day]?.schedule);
+    if (schedule) unique.set(JSON.stringify(schedule), schedule);
+  });
+  return [...unique.values()].slice(0, 4);
+}
+
+function renderScheduleForm(day) {
+  const schedule = getDaySchedule(state.checkins[day]?.schedule);
+  const presets = getSchedulePresets();
+  return `
+    <form class="day-plan-form" data-day="${day}" onsubmit="event.preventDefault(); saveDaySchedule(this)">
+      <label class="schedule-field">Дата
+        <input type="date" class="workspace-select" value="${day}" onchange="if (this.value) renderPlanning('schedule', this.value)">
+      </label>
+      ${presets.length ? `<label class="schedule-field">Недавние расписания
+        <select class="workspace-select" onchange="applySchedulePreset(this)">
+          <option value="">Выбрать расписание</option>
+          ${presets.map(preset => `<option value="${escapeHTML(JSON.stringify(preset))}">${escapeHTML(preset.label)} · ${preset.start}–${preset.end}</option>`).join('')}
+        </select>
+      </label>` : ''}
+      <label class="schedule-field">Что запланировано
+        <input name="label" type="text" class="workspace-select" maxlength="60" placeholder="Пары, работа, встреча"
+          value="${escapeHTML(schedule?.label || '')}">
+      </label>
+      <div class="schedule-fields">
+        <label class="schedule-field">Начало <input name="start" type="time" class="workspace-select" required value="${schedule?.start || ''}"></label>
+        <label class="schedule-field">Конец <input name="end" type="time" class="workspace-select" required value="${schedule?.end || ''}"></label>
+      </div>
+      <p class="planning-muted">Укажите занятое время вместе с дорогой. Aura покажет задачи, которые с ним пересекаются.</p>
+      <div class="day-form-footer">
+        ${schedule ? '<button type="button" class="workspace-secondary" onclick="saveDaySchedule(this.form, true)">Очистить расписание</button>' : ''}
+        <button type="submit" class="workspace-primary">Сохранить расписание</button>
+      </div>
+    </form>`;
+}
+
+function applySchedulePreset(select) {
+  if (!select.value) return;
+  const schedule = getDaySchedule(JSON.parse(select.value));
+  if (!schedule) return;
+  for (const field of ['label', 'start', 'end']) select.form.elements[field].value = schedule[field];
+  select.value = '';
+}
+
+function saveDaySchedule(form, clear = false) {
+  const day = form.dataset.day;
+  const schedule = clear ? null : getDaySchedule(Object.fromEntries(new FormData(form)));
+  if (!clear && !schedule) {
+    showToast('Укажите время окончания после начала.', 'orange');
+    return;
+  }
+  const now = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
+  state.checkins[day] = { ...state.checkins[day], schedule, scheduleChangedAt: now };
+  saveState();
+  closeModal('planningModal');
+  renderCurrentView(false);
+  document.querySelector('#day-schedule-action, #task-schedule-action')?.focus({ preventScroll: true });
+  showToast(clear ? 'Расписание очищено' : 'Расписание сохранено', 'green');
+}
+
+function renderDaySchedule(day, tasks) {
+  const schedule = getDaySchedule(state.checkins[day]?.schedule);
+  const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const conflicts = schedule ? tasks.filter(task => {
+    const time = normalizeTime24(task.time, '');
+    if (task.completed || !time) return false;
+    const start = minutes(time);
+    return start < minutes(schedule.end) && start + (getTaskEstimate(task) || 1) > minutes(schedule.start);
+  }) : [];
+  return `
+    <section class="day-card day-schedule" aria-labelledby="day-schedule-heading">
+      <div class="day-card-head">
+        <h2 id="day-schedule-heading">Расписание</h2>
+        <button type="button" id="day-schedule-action" class="day-link" onclick="openPlanning('schedule')">${schedule ? 'Изменить' : 'Указать занятость'}</button>
+      </div>
+      ${schedule ? `
+        <div class="schedule-window">
+          <span>${escapeHTML(schedule.label)}</span><strong>${schedule.start}–${schedule.end}</strong>
+        </div>
+        ${conflicts.length ? `<p class="day-warning">Пересекаются с расписанием</p>
+          <ul class="schedule-conflicts">${conflicts.map(task => `<li><button type="button" class="day-link"
+            data-task-id="${escapeHTML(task.id)}" onclick="openTaskDetail(this.dataset.taskId)">
+            <span>${escapeHTML(task.time)}</span><span>${escapeHTML(task.title)}</span>
+          </button></li>`).join('')}</ul>`
+          : '<p class="planning-muted">Задачи по времени помещаются в расписание.</p>'}`
+        : '<p class="planning-muted">Добавьте время пар или работы, чтобы заметить пересечения с задачами.</p>'}
+    </section>`;
+}
+
 function getDailyPriorities(day) {
   return state.tasks.filter(task => task.priorityDay === day && task.date === day)
     .sort((a, b) => (Number(a.priorityPinnedAt) || 0) - (Number(b.priorityPinnedAt) || 0) || a.id.localeCompare(b.id));
@@ -30,9 +128,8 @@ function renderDayLoad(day, priorities, available = getDayMinutes(state.checkins
   if (!priorities.some(task => !task.completed)) {
     return available ? `<span>Доступно ${available} мин</span>` : '';
   }
-  const load = available ? `${minutes} из ${available} мин` : `${minutes} мин`;
   return `<span${minutes > available && available ? ' class="day-warning"' : ''}>
-    ${minutes || available ? `Осталось в плане ${load}` : 'Укажите время на главные задачи'}${unestimated && (minutes || available) ? ` · без оценки: ${unestimated}` : ''}${minutes > available && available ? ` · превышение на ${minutes - available} мин` : ''}
+    ${minutes || available ? `На задачи ${minutes} мин${available ? ` · доступно ${available} мин` : ''}` : 'Укажите время на главные задачи'}${unestimated && (minutes || available) ? ` · без оценки: ${unestimated}` : ''}${minutes > available && available ? ` · не хватает ${minutes - available} мин` : available > minutes && minutes && !unestimated ? ` · запас ${available - minutes} мин` : ''}
   </span>`;
 }
 
@@ -144,7 +241,7 @@ function saveDayReview(form) {
   const tomorrow = offsetLocalDateStr(1, day);
   const moved = state.tasks.filter(task => task.date === day && !task.completed && moveIds.has(task.id));
   moved.forEach(task => {
-    task.date = tomorrow;
+    setTaskDate(task, tomorrow);
     task.priorityDay = '';
     task.priorityPinnedAt = 0;
   });
@@ -307,6 +404,7 @@ function renderOverviewTimer(day) {
 }
 
 function renderOverviewHabits(day) {
+  const done = state.habits.filter(habit => habit.history.includes(day)).length;
   return `
     <section class="day-card day-habits" aria-labelledby="day-habits-heading">
       <div class="day-card-head">
@@ -314,6 +412,7 @@ function renderOverviewHabits(day) {
         <button type="button" class="day-link" onclick="openCreateModal('habit')">Добавить</button>
       </div>
       ${state.habits.length ? `
+        <p class="day-habits-progress">Сегодня · ${done} из ${state.habits.length}</p>
         <div class="day-habit-list">
           ${state.habits.map(habit => {
             const done = habit.history.includes(day);
@@ -352,6 +451,7 @@ function renderOverviewView() {
     ${renderTodayPlan(day, tasks, priorities)}
     ${renderDayWeek(day)}
     <div class="day-grid">
+      ${renderDaySchedule(day, tasks)}
       ${renderOverviewTasks(day, tasks, priorities)}
       ${renderOverviewTimer(day)}
       ${renderOverviewHabits(day)}
