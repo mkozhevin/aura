@@ -451,10 +451,14 @@ function renderOverviewView() {
     ${renderTodayPlan(day, tasks, priorities)}
     ${renderDayWeek(day)}
     <div class="day-grid">
-      ${renderDaySchedule(day, tasks)}
-      ${renderOverviewTasks(day, tasks, priorities)}
-      ${renderOverviewTimer(day)}
-      ${renderOverviewHabits(day)}
-      ${renderOverviewReview(day)}
+      <div class="day-column">
+        ${renderOverviewTasks(day, tasks, priorities)}
+        ${renderOverviewReview(day)}
+      </div>
+      <div class="day-column">
+        ${renderDaySchedule(day, tasks)}
+        ${renderOverviewTimer(day)}
+        ${renderOverviewHabits(day)}
+      </div>
     </div>`;
 }

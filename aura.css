@@ -53,7 +53,7 @@ html[data-theme="paper"] {
   --aura-warning: #8b421e;
 }
 
-html, body { font-family: var(--aura-font); }
+html:root, html body { min-width: 0; font-family: var(--aura-font); }
 h1, h2, h3, .font-display { font-family: var(--aura-font); }
 button, select, input, textarea { accent-color: var(--accent); }
 button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visible {
@@ -221,17 +221,18 @@ body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
 .day-week .day-dot[hidden] { display: block; visibility: hidden; }
 
 .day-grid {
+  --day-card-gap: 14px;
   display: grid;
   grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
-  grid-template-areas: "tasks schedule" "tasks focus" "review habits";
   align-items: start;
-  gap: 14px;
+  gap: var(--day-card-gap);
 }
-.day-tasks { grid-area: tasks; }
-.day-focus { grid-area: focus; }
-.day-schedule { grid-area: schedule; }
-.day-habits { grid-area: habits; }
-.day-review { grid-area: review; }
+.day-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--day-card-gap);
+  min-width: 0;
+}
 .day-card {
   min-width: 0;
   padding: clamp(15px, 2.2vw, 24px);
@@ -269,15 +270,29 @@ body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
 .day-task-heading { margin: 13px 0 7px; }
 .day-task-stack { display: grid; gap: 5px; }
 .day-tasks .swipe-foreground { background: var(--surface-elevated); }
+.swipe-foreground .truncate:has(.task-strike) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.is-done .task-strike { text-decoration: line-through; }
+.is-done .task-strike::after { content: none; }
 .day-estimate { margin-block: 2px 8px; }
 .day-card .day-warning, .planning-sheet .day-warning { color: var(--aura-warning); }
 .day-card .day-positive { color: var(--aura-positive); }
 .day-counts { margin-top: 3px; }
 .day-timer-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.day-clock { color: var(--ink); font-size: clamp(32px, 4vw, 54px); font-family: "JetBrains Mono", monospace; letter-spacing: -.09em; line-height: 1.1; }
-.day-icon-button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--surface-subtle); }
+.day-clock { color: var(--ink); font-size: clamp(30px, 4vw, 54px); font-family: "JetBrains Mono", monospace; letter-spacing: -.09em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.day-icon-button { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--surface-subtle); }
 .day-timer-options { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-block: 10px 5px; }
-.day-timer-options .workspace-segments button { padding-inline: 8px; min-height: 36px; font-size: 12px; }
+.day-timer-options .workspace-segments {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  width: 100%;
+}
+.day-timer-options .workspace-segments button { min-height: 36px; padding-inline: 3px; font-size: 12px; }
 .day-focus :disabled { opacity: .63; cursor: default; text-decoration: none; }
 .day-habit-list { display: grid; gap: 5px; }
 .day-habit-row {
@@ -402,8 +417,8 @@ body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
 @media (max-width: 899px) {
   .day-grid { grid-template-columns: minmax(0, 1fr) minmax(0, .9fr); }
 }
-@media (max-width: 679px) {
-  .day-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: "schedule" "tasks" "focus" "habits" "review"; }
+@media (max-width: 760px) {
+  .day-grid { --day-card-gap: 12px; grid-template-columns: minmax(0, 1fr); }
   .day-hero { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 19px; border-radius: 20px; }
   .day-hero h2 { font-size: clamp(35px, 9.5vw, 58px); }
   .day-hero-next { padding: 13px 0 0; border-top: 1px solid #e9f18f45; border-left: 0; }
