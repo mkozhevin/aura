@@ -175,13 +175,6 @@
       display: flex !important;
     }
 
-    /* Native View Transitions API */
-    ::view-transition-old(root),
-    ::view-transition-new(root) {
-      animation-duration: 0.24s;
-      animation-timing-function: var(--spring);
-    }
-
     /* Core Surface System */
     .ios-card {
       position: relative;
@@ -6835,12 +6828,12 @@
 
     function updateAmbientGlow() {}
 
-    function animateSmoothTabSwap(root, dir, { isSwipe = false } = {}) {
+    function animateSmoothTabSwap(root, dir) {
       clearPendingTabTransition();
-      const exitX = dir === 'left' ? (isSwipe ? -48 : -16) : (isSwipe ? 48 : 16);
-      const enterX = dir === 'left' ? (isSwipe ? 44 : 18) : (isSwipe ? -44 : -18);
-      const exitMs = isSwipe ? 115 : 85;
-      const enterMs = isSwipe ? 250 : 210;
+      const exitX = dir === 'left' ? -48 : 48;
+      const enterX = dir === 'left' ? 44 : -44;
+      const exitMs = 115;
+      const enterMs = 250;
 
       root.style.willChange = 'transform, opacity';
       root.style.transition = `transform ${exitMs}ms cubic-bezier(0.32, 0, 0.67, 1), opacity ${exitMs}ms ease-out`;
@@ -6869,7 +6862,6 @@
     }
 
     function switchTab(tab, opts = {}) {
-      const prevTab = activeTab;
       activeTab = tab;
       triggerHaptic(8);
       updateAmbientGlow(tab);
@@ -6896,21 +6888,11 @@
       positionNavPills();
       const root = document.getElementById('view-root');
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const isMobileViewport = window.innerWidth < 1024;
-
       if (opts && opts.swipeDir && root && !reduceMotion) {
-        animateSmoothTabSwap(root, opts.swipeDir, { isSwipe: true });
-      } else if (isMobileViewport && root && root.innerHTML && prevTab !== tab && !reduceMotion) {
-        const prevIdx = MOBILE_TAB_ORDER.indexOf(prevTab);
-        const nextIdx = MOBILE_TAB_ORDER.indexOf(tab);
-        const dir = (prevIdx !== -1 && nextIdx !== -1 && nextIdx < prevIdx) ? 'right' : 'left';
-        animateSmoothTabSwap(root, dir, { isSwipe: false });
-      } else if (document.startViewTransition && !reduceMotion && !isMobileViewport && root?.innerHTML) {
-        clearPendingTabTransition();
-        document.startViewTransition(() => renderCurrentView(true));
+        animateSmoothTabSwap(root, opts.swipeDir);
       } else {
         clearPendingTabTransition();
-        renderCurrentView(true);
+        renderCurrentView(false);
       }
     }
 
@@ -7464,11 +7446,10 @@
                 ${t.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
               </button>
 
-              <div onclick="openTaskDetail('${t.id}')" class="min-w-0 flex-1 cursor-pointer">
-                <div class="text-[14px] font-medium text-white truncate">
+              <div class="min-w-0 flex-1">
+                <button type="button" onclick="openTaskDetail('${t.id}')" aria-label="Открыть задачу: ${escapeHTML(t.title)}" class="task-title-button">
                   <span class="task-strike">${escapeHTML(t.title)}</span>
-                </div>
-                <div class="flex flex-wrap items-center gap-1.5 mt-1.5">
+                <span class="task-card-meta flex flex-wrap items-center gap-1.5 mt-1.5">
                   ${showDateBadge && t.date ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${formatShortDate(t.date)}</span>` : ''}
                   ${t.time ? `<span class="text-[11px] font-mono text-[#8E8E93] inline-flex items-center gap-1">${escapeHTML(t.time)}${getEffectiveTaskOffsetMins(t) >= 0 && !t.completed ? '<i data-lucide="bell" class="w-3 h-3 text-[#0A84FF]"></i>' : ''}</span>` : ''}
                   <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${escapeHTML(t.category || 'Личное')}</span>
@@ -7479,7 +7460,7 @@
                   })() : ''}
                   ${subs.length > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">☑ ${subsDone}/${subs.length}</span>` : ''}
                   ${focusMins > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#BF5AF2]/15 text-[#BF5AF2]">⏱ ${focusMins}м</span>` : ''}
-                </div>
+                </span></button>
               </div>
             </div>
 
@@ -7764,26 +7745,23 @@
         ${renderChargeCalendar(selectedFinanceMonth)}
 
         <!-- Wallets Strip -->
-        <div class="stagger-item stagger-2 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 mb-6">
-          <div class="ios-card rounded-[20px] p-4 border-[#0A84FF]/30">
-            <div class="text-[11px] font-medium text-[#8E8E93]">Все счета вместе</div>
-            <div class="text-[22px] font-bold text-white mt-1">${formatRub(total)}</div>
-            <div class="text-[11px] text-[#30D158] mt-1">Доход мес: +${formatRub(monthIncome)}</div>
+        <div class="stagger-item stagger-2 finance-wallet-grid" role="group" aria-label="Фильтр по счёту">
+          <div class="finance-wallet ios-card rounded-[20px]">
+            <button type="button" onclick="toggleWalletFilter('all')" data-wallet-filter="all" aria-pressed="${financeWalletFilter === 'all'}">
+              <span class="finance-wallet-name">Все счета</span>
+              <strong class="finance-wallet-amount">${formatRub(total)}</strong>
+            </button>
           </div>
 
           ${state.wallets.map(w => `
-            <div onclick="toggleWalletFilter('${w.id}')" class="ios-card ios-card-hover rounded-[20px] p-4 cursor-pointer spring-tap relative group ${financeWalletFilter === w.id ? 'ring-2 ring-[#0A84FF]' : ''}">
-              <div class="flex items-center justify-between gap-2">
-                <span class="text-[12px] font-medium text-[#AEAEB2] truncate">${w.icon} ${escapeHTML(w.name)}</span>
-                <div class="flex items-center gap-1 shrink-0">
-                  ${financeWalletFilter === w.id ? '<span class="text-[10px] text-[#0A84FF] font-semibold mr-1">Фильтр</span>' : ''}
-                  <button type="button" onclick="event.stopPropagation(); openWalletModal('${w.id}')" title="Изменить счёт или баланс" class="p-1 rounded-md text-[#8E8E93] hover:text-white hover:bg-[#2C2C2E] spring-tap">
-                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
-                  </button>
-                </div>
-              </div>
-              <div class="text-[22px] font-bold text-white mt-1">${formatRub(balances[w.id] || 0)}</div>
-              <div class="text-[11px] text-[#8E8E93] mt-1">Нажмите для фильтра • ✎ правка</div>
+            <div class="finance-wallet ios-card rounded-[20px]">
+              <button type="button" onclick="toggleWalletFilter('${w.id}')" data-wallet-filter="${w.id}" aria-pressed="${financeWalletFilter === w.id}">
+                <span class="finance-wallet-name"><span aria-hidden="true">${escapeHTML(w.icon || '')}</span> ${escapeHTML(w.name)}</span>
+                <strong class="finance-wallet-amount">${formatRub(balances[w.id] || 0)}</strong>
+              </button>
+              <button type="button" onclick="openWalletModal('${w.id}')" aria-label="Изменить счёт: ${escapeHTML(w.name)}" class="finance-wallet-edit">
+                <i data-lucide="pencil" class="w-3.5 h-3.5" aria-hidden="true"></i>
+              </button>
             </div>
           `).join('')}
         </div>
@@ -7800,11 +7778,9 @@
                   return fw ? `<button type="button" onclick="toggleWalletFilter('${fw.id}')" title="Сбросить фильтр по счёту" class="px-2 py-0.5 rounded-full bg-[#0A84FF]/15 text-[#0A84FF] text-[11px] font-medium flex items-center gap-1 spring-tap">${fw.icon} ${escapeHTML(fw.name)} ✕</button>` : '';
                 })() : ''}
               </div>
-              <div class="inline-flex p-1 rounded-[10px] bg-[#2C2C2E] overflow-x-auto no-scrollbar">
-                <button onclick="setFinanceTypeFilter('all')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'all' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Все</button>
-                <button onclick="setFinanceTypeFilter('expense')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'expense' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Расходы</button>
-                <button onclick="setFinanceTypeFilter('income')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'income' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Доходы</button>
-                <button onclick="setFinanceTypeFilter('transfer')" class="px-2.5 py-1 rounded-[7px] text-[11px] font-medium ${financeTypeFilter === 'transfer' ? 'bg-[#3A3A3C] text-white' : 'text-[#8E8E93]'}">Переводы</button>
+              <div class="workspace-segments finance-filter" role="group" aria-label="Тип операций">
+                ${Object.entries({ all: 'Все', expense: 'Расходы', income: 'Доходы', transfer: 'Переводы' }).map(([kind, label]) =>
+                  `<button type="button" onclick="setFinanceTypeFilter('${kind}')" data-finance-type="${kind}" aria-pressed="${financeTypeFilter === kind}">${label}</button>`).join('')}
               </div>
             </div>
 
@@ -7825,7 +7801,7 @@
             <div class="ios-card rounded-[22px] p-5">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-[16px] font-semibold text-white">Структура расходов</h3>
-                <span class="text-[13px] font-mono font-semibold text-[#FF453A]">-${formatRub(monthExpense)}</span>
+                ${monthExpense > 0 ? `<span class="text-[13px] font-mono font-semibold text-[#FF453A]">${formatRub(monthExpense)}</span>` : ''}
               </div>
 
               ${monthExpense === 0 ? `
@@ -8212,7 +8188,6 @@
       showToast('Полный отчёт выгружен в CSV', 'green');
     }
     function renderAnalyticsView() {
-      const curMonth = getMonthStr();
       const isAllTime = analyticsRange === 'all';
       const rangeDays = isAllTime ? 0 : Number(analyticsRange);
       const todayStr = getLocalDateStr();
@@ -8227,9 +8202,7 @@
         return result;
       }, { income: 0, expense: 0 });
       const focusMinutes = isAllTime ? rep.totalFocusMinutes : state.focusLogs.reduce((sum, log) => sum + (includesDate(log.date) ? Number(log.minutes) || 0 : 0), 0);
-      const focusHours = (focusMinutes / 60).toFixed(1);
       const energyVals = Object.entries(state.checkins).filter(([date]) => includesDate(date)).map(([, checkin]) => Number(checkin.energy)).filter(value => value > 0);
-      const avgEnergy = energyVals.length ? (energyVals.reduce((sum, value) => sum + value, 0) / energyVals.length).toFixed(1) : '—';
       const reviewedDays = Object.entries(state.checkins).filter(([date, entry]) => includesDate(date) && Number(entry?.reviewedAt) > 0).length;
       const priorityDays = new Set(state.tasks.filter(task => task.completed && task.date && task.date === task.priorityDay && includesDate(task.date)).map(task => task.date)).size;
 
@@ -8270,55 +8243,25 @@
         weeks.push({ monthLabel, cells: col });
       }
 
-      // 3. Trend chart: Monthly Cashflow for 'all', or Daily Bars for 14/30
-      let trendBarsHtml = '';
-      let trendLabelsHtml = '';
-      if (isAllTime) {
-        const series = rep.monthlySeries.length > 0 ? rep.monthlySeries : [{ month: curMonth, income: 0, expense: 0 }];
-        const maxVal = Math.max(1000, ...series.map(m => Math.max(m.income, m.expense)));
-        trendBarsHtml = series.map(m => {
-          const incH = Math.max(4, Math.round((m.income / maxVal) * 100));
-          const expH = Math.max(4, Math.round((m.expense / maxVal) * 100));
-          return `
-            <div class="flex-1 h-full flex flex-col justify-end items-center group" title="${formatMonthTitle(m.month)}: доход +${formatRub(m.income)}, расход -${formatRub(m.expense)}">
-              <div class="w-full h-full flex items-end justify-center gap-1">
-                <div class="w-full max-w-[14px] rounded-t-[5px] bg-[#30D158]/85 group-hover:bg-[#30D158] transition-all" style="height: ${incH}%"></div>
-                <div class="w-full max-w-[14px] rounded-t-[5px] bg-[#0A84FF]/85 group-hover:bg-[#0A84FF] transition-all" style="height: ${expH}%"></div>
-              </div>
-            </div>
-          `;
-        }).join('');
-        trendLabelsHtml = `
-          <span>${series[0]?.month}</span>
-          <span>Всего месяцев: ${series.length}</span>
-          <span>${series[series.length - 1]?.month}</span>
-        `;
-      } else {
-        const daysCount = Number(analyticsRange) || 14;
-        const trendDays = [];
-        let maxDailyExp = 1000;
-        for (let i = daysCount - 1; i >= 0; i--) {
-          const dStr = offsetLocalDateStr(-i);
-          const dayExp = dayIdx.getExpense(dStr);
-          if (dayExp > maxDailyExp) maxDailyExp = dayExp;
-          const habitRate = dayIdx.getHabitRate(dStr);
-          trendDays.push({ dStr, dayExp, habitRate });
-        }
-        trendBarsHtml = trendDays.map(d => {
-          const barH = Math.max(4, Math.round((d.dayExp / maxDailyExp) * 100));
-          return `
-            <div class="flex-1 h-full flex flex-col justify-end items-center group relative" title="${d.dStr}: траты ${formatRub(d.dayExp)}, привычки ${d.habitRate}%">
-              <div class="w-2 h-2 rounded-full bg-[#30D158] mb-1.5 shrink-0" style="opacity: ${0.25 + (d.habitRate / 100) * 0.75}"></div>
-              <div class="w-full max-w-[18px] rounded-t-[5px] bg-[#0A84FF]/80 group-hover:bg-[#0A84FF] transition-all" style="height: ${barH}%"></div>
-            </div>
-          `;
-        }).join('');
-        trendLabelsHtml = `
-          <span>${trendDays[0]?.dStr.slice(5)}</span>
-          <span>${trendDays[Math.floor(trendDays.length / 2)]?.dStr.slice(5)}</span>
-          <span>Сегодня</span>
-        `;
-      }
+      const shortDate = new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' });
+      const shortMonth = new Intl.DateTimeFormat('ru-RU', { month: 'short', year: 'numeric' });
+      const trend = isAllTime
+        ? rep.monthlySeries.map(item => ({ ...item, dateLabel: shortMonth.format(parseLocalDate(item.month + '-01')) }))
+        : Array.from({ length: rangeDays }, (_, index) => {
+          const date = offsetLocalDateStr(index - rangeDays + 1);
+          return {
+            dateLabel: shortDate.format(parseLocalDate(date)),
+            expense: dayIdx.getExpense(date),
+            habitRate: dayIdx.getHabitRate(date)
+          };
+        });
+      const maxTrendAmount = trend.reduce((max, item) => Math.max(max, item.income || 0, item.expense || 0), 1);
+      const hasCashflow = trend.some(item => item.income > 0 || item.expense > 0);
+      const hasTrendHabits = !isAllTime && trend.some(item => item.habitRate > 0);
+      const showTrend = hasCashflow || hasTrendHabits;
+      const trendTitle = isAllTime ? 'Доходы и расходы по месяцам' : 'Расходы и привычки по дням';
+      const formatReportNumber = new Intl.NumberFormat('ru-RU', { maximumFractionDigits: 1 });
+      const focusTime = focusMinutes < 60 ? `${focusMinutes} мин` : `${formatReportNumber.format(focusMinutes / 60)} ч`;
 
       // 4. Weekday Habit Discipline Breakdown (Mon..Sun)
       const weekdayNames = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
@@ -8334,7 +8277,9 @@
         weekdayCounts[idx] += 1;
       }
       const weekdayAvg = weekdayScores.map((sum, i) => weekdayCounts[i] > 0 ? Math.round(sum / weekdayCounts[i]) : 0);
-      const bestWeekdayIdx = weekdayAvg.indexOf(Math.max(...weekdayAvg));
+      const bestWeekday = Math.max(...weekdayAvg);
+      const avgEnergy = energyVals.length
+        ? `${formatReportNumber.format(energyVals.reduce((sum, value) => sum + value, 0) / energyVals.length)} / 5` : '—';
 
       return `
         <!-- Top Horizon Bar & Export -->
@@ -8351,8 +8296,8 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
-            <span class="hidden sm:inline text-[12px] text-[#8E8E93]">Учёт с <strong class="text-white">${rep.firstDate}</strong> (${rep.totalDaysSpan} дн.)</span>
+          <div class="analytics-toolbar-end">
+            <span class="hidden sm:inline planning-muted">Учёт с ${shortDate.format(parseLocalDate(rep.firstDate))} ${parseLocalDate(rep.firstDate).getFullYear()}</span>
             <button onclick="exportAllTimeCSV()" class="ios-card ios-card-hover px-3.5 py-2 rounded-full text-[12px] font-semibold text-white flex items-center gap-1.5 spring-tap">
               <i data-lucide="download" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
               <span>Скачать полный отчёт (CSV)</span>
@@ -8363,17 +8308,17 @@
         <div class="workspace-summary analytics-summary" aria-label="Итоги выбранного периода">
           <div><span>Доходы</span><strong>${formatRub(totals.income)}</strong></div>
           <div><span>Расходы</span><strong>${formatRub(totals.expense)}</strong></div>
-          <div><span>Время в фокусе</span><strong>${focusHours} ч</strong></div>
-          <div><span>Средняя энергия</span><strong>${avgEnergy}${energyVals.length ? ' / 5' : ''}</strong></div>
+          <div><span>Время в фокусе</span><strong>${focusTime}</strong></div>
+          <div><span>Средняя энергия</span><strong>${avgEnergy}</strong></div>
           <div><span>Дни с выполненным приоритетом</span><strong>${priorityDays}</strong></div>
           <div><span>Подведено итогов дня</span><strong>${reviewedDays}</strong></div>
         </div>
 
         <!-- 365-Day Productivity Heatmap -->
-        <div class="stagger-item stagger-2 ios-card rounded-[22px] p-5 mb-6">
+        <section class="analytics-heatmap stagger-item stagger-2 ios-card rounded-[22px] p-5 mb-6" aria-labelledby="analytics-heatmap-heading">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
-              <h3 class="text-[17px] font-semibold text-white">Годовая карта продуктивности (365 дней)</h3>
+              <h3 id="analytics-heatmap-heading" class="text-[17px] font-semibold text-white">Карта активности за год</h3>
               <p class="text-[12px] text-[#8E8E93]">Активных дней за год: <strong class="text-white">${activeDaysCount}</strong> из ${totalDays}</p>
             </div>
             <div class="flex items-center gap-1.5 text-[11px] text-[#8E8E93]">
@@ -8386,10 +8331,12 @@
             </div>
           </div>
 
-          <div id="heatmap-scroll-box" class="overflow-x-auto pb-2">
+          <p class="planning-muted mb-2">Выберите день, чтобы посмотреть детали.</p>
+          <div id="heatmap-scroll-box" class="overflow-x-auto pb-2" role="group" aria-label="Дни на карте активности"
+            onkeydown="navigateHeatmap(event)" onfocusin="focusHeatmapCell(event.target)">
             <div class="inline-flex gap-[4px] min-w-full">
               <!-- Weekday labels -->
-              <div class="flex flex-col gap-[4px] pr-1.5 pt-[18px] text-[9px] text-[#8E8E93] font-mono select-none">
+              <div class="heatmap-weekdays flex flex-col gap-[4px] pr-1.5 pt-[18px] text-[9px] text-[#8E8E93] font-mono select-none" aria-hidden="true">
                 <div class="h-[12px] leading-[12px]">Пн</div>
                 <div class="h-[12px] leading-[12px]"></div>
                 <div class="h-[12px] leading-[12px]">Ср</div>
@@ -8411,7 +8358,8 @@
                           ? 'bg-[#30D158]/65'
                           : 'bg-[#30D158]';
                     const isSel = selectedHeatmapDate === cell.dStr;
-                    return `<button type="button" data-hm-date="${cell.dStr}" onclick="inspectHeatmapDay('${cell.dStr}')" aria-label="${cell.dStr}: продуктивность ${cell.score}%" title="${cell.dStr}: индекс ${cell.score}%" class="w-[12px] h-[12px] rounded-[3px] ${bg} ${isSel ? 'ring-2 ring-[#0A84FF] scale-125' : ''} transition-transform hover:scale-125 cursor-pointer"></button>`;
+                    return `<button type="button" data-hm-date="${cell.dStr}" onclick="inspectHeatmapDay('${cell.dStr}')" tabindex="${cell.dStr === (selectedHeatmapDate || todayStr) ? 0 : -1}"
+                      aria-pressed="${isSel}" aria-label="${shortDate.format(parseLocalDate(cell.dStr))}, активность ${cell.score}%" title="${cell.dStr}: индекс ${cell.score}%" class="w-[12px] h-[12px] rounded-[3px] ${bg} ${isSel ? 'ring-2 ring-[#0A84FF] scale-125' : ''} transition-transform hover:scale-125 cursor-pointer"></button>`;
                   }).join('')}
                 </div>
               `).join('')}
@@ -8421,55 +8369,48 @@
           <div id="heatmap-day-inspector" class="mt-3 ${selectedHeatmapDate ? '' : 'hidden'}">
             ${selectedHeatmapDate ? renderHeatmapDaySummaryHTML(selectedHeatmapDate) : ''}
           </div>
-        </div>
+        </section>
 
-        <!-- Middle Grid: Cashflow Chart + Weekday Discipline -->
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 mb-6">
-          <div class="stagger-item stagger-3 lg:col-span-8 ios-card rounded-[22px] p-5">
-            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
-              <div>
-                <h3 class="text-[16px] font-semibold text-white">${isAllTime ? 'Помесячный денежный поток (Cashflow за всё время)' : 'Динамика расходов и дисциплины'}</h3>
-                <p class="text-[12px] text-[#8E8E93]">${isAllTime ? 'Зелёный — доходы месяца, синий — расходы месяца' : 'Синие столбцы — ежедневные траты, зелёная точка — % привычек'}</p>
+        <div class="grid grid-cols-1 xl:grid-cols-12 gap-5 mb-6">
+          <section class="analytics-chart xl:col-span-8 ios-card rounded-[22px] p-5" aria-labelledby="analytics-trend-title">
+            <h3 id="analytics-trend-title" class="text-[16px] font-semibold text-white">${trendTitle}</h3>
+            ${showTrend ? `
+              <p class="planning-muted">${isAllTime ? 'Зелёный — доходы, синий — расходы' : 'Зелёные точки — выполнение привычек, синие столбцы — расходы'}</p>
+              <div class="analytics-chart-bars" aria-hidden="true">
+                ${trend.map(item => `
+                  <div class="analytics-chart-point">
+                    ${item.income > 0 ? `<div class="analytics-chart-bar income" style="height: ${item.income / maxTrendAmount * 100}%"></div>` : ''}
+                    ${item.expense > 0 ? `<div class="analytics-chart-bar" style="height: ${item.expense / maxTrendAmount * 100}%"></div>` : ''}
+                    ${hasTrendHabits ? `<span class="analytics-chart-dot" style="--habit-rate: ${item.habitRate}%"></span>` : ''}
+                  </div>`).join('')}
               </div>
-              ${isAllTime && rep.peakExpenseMonth ? `
-                <span class="text-[11px] px-2.5 py-1 rounded-full bg-[#2C2C2E] text-[#AEAEB2]">
-                  Пик трат: <strong class="text-white">${rep.peakExpenseMonth.month}</strong> (${formatRub(rep.peakExpenseMonth.expense)})
-                </span>
-              ` : ''}
-            </div>
-
-            <div class="h-48 flex items-end gap-2 pt-6 pb-2 px-1 border-b border-white/[0.06]">
-              ${trendBarsHtml}
-            </div>
-            <div class="flex justify-between text-[10px] font-mono text-[#8E8E93] mt-2 px-1">
-              ${trendLabelsHtml}
-            </div>
-          </div>
-
-          <!-- Weekday Discipline Profile -->
-          <div class="stagger-item stagger-4 lg:col-span-4 ios-card rounded-[22px] p-5 flex flex-col justify-between">
-            <div>
-              <h3 class="text-[16px] font-semibold text-white mb-1">Ритм по дням недели</h3>
-              <p class="text-[12px] text-[#8E8E93] mb-4">Самый сильный день: <strong class="text-[#30D158]">${weekdayNames[bestWeekdayIdx]} (${weekdayAvg[bestWeekdayIdx]}%)</strong></p>
-
-              <div class="space-y-3">
-                ${weekdayNames.map((name, i) => {
-                  const val = weekdayAvg[i];
-                  return `
-                    <div>
-                      <div class="flex justify-between text-[12px] mb-1">
-                        <span class="font-medium text-[#E5E5EA]">${name}</span>
-                        <span class="font-mono text-[#8E8E93]">${val}%</span>
-                      </div>
-                      <div class="w-full h-1.5 rounded-full bg-[#2C2C2E] overflow-hidden">
-                        <div class="h-full rounded-full ${i === bestWeekdayIdx ? 'bg-[#30D158]' : 'bg-[#0A84FF]'}" style="width: ${val}%"></div>
-                      </div>
-                    </div>
-                  `;
-                }).join('')}
+              <div class="analytics-chart-labels" aria-hidden="true">
+                <span>${trend[0].dateLabel}</span>${trend.length > 1 ? `<span>${trend.at(-1).dateLabel}</span>` : ''}
               </div>
-            </div>
-          </div>
+              <details class="analytics-chart-details">
+                <summary>Показать данные</summary>
+                <table class="analytics-chart-data">
+                  <thead><tr><th scope="col">Период</th>${isAllTime ? '<th scope="col">Доходы</th>' : ''}<th scope="col">Расходы</th>${isAllTime ? '' : '<th scope="col">Привычки</th>'}</tr></thead>
+                  <tbody>${trend.map(item => `<tr><th scope="row">${item.dateLabel}</th>${isAllTime ? `<td>${formatRub(item.income)}</td>` : ''}
+                    <td>${formatRub(item.expense)}</td>${isAllTime ? '' : `<td>${item.habitRate}%</td>`}</tr>`).join('')}</tbody>
+                </table>
+              </details>` : '<p class="day-empty planning-muted">За этот период пока нет данных для графика.</p>'}
+          </section>
+
+          <section class="analytics-habit-rhythm xl:col-span-4 ios-card rounded-[22px] p-5" aria-labelledby="analytics-rhythm-title">
+            <h3 id="analytics-rhythm-title" class="text-[16px] font-semibold text-white mb-2">Привычки по дням недели</h3>
+            ${bestWeekday > 0 ? `<div class="space-y-3">
+              ${weekdayNames.map((name, index) => {
+                const value = weekdayAvg[index];
+                return `<div>
+                  <div class="flex justify-between text-[12px] mb-1"><span>${name}</span><span class="planning-muted">${value}%</span></div>
+                  <div class="w-full h-1.5 rounded-full bg-[#2C2C2E] overflow-hidden" aria-hidden="true">
+                    <div class="h-full rounded-full" style="width: ${value}%; background: ${value === bestWeekday ? 'var(--analytics-habit)' : 'var(--analytics-expense)'}"></div>
+                  </div>
+                </div>`;
+              }).join('')}
+            </div>` : '<p class="planning-muted">За этот период привычки ещё не отмечены.</p>'}
+          </section>
         </div>
 
         <!-- Full All-Time Breakdown: Expense Categories + Habit Leaderboard + Tasks by Sphere -->
@@ -9054,17 +8995,41 @@
       `;
     }
 
+    function focusHeatmapCell(cell) {
+      if (!cell.matches('[data-hm-date]')) return;
+      const previous = cell.closest('#heatmap-scroll-box')?.querySelector('[data-hm-date][tabindex="0"]');
+      if (previous && previous !== cell) previous.tabIndex = -1;
+      cell.tabIndex = 0;
+    }
+
+    function navigateHeatmap(event) {
+      if (!event.target.matches('[data-hm-date]')) return;
+      const offset = { ArrowUp: -1, ArrowDown: 1, ArrowLeft: -7, ArrowRight: 7 }[event.key];
+      if (!offset && event.key !== 'Home' && event.key !== 'End') return;
+      const cells = [...event.currentTarget.querySelectorAll('[data-hm-date]')];
+      const index = cells.indexOf(event.target);
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? cells.length - 1 : index + offset;
+      event.preventDefault();
+      cells[Math.min(cells.length - 1, Math.max(0, next))]?.focus();
+    }
+
     function inspectHeatmapDay(dStr) {
       const prevDate = selectedHeatmapDate;
       selectedHeatmapDate = (!dStr || selectedHeatmapDate === dStr) ? null : dStr;
       triggerHaptic(8);
       if (prevDate) {
         const prevBtn = document.querySelector(`[data-hm-date="${prevDate}"]`);
-        if (prevBtn) prevBtn.classList.remove('ring-2', 'ring-[#0A84FF]', 'scale-125');
+        if (prevBtn) {
+          prevBtn.classList.remove('ring-2', 'ring-[#0A84FF]', 'scale-125');
+          prevBtn.setAttribute('aria-pressed', 'false');
+        }
       }
       if (selectedHeatmapDate) {
         const nextBtn = document.querySelector(`[data-hm-date="${selectedHeatmapDate}"]`);
-        if (nextBtn) nextBtn.classList.add('ring-2', 'ring-[#0A84FF]', 'scale-125');
+        if (nextBtn) {
+          nextBtn.classList.add('ring-2', 'ring-[#0A84FF]', 'scale-125');
+          nextBtn.setAttribute('aria-pressed', 'true');
+        }
       }
       const inspector = document.getElementById('heatmap-day-inspector');
       if (inspector) {
@@ -9625,11 +9590,13 @@
     function toggleWalletFilter(wId) {
       financeWalletFilter = financeWalletFilter === wId ? 'all' : wId;
       renderCurrentView(false);
+      document.querySelector(`[data-wallet-filter="${financeWalletFilter}"]`)?.focus({ preventScroll: true });
     }
 
     function setFinanceTypeFilter(f) {
       financeTypeFilter = f;
       renderCurrentView(false);
+      document.querySelector(`[data-finance-type="${financeTypeFilter}"]`)?.focus({ preventScroll: true });
     }
 
     function setFinanceSearch(v) {
@@ -11634,13 +11601,13 @@
 
         <form onsubmit="submitCloudAuth(event)" class="space-y-3 mb-4">
           <div>
-            <label class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
+            <label for="c-auth-email" class="block text-[12px] text-[#8E8E93] mb-1">Почта</label>
             <input id="c-auth-email" required type="email" autocomplete="email" placeholder="you@example.com" value="${escapeHTML(pendingVerifyEmail)}"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
           </div>
           <div>
             <div class="flex items-center justify-between mb-1">
-              <label class="text-[12px] text-[#8E8E93]">Пароль (от 6 символов)</label>
+              <label for="c-auth-pass" class="text-[12px] text-[#8E8E93]">Пароль (от 6 символов)</label>
               ${cloudAuthTab === 'signin' ? `<button type="button" onclick="setCloudAuthTab('reset')" class="text-[11px] text-[#0A84FF] hover:underline">Забыли пароль?</button>` : ''}
             </div>
             <input id="c-auth-pass" required type="password" minlength="6" autocomplete="${cloudAuthTab === 'signin' ? 'current-password' : 'new-password'}" placeholder="••••••"
