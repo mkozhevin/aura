@@ -685,3 +685,12 @@ html[data-theme="paper"] { --analytics-expense: #286099; --analytics-habit: #387
     .ios-card-hover:hover { transform:translateY(-2px); }
   }
 }
+
+/* Transaction form: constrain native WebKit date controls to their grid cell. */
+.finance-amount-date { grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); align-items: end; }
+.finance-amount-date > div { min-width: 0; }
+.finance-amount-date input { display: block; box-sizing: border-box; width: 100%; max-width: 100%; min-width: 0; height: 46px; }
+.finance-amount-date input[type="date"] { appearance: none; -webkit-appearance: none; padding-inline: 8px; text-align: center; }
+.finance-amount-date input[type="date"]::-webkit-date-and-time-value { min-width: 0; width: 100%; margin: 0; text-align: center; }
+.finance-amount-date input[type="date"]::-webkit-datetime-edit { min-width: 0; padding: 0; }
+@media (max-width: 359px) { .finance-amount-date { grid-template-columns: minmax(0, 1fr); } }
