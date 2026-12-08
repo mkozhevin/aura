@@ -6788,6 +6788,7 @@
     }
 
     function switchTab(tab, opts = {}) {
+      const changed = activeTab !== tab;
       activeTab = tab;
       triggerHaptic(8);
       updateAmbientGlow(tab);
@@ -6818,7 +6819,10 @@
         animateSmoothTabSwap(root, opts.swipeDir);
       } else {
         clearPendingTabTransition();
-        renderCurrentView(false);
+        renderCurrentView(changed && !reduceMotion);
+        if (changed && root && !reduceMotion && typeof root.animate === 'function') {
+          root.animate([{ opacity: 0.72, transform: 'translateY(5px)' }, { opacity: 1, transform: 'translateY(0)' }], { duration: 230, easing: 'cubic-bezier(.22,1,.36,1)' });
+        }
       }
     }
 
@@ -7232,7 +7236,7 @@
               </button>`).join('')}
           </div>
 
-          <button onclick="openCreateModal('task')" class="workspace-primary flex items-center gap-1.5">
+          <button onclick="openCreateModal('task')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Новая задача</span>
           </button>
@@ -7286,11 +7290,11 @@
           </form>
         ` : ''}
 
-        <div class="workspace-list-heading">
+        <div class="workspace-list-heading task-list-heading">
           <h2>${taskMode === 'date' ? parseLocalDate(selectedDate).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' }) : { backlog: 'Входящие', overdue: 'Просрочено', archive: 'Выполнено' }[taskMode]}</h2>
           ${taskMode === 'date' ? `
-            <button type="button" id="task-schedule-action" class="workspace-secondary" onclick="openPlanning('schedule', selectedDate)">
-              ${getDaySchedule(state.checkins[selectedDate]?.schedule) ? 'Изменить расписание' : 'Расписание'}
+            <button type="button" id="task-schedule-action" class="workspace-secondary spring-tap" aria-label="Изменить расписание дня" onclick="openPlanning('schedule', selectedDate)">
+              <i data-lucide="calendar-clock" aria-hidden="true"></i><span>Расписание</span>
             </button>
             <div class="workspace-segments task-layout" role="group" aria-label="Вид задач">
               <button type="button" aria-pressed="${!showTimeline}" data-task-layout="list" onclick="setTaskLayout('list')">Список</button>
