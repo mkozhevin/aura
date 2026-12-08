@@ -7371,8 +7371,8 @@
           <!-- Foreground Task Card -->
           <div class="swipe-foreground p-3.5 sm:px-4 flex items-center justify-between gap-3 ${t.completed ? 'is-done' : ''}">
             <div class="flex items-center gap-3.5 min-w-0 flex-1">
-              <button type="button" onclick="toggleTaskDone('${t.id}', event)" aria-label="${t.completed ? 'Вернуть задачу' : 'Выполнить задачу'}: ${escapeHTML(t.title)}" aria-pressed="${t.completed ? 'true' : 'false'}"
-                class="w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 transition-all spring-tap ${
+              <button type="button" onclick="toggleTaskDone('${t.id}', event)" data-completion-key="task-${t.id}" aria-label="${t.completed ? 'Вернуть задачу' : 'Выполнить задачу'}: ${escapeHTML(t.title)}" aria-pressed="${t.completed ? 'true' : 'false'}"
+                class="w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 task-completion ${
                   t.completed ? 'bg-[#0A84FF] text-white' : 'border-[1.5px] border-[#636366] hover:border-[#0A84FF]'
                 }">
                 ${t.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
@@ -7521,16 +7521,14 @@
                   ${days.map(d => {
                     const checked = h.history.includes(d.dStr);
                     return `
-                      <button onclick="toggleHabitDate('${h.id}', '${d.dStr}', event)"
+                      <button onclick="toggleHabitDate('${h.id}', '${d.dStr}', event)" data-completion-key="habit-${h.id}-${d.dStr}"
                         ${d.dStr > todayStr ? 'disabled' : ''}
                         aria-label="${escapeHTML(h.name)}: ${d.dStr}, ${checked ? 'выполнено' : 'не выполнено'}" aria-pressed="${checked ? 'true' : 'false'}"
-                        class="flex flex-col items-center gap-1.5 py-2 rounded-[12px] transition-colors spring-tap ${
+                        class="flex flex-col items-center gap-1.5 py-2 rounded-[12px] habit-completion ${
                           d.isToday ? 'bg-[#2C2C2E]/80' : 'hover:bg-[#2C2C2E]/40'
                         }">
                         <span class="text-[10px] uppercase font-semibold ${d.isToday ? 'text-[#0A84FF]' : 'text-[#8E8E93]'}">${d.wd}</span>
-                        <div class="w-7 h-7 rounded-full flex items-center justify-center transition-all ${
-                          checked ? 'text-black font-bold shadow-sm' : 'bg-[#2C2C2E] text-[#8E8E93]'
-                        }" style="${checked ? `background-color: ${accent};` : ''}">
+                        <div class="habit-completion-mark">
                           ${checked ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : `<span class="text-[11px]">${d.day}</span>`}
                         </div>
                       </button>
@@ -7945,7 +7943,7 @@
                 <div class="space-y-2 pt-3 border-t border-white/[0.06]">
                   ${(g.milestones || []).map(m => `
                     <div class="flex items-start justify-between gap-2 py-1 group">
-                      <button type="button" aria-pressed="${Boolean(m.done)}" onclick="toggleGoalMilestone('${g.id}', '${m.id}', event)" class="goal-milestone flex items-start gap-2.5 flex-1 min-w-0">
+                      <button type="button" aria-pressed="${Boolean(m.done)}" onclick="toggleGoalMilestone('${g.id}', '${m.id}', event)" data-completion-key="goal-${g.id}-${m.id}" class="goal-milestone flex items-start gap-2.5 flex-1 min-w-0">
                         <div class="w-4 h-4 mt-0.5 rounded-[5px] flex items-center justify-center shrink-0 transition-colors ${
                           m.done ? 'bg-[#30D158] text-black' : 'border border-[#636366] group-hover:border-[#0A84FF]'
                         }">
@@ -8561,20 +8559,17 @@
       document.querySelector(activeTab === 'tasks' ? '.task-quick input' : '#overview-quick-input')?.focus({ preventScroll: true });
     }
 
-    function auraCompletionFeedback(event) {
-      if (!event || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-      const button = event.currentTarget;
-      if (!button || !button.getBoundingClientRect) return;
-      const rect = button.getBoundingClientRect();
-      if (!rect.width || !rect.height) return;
-      const ring = document.createElement('span');
-      ring.className = 'aura-completion-ring';
-      ring.setAttribute('aria-hidden', 'true');
-      ring.style.left = rect.left + rect.width / 2 + 'px';
-      ring.style.top = rect.top + rect.height / 2 + 'px';
-      document.body.appendChild(ring);
-      setTimeout(() => ring.remove(), 580);
+    function renderCompletion(event, completed) {
+      const source = event?.currentTarget;
+      const key = source?.dataset.completionKey;
+      const restoreFocus = source?.matches(':focus-visible');
+      renderCurrentView(false);
+      if (!key) return;
+      const target = document.querySelector(`[data-completion-key="${CSS.escape(key)}"]`);
+      if (restoreFocus) target?.focus({ preventScroll: true });
+      if (completed) target?.classList.add('completion-confirmed');
     }
+
     function toggleTaskDone(id, event = null) {
       const t = state.tasks.find(x => x.id === id);
       if (!t) return;
@@ -8582,11 +8577,8 @@
       t.completed = !wasDone;
 
       if (!wasDone) {
-        auraCompletionFeedback(event);
+
         triggerHaptic(14);
-        if (event && event.clientX) {
-          spawnParticles(event.clientX, event.clientY, '#0A84FF');
-        }
         // Handle recurring task auto-scheduling without duplicates
         if (t.recurrence && t.recurrence !== 'none' && !t._nextSpawned) {
           const base = t.recurrenceAnchorDate || t.date || getLocalDateStr();
@@ -8622,7 +8614,7 @@
         }
       }
       saveState();
-      renderCurrentView();
+      renderCompletion(event, t.completed);
     }
 
     function moveTaskToTomorrow(id) {
@@ -8732,14 +8724,11 @@
         h.history.splice(idx, 1);
       } else {
         h.history.push(dStr);
-        auraCompletionFeedback(event);
+
         triggerHaptic(14);
-        if (event && event.clientX) {
-          spawnParticles(event.clientX, event.clientY, h.color || '#30D158');
-        }
       }
       saveState();
-      renderCurrentView();
+      renderCompletion(event, idx === -1);
     }
 
     function deleteHabitById(id) {
@@ -9688,13 +9677,9 @@
         const done = g.milestones.filter(x => x.done).length;
         g.progress = Math.round((done / g.milestones.length) * 100);
       }
-      if (m.done) auraCompletionFeedback(event);
-      if (m.done && event && event.clientX) {
-        spawnParticles(event.clientX, event.clientY, '#30D158');
-      }
       triggerHaptic(12);
       saveState();
-      renderCurrentView(false);
+      renderCompletion(event, m.done);
     }
 
     function toggleArchiveGoal(id) {

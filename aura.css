@@ -400,6 +400,31 @@ body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-ban
 .day-habit-check { width: 19px; height: 19px; flex: 0 0 19px; border-radius: 50%; border: 1px solid var(--border-strong); display: grid; place-items: center; }
 .day-habit-row[aria-pressed="true"] .day-habit-check { background: var(--cta-bg); color: var(--cta-fg); }
 .day-habit-check svg { width: 13px; height: 13px; }
+.habit-completion-mark {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface-subtle);
+  color: var(--ink-secondary);
+}
+.habit-completion[aria-pressed="true"] .habit-completion-mark {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  color: var(--accent);
+}
+.habit-completion:disabled { opacity: .48; }
+.completion-confirmed :is(.habit-completion-mark, .day-habit-check, .task-completion) svg,
+.task-completion.completion-confirmed svg,
+.goal-milestone.completion-confirmed svg {
+  animation: completion-check 150ms ease-out both;
+}
+@keyframes completion-check {
+  from { opacity: .35; transform: translateY(2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .day-review .day-card-head { margin-bottom: 5px; }
 .day-review-note { margin-top: 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
 #overview-focus-timer, #overview-quick-input { scroll-margin-block: 94px; }
@@ -669,8 +694,6 @@ html[data-theme="paper"] { --analytics-expense: #286099; --analytics-habit: #387
   }
   .aura-sheet-closing { animation:auraBackdropExit 300ms ease-in both !important; pointer-events:none !important; }
   .aura-sheet-closing > .sheet-animate { animation:auraSheetExit 300ms var(--aura-motion-ease) both !important; }
-  @keyframes auraCompletionRing { 0% { opacity:.9; transform:translate(-50%,-50%) scale(.55); } 75% { opacity:.25; } 100% { opacity:0; transform:translate(-50%,-50%) scale(2.1); } }
-  .aura-completion-ring { position:fixed; z-index:100; width:32px; height:32px; border:2px solid var(--accent); border-radius:50%; pointer-events:none; animation:auraCompletionRing 560ms var(--aura-motion-ease) both; }
   .particle-dot { animation-duration:720ms; pointer-events:none; }
   @keyframes auraToastEnter { from { opacity:0; transform:translate3d(0,12px,0) scale(.97); } to { opacity:1; transform:none; } }
   .aura-toast { animation:auraToastEnter 420ms var(--aura-motion-ease) both; }

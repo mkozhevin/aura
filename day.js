@@ -416,7 +416,7 @@ function renderOverviewHabits(day) {
         <div class="day-habit-list">
           ${state.habits.map(habit => {
             const done = habit.history.includes(day);
-            return `<button type="button" class="day-habit-row" aria-pressed="${done}" onclick="toggleHabitDate('${habit.id}', '${day}', event)">
+            return `<button type="button" class="day-habit-row" data-completion-key="habit-${habit.id}-${day}" aria-pressed="${done}" onclick="toggleHabitDate('${habit.id}', '${day}', event)">
               <span aria-hidden="true">${escapeHTML(habit.icon)}</span>
               <span class="day-habit-name">${escapeHTML(habit.name)}</span>
               <span class="day-habit-check" aria-hidden="true">${done ? '<i data-lucide="check"></i>' : ''}</span>
