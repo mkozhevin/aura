@@ -647,3 +647,41 @@ html[data-theme="paper"] { --analytics-expense: #286099; --analytics-habit: #387
   :is(.workspace-primary, .workspace-secondary, .workspace-toolbar button, .workspace-segments button, .day-habit-row):not(:disabled):active { transform: scale(.97); }
   .stagger-item { animation-duration: 340ms; animation-timing-function: cubic-bezier(.22,1,.36,1); }
 }
+
+
+/* AURA Motion 2: expressive, interruptible, compositor-first. */
+@media (prefers-reduced-motion: no-preference) {
+  :root { --aura-motion-ease: cubic-bezier(.22,1,.36,1); --aura-motion-spring: cubic-bezier(.2,1.35,.4,1); }
+  @keyframes auraCardReveal { from { opacity:.65; transform:translate3d(0,12px,0) scale(.992); } to { opacity:1; transform:none; } }
+  #view-root:not(.no-stagger) .stagger-item { animation:auraCardReveal 560ms var(--aura-motion-ease) both; animation-delay:var(--aura-enter-delay,0ms); }
+  .nav-pill-bg { transition:transform 470ms var(--aura-motion-ease),width 470ms var(--aura-motion-ease),height 470ms var(--aura-motion-ease); }
+  .spring-tap, .workspace-primary, .workspace-secondary { transition:transform 240ms var(--aura-motion-spring),background-color 260ms ease,color 260ms ease,border-color 260ms ease,box-shadow 260ms ease; }
+  .spring-tap:not(:disabled):active, .workspace-primary:not(:disabled):active, .workspace-secondary:not(:disabled):active { transform:scale(.955); transition-duration:90ms; }
+  @keyframes auraBackdropEnter { from { opacity:0; } to { opacity:1; } }
+  @keyframes auraSheetEnter { from { opacity:.55; transform:translate3d(0,28px,0) scale(.985); } to { opacity:1; transform:none; } }
+  @keyframes auraBackdropExit { to { opacity:0; } }
+  @keyframes auraSheetExit { to { opacity:0; transform:translate3d(0,22px,0) scale(.99); } }
+  :is(#createModal,#taskDetailModal,#planningModal,#cloudModal,#notificationsModal,#streakModal,#onboardingModal,#cmdModal):not(.hidden):not(.aura-sheet-closing) { animation:auraBackdropEnter 300ms ease-out both; }
+  :is(#createModal,#planningModal,#cloudModal,#notificationsModal,#streakModal,#onboardingModal,#cmdModal):not(.hidden):not(.aura-sheet-closing) > .sheet-animate { animation:auraSheetEnter 470ms var(--aura-motion-ease) both; }
+  #taskDetailModal:not(.hidden):not(.aura-sheet-closing) > .sheet-animate { animation:auraSheetEnter 470ms var(--aura-motion-ease) both; }
+  @media(min-width:640px) {
+    #taskDetailModal:not(.hidden):not(.aura-sheet-closing) > .sheet-animate { animation:sidePeekIn 470ms var(--aura-motion-ease) both !important; }
+  }
+  .aura-sheet-closing { animation:auraBackdropExit 300ms ease-in both !important; pointer-events:none !important; }
+  .aura-sheet-closing > .sheet-animate { animation:auraSheetExit 300ms var(--aura-motion-ease) both !important; }
+  @keyframes auraCompletionRing { 0% { opacity:.9; transform:translate(-50%,-50%) scale(.55); } 75% { opacity:.25; } 100% { opacity:0; transform:translate(-50%,-50%) scale(2.1); } }
+  .aura-completion-ring { position:fixed; z-index:100; width:32px; height:32px; border:2px solid var(--accent); border-radius:50%; pointer-events:none; animation:auraCompletionRing 560ms var(--aura-motion-ease) both; }
+  .particle-dot { animation-duration:720ms; pointer-events:none; }
+  @keyframes auraToastEnter { from { opacity:0; transform:translate3d(0,12px,0) scale(.97); } to { opacity:1; transform:none; } }
+  .aura-toast { animation:auraToastEnter 420ms var(--aura-motion-ease) both; }
+  @keyframes auraBarGrow { from { transform:scaleY(.08); opacity:.5; } to { transform:scaleY(1); opacity:1; } }
+  #view-root:not(.no-stagger) .analytics-chart-bar { transform-origin:bottom; animation:auraBarGrow 780ms var(--aura-motion-ease) both; }
+  @keyframes auraProgressGrow { from { transform:scaleX(0); } to { transform:scaleX(1); } }
+  #view-root:not(.no-stagger) :is(.atelier-insight-track > span, .rounded-full.overflow-hidden > .h-full.rounded-full) { transform-origin:left; animation:auraProgressGrow 800ms var(--aura-motion-ease) both; }
+  .atelier-insight-track > span, .rounded-full.overflow-hidden > .h-full.rounded-full { transition:width 800ms var(--aura-motion-ease); }
+  body, .ios-card, .workspace-select, .workspace-summary > div { transition:background-color 350ms ease,color 350ms ease,border-color 350ms ease,box-shadow 350ms ease; }
+  @media (hover:hover) and (pointer:fine) {
+    .ios-card-hover { transition:transform 350ms var(--aura-motion-ease),background-color 350ms ease,border-color 350ms ease,box-shadow 350ms ease; }
+    .ios-card-hover:hover { transform:translateY(-2px); }
+  }
+}
