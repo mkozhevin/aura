@@ -1277,7 +1277,7 @@
         </button>
         <button data-tab="analytics" aria-label="Аналитика" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="bar-chart-3" class="w-[19px] h-[19px] mb-0.5"></i>
-          <span class="text-[10px] font-medium">Отчёты</span>
+          <span class="text-[10px] font-medium">Аналитика</span>
         </button>
       </div>
     </nav>
@@ -1508,6 +1508,7 @@
     </div>
   </div>
 
+  <script src="./sync.js"></script>
   <script src="./day.js"></script>
   <script>
     // =========================================================================
@@ -2161,7 +2162,7 @@
       const remoteTs = Number(remoteSt.lastModified) || 0;
       const effectiveClearedAt = Math.max(Number(localSt.clearedAt) || 0, Number(remoteSt.clearedAt) || 0);
 
-      const mergedDeletedIds = pruneTombstoneMap({ ...remoteSt.deletedIds, ...localSt.deletedIds });
+      const mergedDeletedIds = { ...remoteSt.deletedIds, ...localSt.deletedIds };
       Object.keys(mergedDeletedIds).forEach(id => {
         mergedDeletedIds[id] = Math.max(Number(localSt.deletedIds?.[id]) || 0, Number(remoteSt.deletedIds?.[id]) || 0);
       });
@@ -2205,58 +2206,18 @@
         return out;
       }
 
-      const mergedTasks = mergeByIdCollection(localSt.tasks, remoteSt.tasks, (l, r, lT, rT) => {
-        const base = lT >= rT ? { ...l } : { ...r };
-        const subMap = new Map();
-        (Array.isArray(r.subtasks) ? r.subtasks : []).forEach(s => { if (s?.id) subMap.set(s.id, { ...s }); });
-        (Array.isArray(l.subtasks) ? l.subtasks : []).forEach(s => {
-          if (!s?.id) return;
-          const prev = subMap.get(s.id);
-          if (!prev) {
-            subMap.set(s.id, { ...s });
-          } else {
-            subMap.set(s.id, lT >= rT ? { ...s, done: Boolean(s.done || prev.done) } : { ...prev, done: Boolean(s.done || prev.done) });
-          }
-        });
-        base.subtasks = Array.from(subMap.values());
-        return base;
-      });
-
-      const mergedHabits = mergeByIdCollection(localSt.habits, remoteSt.habits, (l, r, lT, rT) => {
-        const base = lT >= rT ? { ...l } : { ...r };
-        const combinedHist = Array.from(new Set([...(Array.isArray(l.history) ? l.history : []), ...(Array.isArray(r.history) ? r.history : [])])).sort();
-        base.history = combinedHist;
-        return base;
-      });
-
+      const mergedTasks = mergeByIdCollection(localSt.tasks, remoteSt.tasks,
+        (left, right, lTime, rTime) => mergeTrackedRecord('tasks', left, right, lTime, rTime));
+      const mergedHabits = mergeByIdCollection(localSt.habits, remoteSt.habits,
+        (left, right, lTime, rTime) => mergeTrackedRecord('habits', left, right, lTime, rTime));
+      const mergedGoals = mergeByIdCollection(localSt.goals, remoteSt.goals,
+        (left, right, lTime, rTime) => mergeTrackedRecord('goals', left, right, lTime, rTime));
+      const mergedSubscriptions = mergeByIdCollection(localSt.subscriptions, remoteSt.subscriptions,
+        (left, right, lTime, rTime) => mergeTrackedRecord('subscriptions', left, right, lTime, rTime));
       const mergedWalletsRaw = mergeByIdCollection(localSt.wallets, remoteSt.wallets);
       const mergedWallets = mergedWalletsRaw.length > 0 ? mergedWalletsRaw : localSt.wallets;
-
-      const mergedTransactions = mergeByIdCollection(localSt.transactions, remoteSt.transactions);
-
-      const mergedGoals = mergeByIdCollection(localSt.goals, remoteSt.goals, (l, r, lT, rT) => {
-        const base = lT >= rT ? { ...l } : { ...r };
-        const msMap = new Map();
-        (Array.isArray(r.milestones) ? r.milestones : []).forEach(m => { if (m?.id) msMap.set(m.id, { ...m }); });
-        (Array.isArray(l.milestones) ? l.milestones : []).forEach(m => {
-          if (!m?.id) return;
-          const prev = msMap.get(m.id);
-          if (!prev) msMap.set(m.id, { ...m });
-          else msMap.set(m.id, lT >= rT ? { ...m, done: Boolean(m.done || prev.done) } : { ...prev, done: Boolean(m.done || prev.done) });
-        });
-        base.milestones = Array.from(msMap.values());
-        if (base.milestones.length > 0) {
-          const done = base.milestones.filter(m => m.done).length;
-          base.progress = Math.round((done / base.milestones.length) * 100);
-        }
-        return base;
-      });
-
-      const mergedSubscriptions = mergeByIdCollection(localSt.subscriptions, remoteSt.subscriptions, (l, r, lT, rT) => {
-        const base = lT >= rT ? { ...l } : { ...r };
-        base.paidMonths = Array.from(new Set([...(Array.isArray(l.paidMonths) ? l.paidMonths : []), ...(Array.isArray(r.paidMonths) ? r.paidMonths : [])])).sort();
-        return base;
-      });
+      const mergedTransactions = reconcileSubscriptionExpenses(
+        mergeByIdCollection(localSt.transactions, remoteSt.transactions), mergedSubscriptions);
 
       // Merge checkins by date key
       const mergedCheckins = {};
@@ -2369,7 +2330,7 @@
         lastModified: nextLastModified,
         clearedAt: effectiveClearedAt,
         lastDeviceId: CURRENT_DEVICE_ID,
-        deletedIds: mergedDeletedIds,
+        deletedIds: pruneTombstoneMap(mergedDeletedIds),
         deletedBudgets: mergedDeletedBudgets,
         checkinMeta: mergedCheckinMeta,
         budgetMeta: mergedBudgetMeta,
@@ -3825,7 +3786,7 @@
         focusLogs: []
       };
       if (!raw || typeof raw !== 'object') return def;
-      return {
+      const normalized = {
         isDemo: Boolean(raw.isDemo),
         ownerUserId: typeof raw.ownerUserId === 'string' ? raw.ownerUserId : '',
         profileName: typeof raw.profileName === 'string' ? raw.profileName.slice(0, 40) : '',
@@ -3858,6 +3819,8 @@
         notifPrefs: (raw.notifPrefs && typeof raw.notifPrefs === 'object' && !Array.isArray(raw.notifPrefs)) ? raw.notifPrefs : null,
         notifPrefsUpdatedAt: Number(raw.notifPrefsUpdatedAt) || 0
       };
+      normalized.transactions = reconcileSubscriptionExpenses(normalized.transactions, normalized.subscriptions);
+      return normalized;
     }
 
     function itemFingerprint(item) {
@@ -3890,6 +3853,9 @@
         collections,
         checkins,
         budgets,
+        deletedIds: { ...st?.deletedIds },
+        lastRevision: Number(st?.revision) || 0,
+        lastModified: Number(st?.lastModified) || 0,
         profileName: String(st?.profileName || '')
       };
     }
@@ -3909,6 +3875,9 @@
       if (!st.deletedBudgets || typeof st.deletedBudgets !== 'object') st.deletedBudgets = {};
       if (!st.checkinMeta || typeof st.checkinMeta !== 'object') st.checkinMeta = {};
       if (!st.budgetMeta || typeof st.budgetMeta !== 'object') st.budgetMeta = {};
+      for (const [id, stamp] of Object.entries(lastSavedBaseline.deletedIds)) {
+        st.deletedIds[id] = Math.max(Number(st.deletedIds[id]) || 0, stamp);
+      }
 
       const colNames = ['tasks', 'habits', 'wallets', 'transactions', 'goals', 'subscriptions'];
       colNames.forEach(col => {
@@ -3920,10 +3889,11 @@
           const fp = itemFingerprint(it);
           const prevFp = prevMap.get(it.id);
           if (prevFp === undefined || prevFp !== fp) {
+            trackRecordSync(col, it, prevFp === undefined ? {} : JSON.parse(prevFp), nowTs);
             it.updatedAt = nowTs;
             delete st.deletedIds[it.id];
-          } else if (!it.updatedAt) {
-            it.updatedAt = nowTs;
+          } else if (!it.updatedAt && lastSavedBaseline.lastModified) {
+            it.updatedAt = lastSavedBaseline.lastModified;
           }
         });
         prevMap.forEach((_, oldId) => {
@@ -4000,9 +3970,9 @@
     let storageWarningShown = false;
 
     function saveState() {
-      const nowTs = Math.max(Date.now(), (Number(state.lastModified) || 0) + 1);
+      const nowTs = Math.max(Date.now(), Math.max(Number(state.lastModified) || 0, lastSavedBaseline?.lastModified || 0) + 1);
       state.lastModified = nowTs;
-      state.revision = (Number(state.revision) || 0) + 1;
+      state.revision = Math.max(Number(state.revision) || 0, lastSavedBaseline?.lastRevision || 0) + 1;
       state.lastDeviceId = CURRENT_DEVICE_ID;
       if (currentUser?.id) state.ownerUserId = currentUser.id;
       applyEntityChangeTracking(state, nowTs);
@@ -4075,6 +4045,7 @@
     let showArchivedGoals = false;
     let analyticsRange = 'all'; // 14, 30, or 'all'
     let selectedHeatmapDate = null;
+    let selectedHeatmapMonth = null;
     let heatmapScrollLeft = null;
     let habitWeekOffset = 0; // 0 = current 7 days, -1 = previous week, etc.
     let undoSnapshot = null;
@@ -6216,14 +6187,14 @@
           fg.style.transform = `translate3d(${currentX.toFixed(1)}px, 0, 0)`;
         }, { passive: true });
 
-        function finishCardSwipe() {
+        function finishCardSwipe(event) {
           if (!cardDragging) return;
           cardDragging = false;
           activeCardSwipeCount = Math.max(0, activeCardSwipeCount - 1);
           fg.classList.remove('dragging');
           fg.style.transition = 'transform 0.26s cubic-bezier(0.22, 1, 0.36, 1)';
 
-          if (!isHorizontal) {
+          if (event.type === 'touchcancel' || !isHorizontal) {
             if (fg.dataset.revealed === '1') {
               wrapper.classList.add('swipe-show-right');
               wrapper.classList.remove('swipe-show-left');
@@ -6450,9 +6421,41 @@
       animateAuraTab(root, dir === 'left' ? 1 : -1);
     }
 
+    function writePlannerRoute(method = 'pushState') {
+      const url = new URL(location.href);
+      url.searchParams.set('view', activeTab);
+      for (const key of ['day', 'month', 'taskMode']) url.searchParams.delete(key);
+      if (activeTab === 'tasks') {
+        url.searchParams.set('day', selectedDate);
+        if (taskMode !== 'date') url.searchParams.set('taskMode', taskMode);
+      } else if (activeTab === 'finance') {
+        url.searchParams.set('month', selectedFinanceMonth);
+      }
+      if (url.href !== location.href) history[method](history.state, '', url);
+    }
+
+    function restorePlannerRoute() {
+      const params = new URLSearchParams(location.search);
+      const requested = params.get('view');
+      const tab = Object.hasOwn(TAB_HEADERS, requested) ? requested : 'overview';
+      if (tab === 'tasks') {
+        const day = params.get('day') || '';
+        selectedDate = /^\d{4}-\d{2}-\d{2}$/.test(day)
+          && !Number.isNaN(parseLocalDate(day).getTime()) && getLocalDateStr(parseLocalDate(day)) === day ? day : getLocalDateStr();
+        const mode = params.get('taskMode');
+        taskMode = ['backlog', 'overdue', 'archive'].includes(mode) ? mode : 'date';
+      } else if (tab === 'finance') {
+        const month = params.get('month') || '';
+        selectedFinanceMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(month) ? month : getMonthStr();
+      }
+      switchTab(tab, { fromHistory: true });
+    }
+
+
     function switchTab(tab, opts = {}) {
       const changed = activeTab !== tab;
       activeTab = tab;
+      if (!opts.fromHistory) writePlannerRoute();
       triggerHaptic(8);
       updateAmbientGlow(tab);
 
@@ -6799,7 +6802,7 @@
       document.querySelector(`[data-task-layout="${layout}"]`)?.focus({ preventScroll: true });
     }
 
-    function renderTaskTimeline(tasks) {
+    function renderTaskTimeline(tasks, schedule) {
       const groups = new Map();
       const timeKey = task => /^([01]\d|2[0-3]):[0-5]\d$/.test(task.time) ? task.time : '99:99';
       [...tasks].sort((a, b) => timeKey(a).localeCompare(timeKey(b)) || compareTasksForPlanning(a, b)).forEach(task => {
@@ -6810,7 +6813,7 @@
       return [...groups].map(([time, items]) => `
         <section class="task-timeline-group" ${taskSearchQuery && items.every(task => !taskMatchesQuery(task, taskSearchQuery.trim().toLocaleLowerCase('ru-RU'))) ? 'hidden' : ''}>
           <h3>${time === '99:99' ? 'Без времени' : time}</h3>
-          <div class="task-timeline-items">${items.map(task => renderSwipeableTaskCard(task, true)).join('')}</div>
+          <div class="task-timeline-items">${items.map(task => renderSwipeableTaskCard(task, true, taskOverlapsSchedule(task, schedule))).join('')}</div>
         </section>`).join('');
     }
 
@@ -6854,6 +6857,7 @@
       const normalizedTaskQuery = taskSearchQuery.trim().toLocaleLowerCase('ru-RU');
       const taskSearchHasResults = !normalizedTaskQuery || displayed.some(task => taskMatchesQuery(task, normalizedTaskQuery));
       const showTimeline = taskMode === 'date' && taskLayout === 'timeline';
+      const schedule = showTimeline ? getDaySchedule(state.checkins[selectedDate]?.schedule) : null;
 
       displayed.sort(compareTasksForPlanning);
 
@@ -6944,6 +6948,8 @@
           ${taskMode === 'overdue' && overdueTasks.length ? '<button type="button" class="workspace-secondary" onclick="rescheduleAllOverdue()">Перенести все на сегодня</button>' : ''}
         </div>
 
+        ${schedule ? `<div class="schedule-window timeline-busy"><span>Занято · ${escapeHTML(schedule.label)}</span><strong>${schedule.start}–${schedule.end}</strong></div>` : ''}
+
         <div class="task-filter-bar">
         <div class="task-search-field">
           <i data-lucide="search" class="w-4 h-4 text-[#8E8E93] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
@@ -6969,14 +6975,14 @@
               <div class="text-[14px] text-[#8E8E93] mb-3">${taskMode === 'backlog' ? 'Во «Входящих» пока нет задач' : 'Задач в этом разделе нет'}</div>
               ${taskCategoryFilter !== 'all' ? '<button type="button" class="workspace-secondary" onclick="setTaskCategoryFilter(\'all\')">Сбросить категорию</button>' : ''}
             </div>
-          ` : `${showTimeline ? renderTaskTimeline(displayed) : displayed.map(t => renderSwipeableTaskCard(t, true)).join('')}
+          ` : `${showTimeline ? renderTaskTimeline(displayed, schedule) : displayed.map(t => renderSwipeableTaskCard(t, true)).join('')}
             <div id="task-search-empty" class="ios-card rounded-[18px] py-8 px-5 text-center text-[13px] text-[#8E8E93] ${taskSearchHasResults ? 'hidden' : ''}">Ничего не найдено. Попробуйте изменить запрос.</div>
           `}
         </div>
       `;
     }
 
-    function renderSwipeableTaskCard(t, showDateBadge = false) {
+    function renderSwipeableTaskCard(t, showDateBadge = false, scheduleConflict = false) {
       const prioStyles = {
         high: 'text-[#FF453A] bg-[#FF453A]/15',
         medium: 'text-[#FF9F0A] bg-[#FF9F0A]/15',
@@ -7018,6 +7024,7 @@
                 <button type="button" onclick="openTaskDetail('${t.id}')" aria-label="Открыть задачу: ${escapeHTML(t.title)}" class="task-title-button">
                   <span class="task-strike">${escapeHTML(t.title)}</span>
                 <span class="task-card-meta flex flex-wrap items-center gap-1.5 mt-1.5">
+                  ${scheduleConflict ? '<span class="task-schedule-conflict">Пересечение с расписанием</span>' : ''}
                   ${showDateBadge && t.date ? `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${formatShortDate(t.date)}</span>` : ''}
                   ${t.time ? `<span class="text-[11px] font-mono text-[#8E8E93] inline-flex items-center gap-1">${escapeHTML(t.time)}${getEffectiveTaskOffsetMins(t) >= 0 && !t.completed ? '<i data-lucide="bell" class="w-3 h-3 text-[#0A84FF]"></i>' : ''}</span>` : ''}
                   <span class="text-[11px] px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">${escapeHTML(t.category || 'Личное')}</span>
@@ -7074,13 +7081,13 @@
       return `
         <div class="workspace-toolbar">
           <div class="inline-flex items-center gap-1.5 ios-card px-2 py-1.5 rounded-full">
-            <button onclick="shiftHabitWeek(-1)" title="Предыдущая неделя" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
+            <button onclick="shiftHabitWeek(-1)" title="Предыдущая неделя" class="qa-touch-target w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
             <button onclick="resetHabitWeek()" class="text-[12px] font-semibold text-white px-2 min-w-[130px] text-center spring-tap" title="Вернуться к текущей неделе">
               ${habitWeekOffset === 0 ? `Текущая (${rangeLabel})` : rangeLabel}
             </button>
-            <button onclick="shiftHabitWeek(1)" ${habitWeekOffset >= 0 ? 'disabled' : ''} title="Следующая неделя" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap ${habitWeekOffset >= 0 ? 'opacity-30 cursor-not-allowed' : ''}">
+            <button onclick="shiftHabitWeek(1)" ${habitWeekOffset >= 0 ? 'disabled' : ''} title="Следующая неделя" class="qa-touch-target w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap ${habitWeekOffset >= 0 ? 'opacity-30 cursor-not-allowed' : ''}">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -7199,7 +7206,7 @@
         const isInc = tx.type === 'income';
         const isTr = tx.type === 'transfer';
         return `
-          <div class="group py-3 flex items-center justify-between gap-3">
+          <div class="transaction-row group py-3 flex items-center justify-between gap-3">
             <div onclick="openEditTxModal('${tx.id}')" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
               <div class="w-9 h-9 rounded-[11px] flex items-center justify-center shrink-0 ${
                 isInc ? 'bg-[#30D158]/15 text-[#30D158]' : isTr ? 'bg-[#0A84FF]/15 text-[#0A84FF]' : 'bg-[#2C2C2E] text-white'
@@ -7221,7 +7228,7 @@
               <button onclick="openEditTxModal('${tx.id}')" title="Редактировать" class="hidden sm:inline-flex opacity-0 group-hover:opacity-100 p-1.5 text-[#8E8E93] hover:text-white spring-tap">
                 <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
               </button>
-              <button onclick="deleteTxById('${tx.id}')" title="Удалить" class="opacity-70 sm:opacity-0 group-hover:opacity-100 p-1.5 text-[#8E8E93] hover:text-[#FF453A] spring-tap">
+              <button onclick="deleteTxById('${tx.id}')" title="Удалить" class="qa-touch-target opacity-70 sm:opacity-0 group-hover:opacity-100 p-1.5 text-[#8E8E93] hover:text-[#FF453A] spring-tap">
                 <i data-lucide="x" class="w-3.5 h-3.5"></i>
               </button>
             </div>
@@ -7281,11 +7288,11 @@
         <!-- Month Switcher & Action Bar -->
         <div class="workspace-toolbar">
           <div class="inline-flex items-center gap-2 ios-card px-2 py-1.5 rounded-full">
-            <button onclick="shiftFinanceMonth(-1)" aria-label="Предыдущий месяц" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
+            <button onclick="shiftFinanceMonth(-1)" aria-label="Предыдущий месяц" class="qa-touch-target w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-left" class="w-4 h-4"></i>
             </button>
             <span class="text-[13px] font-semibold text-white px-2 min-w-[130px] text-center" aria-live="polite">${formatMonthTitle(selectedFinanceMonth)}</span>
-            <button onclick="shiftFinanceMonth(1)" aria-label="Следующий месяц" class="w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
+            <button onclick="shiftFinanceMonth(1)" aria-label="Следующий месяц" class="qa-touch-target w-7 h-7 rounded-full hover:bg-[#2C2C2E] flex items-center justify-center text-white spring-tap">
               <i data-lucide="chevron-right" class="w-4 h-4"></i>
             </button>
           </div>
@@ -7403,7 +7410,7 @@
                         <div class="flex items-center gap-1.5 font-mono text-[11px]">
                           <span class="text-white">${formatRub(spent)}</span>
                           <span class="text-[#8E8E93]">/</span>
-                          <button onclick="editCategoryBudget(${escapeJsAttr(cat)})" class="text-[#8E8E93] hover:text-[#0A84FF] underline decoration-dotted" title="Изменить лимит">
+                          <button onclick="editCategoryBudget(${escapeJsAttr(cat)})" class="qa-touch-target text-[#8E8E93] hover:text-[#0A84FF] underline decoration-dotted" title="Изменить лимит">
                             ${formatRub(limit)}
                           </button>
                         </div>
@@ -7440,7 +7447,7 @@
                     const targetMonth = selectedFinanceMonth || curMonth;
                     const isPaidThisMonth = Array.isArray(sub.paidMonths) && sub.paidMonths.includes(targetMonth);
                     return `
-                      <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-2">
+                      <div class="subscription-row p-3 rounded-[14px] bg-[#2C2C2E]/65 flex items-center justify-between gap-2">
                         <div onclick="openSubscriptionModal('${sub.id}')" class="min-w-0 flex-1 cursor-pointer">
                           <div class="text-[13px] font-medium text-white truncate">${escapeHTML(sub.name)}</div>
                           <div class="text-[11px] text-[#8E8E93] truncate">${escapeHTML(sub.category)} • ${sub.nextDay || 1}-го • ${escapeHTML((state.wallets.find(w => w.id === sub.walletId) || state.wallets[0])?.name || 'Счёт')}</div>
@@ -7456,10 +7463,10 @@
                               Оплатить
                             </button>
                           `}
-                          <button onclick="openSubscriptionModal('${sub.id}')" title="Редактировать" class="p-1 text-[#8E8E93] hover:text-white">
+                          <button onclick="openSubscriptionModal('${sub.id}')" title="Редактировать" class="qa-touch-target p-1 text-[#8E8E93] hover:text-white">
                             <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
                           </button>
-                          <button onclick="deleteSubscription('${sub.id}')" title="Удалить" class="p-1 text-[#8E8E93] hover:text-[#FF453A]">
+                          <button onclick="deleteSubscription('${sub.id}')" title="Удалить" class="qa-touch-target p-1 text-[#8E8E93] hover:text-[#FF453A]">
                             <i data-lucide="x" class="w-3.5 h-3.5"></i>
                           </button>
                         </div>
@@ -7578,7 +7585,7 @@
                 <div class="space-y-2 pt-3 border-t border-white/[0.06]">
                   ${(g.milestones || []).map(m => `
                     <div class="flex items-start justify-between gap-2 py-1 group">
-                      <button type="button" aria-pressed="${Boolean(m.done)}" onclick="toggleGoalMilestone('${g.id}', '${m.id}', event)" data-completion-key="goal-${g.id}-${m.id}" class="goal-milestone flex items-start gap-2.5 flex-1 min-w-0">
+                      <button type="button" aria-pressed="${Boolean(m.done)}" onclick="toggleGoalMilestone('${g.id}', '${m.id}', event)" data-completion-key="goal-${g.id}-${m.id}" class="qa-touch-target goal-milestone flex items-start gap-2.5 flex-1 min-w-0">
                         <div class="w-4 h-4 mt-0.5 rounded-[5px] flex items-center justify-center shrink-0 transition-colors ${
                           m.done ? 'bg-[#30D158] text-black' : 'border border-[#636366] group-hover:border-[#0A84FF]'
                         }">
@@ -7586,7 +7593,7 @@
                         </div>
                         <span class="text-[13px] leading-snug ${m.done ? 'line-through text-[#8E8E93]' : 'text-[#E5E5EA]'}">${escapeHTML(m.text)}</span>
                       </button>
-                      <button onclick="deleteGoalMilestone('${g.id}', '${m.id}')" title="Удалить этап" class="opacity-50 sm:opacity-0 group-hover:opacity-100 text-[#8E8E93] hover:text-[#FF453A] p-0.5">
+                      <button onclick="deleteGoalMilestone('${g.id}', '${m.id}')" title="Удалить этап" class="qa-touch-target opacity-50 sm:opacity-0 group-hover:opacity-100 text-[#8E8E93] hover:text-[#FF453A] p-0.5">
                         <i data-lucide="x" class="w-3.5 h-3.5"></i>
                       </button>
                     </div>
@@ -7752,6 +7759,32 @@
       a.click();
       showToast('Полный отчёт выгружен в CSV', 'green');
     }
+    function renderMobileHeatmap(cells) {
+      const months = [...new Set(cells.map(cell => cell.dStr.slice(0, 7)))].reverse();
+      const month = months.includes(selectedHeatmapMonth) ? selectedHeatmapMonth : months[0];
+      return `
+        <div class="heatmap-mobile">
+          <label for="heatmap-mobile-month">Месяц</label>
+          <select id="heatmap-mobile-month" class="workspace-select" onchange="setHeatmapMonth(this.value)">
+            ${months.map(value => `<option value="${value}" ${value === month ? 'selected' : ''}>${formatMonthTitle(value)}</option>`).join('')}
+          </select>
+          <label for="heatmap-mobile-day">День</label>
+          <select id="heatmap-mobile-day" class="workspace-select" onchange="inspectHeatmapDay(this.value)">
+            <option value="">Выберите день</option>
+            ${cells.filter(cell => cell.dStr.startsWith(month)).reverse().map(({dStr, score}) => `
+              <option value="${dStr}" ${dStr === selectedHeatmapDate ? 'selected' : ''}>${formatShortDate(dStr)} · активность ${score}%</option>`).join('')}
+          </select>
+        </div>`;
+    }
+
+    function setHeatmapMonth(month) {
+      selectedHeatmapMonth = month;
+      selectedHeatmapDate = null;
+      renderCurrentView(false);
+      document.getElementById('heatmap-mobile-month')?.focus({ preventScroll: true });
+    }
+
+
     function renderAnalyticsView() {
       const isAllTime = analyticsRange === 'all';
       const rangeDays = isAllTime ? 0 : Number(analyticsRange);
@@ -7886,7 +7919,7 @@
               <h3 id="analytics-heatmap-heading" class="text-[17px] font-semibold text-white">Карта активности за год</h3>
               <p class="text-[12px] text-[#8E8E93]">Активных дней за год: <strong class="text-white">${activeDaysCount}</strong> из ${totalDays}</p>
             </div>
-            <div class="flex items-center gap-1.5 text-[11px] text-[#8E8E93]">
+            <div class="heatmap-legend flex items-center gap-1.5 text-[11px] text-[#8E8E93]">
               <span>Меньше</span>
               <span class="w-3 h-3 rounded-[3px] bg-[#2C2C2E]"></span>
               <span class="w-3 h-3 rounded-[3px] bg-[#30D158]/30"></span>
@@ -7897,6 +7930,7 @@
           </div>
 
           <p class="planning-muted mb-2">Выберите день, чтобы посмотреть детали.</p>
+          ${renderMobileHeatmap(weeks.flatMap(week => week.cells).filter(cell => cell.dStr))}
           <div id="heatmap-scroll-box" class="overflow-x-auto pb-2" role="group" aria-label="Дни на карте активности"
             onkeydown="navigateHeatmap(event)" onfocusin="focusHeatmapCell(event.target)">
             <div class="inline-flex gap-[4px] min-w-full">
@@ -8189,6 +8223,7 @@
         if (parsed.date) selectedDate = parsed.date;
         taskCategoryFilter = 'all';
         taskSearchQuery = '';
+        writePlannerRoute('replaceState');
       }
       renderCurrentView(false);
       document.querySelector(activeTab === 'tasks' ? '.task-quick input' : '#overview-quick-input')?.focus({ preventScroll: true });
@@ -8309,22 +8344,26 @@
     function setTaskMode(mode) {
       const wasFocused = Boolean(document.activeElement?.dataset.taskMode);
       taskMode = mode;
+      writePlannerRoute();
       renderCurrentView();
       if (wasFocused) document.querySelector('.task-mode[aria-pressed="true"]')?.focus({ preventScroll: true });
     }
 
     function shiftSelectedDate(days) {
       selectedDate = offsetLocalDateStr(days, selectedDate);
+      writePlannerRoute();
       renderCurrentView();
     }
 
     function jumpToTodayDate() {
       selectedDate = getLocalDateStr();
+      writePlannerRoute();
       renderCurrentView();
     }
 
     function jumpToExactDate(dStr) {
       selectedDate = dStr;
+      writePlannerRoute();
       renderCurrentView();
     }
 
@@ -8601,6 +8640,8 @@
           nextBtn.setAttribute('aria-pressed', 'true');
         }
       }
+      const dayPicker = document.getElementById('heatmap-mobile-day');
+      if (dayPicker) dayPicker.value = selectedHeatmapDate || '';
       const inspector = document.getElementById('heatmap-day-inspector');
       if (inspector) {
         if (selectedHeatmapDate) {
@@ -8831,7 +8872,7 @@
       if (!sub) return;
       const targetMonth = selectedFinanceMonth || getMonthStr();
       if (!Array.isArray(sub.paidMonths)) sub.paidMonths = [];
-      if (sub.paidMonths.includes(targetMonth)) {
+      if (sub.paidMonths.includes(targetMonth) || state.transactions.some(tx => tx.type === 'expense' && tx.subscriptionId === sub.id && tx.date?.startsWith(targetMonth))) {
         showToast('Эта подписка уже оплачена в выбранном месяце', 'orange');
         return;
       }
@@ -8879,7 +8920,7 @@
       const isTr = tx.type === 'transfer';
       const initialCats = getFinanceCategoriesForType(tx.type === 'income' ? 'income' : 'expense', tx.category);
       document.getElementById('create-form-body').innerHTML = `
-        <form onsubmit="saveEditedTx(event, '${tx.id}')" class="space-y-3.5">
+        <form data-tx-id="${tx.id}" onsubmit="saveEditedTx(event, '${tx.id}')" class="space-y-3.5">
           <div class="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Тип операции">
             <label class="cursor-pointer">
               <input type="radio" name="eTxType" value="expense" ${tx.type === 'expense' ? 'checked' : ''} onchange="handleTxTypeChange('expense', 'edit')" class="peer hidden" />
@@ -8896,40 +8937,41 @@
           </div>
           <div class="grid grid-cols-2 gap-3 finance-amount-date">
             <div>
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Сумма (₽)</label>
-              <input id="e-tx-amount" required type="text" inputmode="decimal" autocomplete="off"
-                value="${escapeHTML(formatMoneyValue(tx.amount))}"
+              <label class="block text-[12px] text-[#8E8E93] mb-1" for="e-tx-amount">Сумма (₽)</label>
+              ${privacyMode ? '<button type="button" onclick="revealTransactionAmount(this)" class="workspace-secondary">Показать сумму</button>' : ''}
+              <input id="e-tx-amount" ${privacyMode ? 'hidden disabled' : ''} required type="text" inputmode="decimal" autocomplete="off"
+                value="${privacyMode ? '' : escapeHTML(formatMoneyValue(tx.amount))}"
                 oninput="formatMoneyInput(this)" placeholder="1 500,00"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
             </div>
             <div>
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Дата</label>
+              <label class="block text-[12px] text-[#8E8E93] mb-1" for="e-tx-date">Дата</label>
               <input id="e-tx-date" type="date" value="${tx.date || getLocalDateStr()}"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none" />
             </div>
           </div>
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Счёт / Кошелёк</label>
+              <label class="block text-[12px] text-[#8E8E93] mb-1" for="e-tx-wallet">Счёт / Кошелёк</label>
               <select id="e-tx-wallet" onchange="ensureDistinctTransferTarget('edit')" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
                 ${state.wallets.map(w => `<option value="${w.id}" ${tx.walletId === w.id ? 'selected' : ''}>${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
               </select>
             </div>
             <div id="f-tx-cat-wrap" class="${isTr ? 'hidden' : ''}">
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Категория</label>
+              <label class="block text-[12px] text-[#8E8E93] mb-1" for="e-tx-cat">Категория</label>
               <select id="e-tx-cat" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
                 ${initialCats.map(c => `<option value="${escapeHTML(c)}" ${tx.category === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
               </select>
             </div>
             <div id="f-tx-towallet-wrap" class="${isTr ? '' : 'hidden'}">
-              <label class="block text-[12px] text-[#8E8E93] mb-1">Куда перевести</label>
+              <label class="block text-[12px] text-[#8E8E93] mb-1" for="e-tx-towallet">Куда перевести</label>
               <select id="e-tx-towallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
                 ${state.wallets.map(w => `<option value="${w.id}" ${tx.toWalletId === w.id ? 'selected' : ''}>${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
               </select>
             </div>
           </div>
           <div>
-            <label class="block text-[12px] text-[#8E8E93] mb-1">Комментарий</label>
+            <label class="block text-[12px] text-[#8E8E93] mb-1" for="e-tx-note">Комментарий</label>
             <input id="e-tx-note" type="text" value="${escapeHTML(tx.note || '')}"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none" />
           </div>
@@ -8945,7 +8987,8 @@
       const tx = state.transactions.find(x => x.id === txId);
       if (!tx) return;
       const type = document.querySelector('input[name="eTxType"]:checked').value;
-      const amount = roundMoney(parseFormattedMoney(document.getElementById('e-tx-amount').value));
+      const amountInput = document.getElementById('e-tx-amount');
+      const amount = amountInput.disabled ? tx.amount : roundMoney(parseFormattedMoney(amountInput.value));
       if (!amount || amount <= 0) { showToast('Введите сумму больше 0', 'orange'); return; }
       const nextWalletId = document.getElementById('e-tx-wallet').value;
       const nextToWalletId = document.getElementById('e-tx-towallet')?.value || '';
@@ -8960,14 +9003,16 @@
 
       if (tx.subscriptionId) {
         const sub = (state.subscriptions || []).find(s => s.id === tx.subscriptionId);
-        if (sub && Array.isArray(sub.paidMonths)) {
-          if (type !== 'expense') {
-            sub.paidMonths = sub.paidMonths.filter(m => m !== prevMonth);
-            tx.subscriptionId = '';
-          } else if (prevMonth && nextMonth && prevMonth !== nextMonth) {
-            sub.paidMonths = Array.from(new Set(sub.paidMonths.filter(m => m !== prevMonth).concat(nextMonth))).sort();
-          }
+        if (type === 'expense' && nextMonth !== prevMonth && (sub?.paidMonths?.includes(nextMonth) ||
+            state.transactions.some(other => other !== tx && other.type === 'expense' && other.subscriptionId === tx.subscriptionId && other.date?.startsWith(nextMonth)))) {
+          showToast('Подписка уже оплачена в этом месяце', 'orange');
+          return;
         }
+        if (sub && (type !== 'expense' || nextMonth !== prevMonth)) {
+          sub.paidMonths = (sub.paidMonths || []).filter(month => month !== prevMonth);
+          if (type === 'expense' && nextMonth) sub.paidMonths.push(nextMonth);
+        }
+        if (type !== 'expense') tx.subscriptionId = '';
       }
 
       tx.type = type;
@@ -8978,6 +9023,7 @@
       tx.category = type === 'transfer' ? 'Перевод' : document.getElementById('e-tx-cat').value;
       tx.note = document.getElementById('e-tx-note').value.trim() || tx.category;
       if (nextMonth) selectedFinanceMonth = nextMonth;
+      if (activeTab === 'finance') writePlannerRoute('replaceState');
 
       saveState();
       closeModal('createModal');
@@ -9154,6 +9200,7 @@
     // Finance Controls (Zero-focus-loss search)
     function shiftFinanceMonth(delta) {
       selectedFinanceMonth = offsetMonthStr(delta, selectedFinanceMonth);
+      writePlannerRoute();
       renderCurrentView(false);
     }
 
@@ -9692,16 +9739,16 @@
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none" />
               </div>
             </div>
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-2 gap-3 goal-finance-fields">
               <div>
-                <label class="block text-[12px] text-[#8E8E93] mb-1">Привязать к счёту (опц.)</label>
+                <label for="f-goal-wallet" class="block text-[12px] text-[#8E8E93] mb-1">Привязать к счёту (опц.)</label>
                 <select id="f-goal-wallet" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] text-white focus:outline-none">
                   <option value="">Без привязки</option>
                   ${state.wallets.map(w => `<option value="${w.id}">${w.icon} ${escapeHTML(w.name)}</option>`).join('')}
                 </select>
               </div>
               <div>
-                <label class="block text-[12px] text-[#8E8E93] mb-1">Целевая сумма (₽)</label>
+                <label class="block text-[12px] text-[#8E8E93] mb-1" for="f-goal-target">Целевая сумма (₽)</label>
                 <input id="f-goal-target" type="text" inputmode="decimal" autocomplete="off"
                   oninput="formatMoneyInput(this)" placeholder="500 000"
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
@@ -9887,6 +9934,7 @@
         note: note || category
       });
       selectedFinanceMonth = date.slice(0, 7);
+      if (activeTab === 'finance') writePlannerRoute('replaceState');
       clearCreateDraft('finance');
       saveState();
       closeModal('createModal');
@@ -9958,6 +10006,30 @@
     }
 
     // Task Details & Subtasks Drawer
+    function saveTaskEditorTime(input, taskId) {
+      const valid = validateTimeField(input);
+      const error = document.getElementById('detail-task-time-error');
+      error.hidden = valid;
+      if (!valid) {
+        input.setAttribute('aria-invalid', 'true');
+        return;
+      }
+      input.removeAttribute('aria-invalid');
+      updateTaskField(taskId, 'time', input.value);
+    }
+
+    function revealTransactionAmount(button) {
+      const tx = state.transactions.find(item => item.id === button.form.dataset.txId);
+      if (!tx) return;
+      const input = document.getElementById('e-tx-amount');
+      input.value = formatMoneyValue(tx.amount);
+      input.hidden = false;
+      input.disabled = false;
+      button.hidden = true;
+      input.focus();
+    }
+
+
     function openTaskDetail(taskId) {
       const t = state.tasks.find(x => x.id === taskId);
       if (!t) return;
@@ -9971,15 +10043,16 @@
             <span class="text-[12px] font-semibold text-[#0A84FF] uppercase tracking-wider">Карточка задачи</span>
             ${getTaskFocusMinutes(t.id) > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-full bg-[#BF5AF2]/15 text-[#BF5AF2]">⏱ ${getTaskFocusMinutes(t.id)} мин фокуса</span>` : ''}
           </div>
-          <button onclick="closeModal('taskDetailModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
-            <i data-lucide="x" class="w-4 h-4"></i>
+          <button type="button" aria-label="Закрыть редактор задачи" onclick="closeModal('taskDetailModal')" class="workspace-secondary flex items-center gap-1.5">
+            <i data-lucide="x" class="w-4 h-4" aria-hidden="true"></i> Закрыть
           </button>
         </div>
 
+        <p class="planning-muted mb-3">Изменения полей сохраняются автоматически.</p>
         <div class="space-y-4">
           <div>
-            <label class="block text-[11px] text-[#8E8E93] mb-1">Название</label>
-            <input type="text" value="${escapeHTML(t.title)}" onchange="updateTaskField('${t.id}', 'title', this.value)"
+            <label for="detail-task-title" class="block text-[11px] text-[#8E8E93] mb-1">Название</label>
+            <input id="detail-task-title" type="text" value="${escapeHTML(t.title)}" onchange="updateTaskField('${t.id}', 'title', this.value)"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[15px] font-semibold text-white focus:outline-none" />
           </div>
 
@@ -9994,21 +10067,22 @@
               <input id="detail-task-time" type="text" inputmode="numeric" maxlength="5" autocomplete="off" placeholder="ЧЧ:ММ"
                 value="${escapeHTML(normalizeTime24(t.time || '', ''))}"
                 oninput="formatTime24Input(this)"
-                onchange="if (validateTimeField(this)) updateTaskField('${t.id}', 'time', this.value); else this.reportValidity()"
+                aria-describedby="detail-task-time-error" onchange="saveTaskEditorTime(this, '${t.id}')"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] font-mono text-white placeholder-[#8E8E93] focus:outline-none" />
+              <p id="detail-task-time-error" class="field-error" role="alert" hidden>Введите время от 00:00 до 23:59. Изменение не сохранено.</p>
             </div>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div>
-              <label class="block text-[11px] text-[#8E8E93] mb-1">Категория</label>
-              <select onchange="updateTaskField('${t.id}', 'category', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+              <label for="detail-task-category" class="block text-[11px] text-[#8E8E93] mb-1">Категория</label>
+              <select id="detail-task-category" onchange="updateTaskField('${t.id}', 'category', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
                 ${getAllTaskCategories().map(c => `<option value="${escapeHTML(c)}" ${(t.category || 'Личное') === c ? 'selected' : ''}>${escapeHTML(c)}</option>`).join('')}
               </select>
             </div>
             <div>
-              <label class="block text-[11px] text-[#8E8E93] mb-1">Приоритет</label>
-              <select onchange="updateTaskField('${t.id}', 'priority', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+              <label for="detail-task-priority" class="block text-[11px] text-[#8E8E93] mb-1">Приоритет</label>
+              <select id="detail-task-priority" onchange="updateTaskField('${t.id}', 'priority', this.value)" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
                 <option value="high" ${t.priority === 'high' ? 'selected' : ''}>Высокий</option>
                 <option value="medium" ${(t.priority || 'medium') === 'medium' ? 'selected' : ''}>Средний</option>
                 <option value="low" ${t.priority === 'low' ? 'selected' : ''}>Обычный</option>
@@ -10017,8 +10091,8 @@
           </div>
 
           <div>
-            <label class="block text-[11px] text-[#8E8E93] mb-1">Напоминание (работает при указанном времени)</label>
-            <select onchange="updateTaskField('${t.id}', 'reminderOffsetMins', this.value === '' ? null : Number(this.value))" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
+            <label for="detail-task-reminder" class="block text-[11px] text-[#8E8E93] mb-1">Напоминание (работает при указанном времени)</label>
+            <select id="detail-task-reminder" onchange="updateTaskField('${t.id}', 'reminderOffsetMins', this.value === '' ? null : Number(this.value))" class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2 text-[13px] text-white focus:outline-none">
               <option value="" ${t.reminderOffsetMins === undefined || t.reminderOffsetMins === null || t.reminderOffsetMins === '' ? 'selected' : ''}>По умолчанию (как в настройках)</option>
               <option value="0" ${t.reminderOffsetMins === 0 ? 'selected' : ''}>В момент события</option>
               <option value="5" ${Number(t.reminderOffsetMins) === 5 ? 'selected' : ''}>За 5 минут</option>
@@ -10037,8 +10111,8 @@
             ? `<p class="planning-muted">Повтор: ${escapeHTML(RECURRENCE_LABELS[t.recurrence] || '')}</p>` : ''}
 
           <div>
-            <label class="block text-[11px] text-[#8E8E93] mb-1">Заметки</label>
-            <textarea rows="2" onchange="updateTaskField('${t.id}', 'notes', this.value)" placeholder="Контекст, ссылки, мысли..."
+            <label for="detail-task-notes" class="block text-[11px] text-[#8E8E93] mb-1">Заметки</label>
+            <textarea id="detail-task-notes" rows="2" onchange="updateTaskField('${t.id}', 'notes', this.value)" placeholder="Контекст, ссылки, мысли..."
               class="w-full resize-none bg-[#2C2C2E] rounded-[12px] px-3.5 py-2 text-[13px] text-white placeholder-[#8E8E93] focus:outline-none">${escapeHTML(t.notes || '')}</textarea>
           </div>
 
@@ -10061,11 +10135,11 @@
           </div>
 
           <!-- Quick Task Drawer Actions -->
-          <div class="pt-3 border-t border-white/[0.08] grid grid-cols-3 gap-2">
+          <div class="pt-3 border-t border-white/[0.08] task-editor-actions">
             <button type="button" onclick="toggleTaskDone('${t.id}'); closeModal('taskDetailModal');"
               class="py-2.5 px-2 rounded-[12px] text-[12px] font-semibold flex items-center justify-center gap-1.5 spring-tap ${t.completed ? 'bg-[#2C2C2E] text-white' : 'bg-[#30D158] text-black'}">
               <i data-lucide="${t.completed ? 'rotate-ccw' : 'check'}" class="w-3.5 h-3.5"></i>
-              <span>${t.completed ? 'Вернуть' : 'Готово'}</span>
+              <span>${t.completed ? 'Вернуть в работу' : 'Отметить выполненной'}</span>
             </button>
             <button type="button" onclick="startFocusOnTask('${t.id}')"
               class="py-2.5 px-2 rounded-[12px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12px] font-medium text-white flex items-center justify-center gap-1.5 spring-tap">
@@ -12254,7 +12328,7 @@
       } else if (e.key.toLowerCase() === 'n') {
         e.preventDefault();
         openCreateModal();
-      } else if (e.key.toLowerCase() === 'p') {
+      } else if (e.key.toLowerCase() === 'p' && !getVisibleModal()) {
         e.preventDefault();
         togglePrivacyMode();
       }
@@ -12329,7 +12403,8 @@
       if (storageRecoveryNotice) {
         showToast('Локальные данные повреждены. Исходный файл сохранён для восстановления; начат безопасный режим.', 'red');
       }
-      try { switchTab('overview'); } catch (err) { console.error('Initial view render error:', err); }
+      window.addEventListener('popstate', restorePlannerRoute);
+      try { restorePlannerRoute(); } catch (err) { console.error('Initial view render error:', err); }
       try {
         updateStreakHeaderUI();
         updateNotificationBadgeUI();

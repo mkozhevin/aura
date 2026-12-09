@@ -104,16 +104,18 @@ function formatScheduleMinutes(minutes) {
   return [Math.floor(minutes / 60), minutes % 60].map(part => String(part).padStart(2, '0')).join(':');
 }
 
+function taskOverlapsSchedule(task, schedule) {
+  const time = normalizeTime24(task.time, '');
+  if (!schedule || task.completed || !time) return false;
+  const start = getScheduleMinutes(time);
+  return start < getScheduleMinutes(schedule.end) && start + (getTaskEstimate(task) || 1) > getScheduleMinutes(schedule.start);
+}
+
 
 function renderDaySchedule(day, tasks) {
   const schedule = getDaySchedule(state.checkins[day]?.schedule);
   const windows = schedule ? getScheduleWindows(schedule, tasks) : [];
-  const conflicts = schedule ? tasks.filter(task => {
-    const time = normalizeTime24(task.time, '');
-    if (task.completed || !time) return false;
-    const start = getScheduleMinutes(time);
-    return start < getScheduleMinutes(schedule.end) && start + (getTaskEstimate(task) || 1) > getScheduleMinutes(schedule.start);
-  }) : [];
+  const conflicts = tasks.filter(task => taskOverlapsSchedule(task, schedule));
   return `
     <section class="day-card day-schedule" aria-labelledby="day-schedule-heading">
       <div class="day-card-head">

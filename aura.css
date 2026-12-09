@@ -1029,6 +1029,33 @@ input::placeholder, textarea::placeholder { color: var(--ink-muted) !important; 
   font-weight: 600;
 }
 .schedule-study + .day-warning { margin-top: 10px; }
+.timeline-busy { margin-bottom: 12px; }
+.task-schedule-conflict { color: var(--aura-warning); font-size: 11px; font-weight: 650; }
+.field-error { margin-top: 5px; color: var(--red); font-size: 12px; }
+#detail-task-time[aria-invalid="true"] { outline: 1px solid var(--red); }
+#e-tx-amount[hidden], .finance-amount-date button[hidden] { display: none; }
+.task-editor-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.task-editor-actions button { min-height: 44px; overflow-wrap: anywhere; }
+.heatmap-mobile { display: none; }
+.qa-touch-target:focus-visible { opacity: 1; }
+
+@media (max-width: 760px), (pointer: coarse) {
+  .analytics-heatmap :is(#heatmap-scroll-box, .heatmap-legend) { display: none; }
+  .heatmap-mobile { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+  .heatmap-mobile label { color: var(--ink-secondary); font-size: 13px; }
+  .heatmap-mobile label:not(:first-child) { margin-top: 5px; }
+  .qa-touch-target { min-width: 44px; min-height: 44px; }
+  .qa-touch-target:not(.goal-milestone) { display: inline-flex; align-items: center; justify-content: center; }
+  .goal-milestone.qa-touch-target { min-width: 0; align-items: center; }
+}
+@media (max-width: 480px) {
+  .subscription-row { flex-wrap: wrap; }
+  .subscription-row > :first-child { flex-basis: 100%; }
+  .subscription-row > :last-child { flex-wrap: wrap; flex-shrink: 1; }
+  .transaction-row { gap: 6px; }
+  .transaction-row > :first-child { gap: 6px; }
+  .goal-finance-fields { grid-template-columns: minmax(0, 1fr); }
+}
 
 @media (min-width: 1024px) {
   #mobile-focus-session:not(.hidden) { display: none; }

@@ -1,6 +1,6 @@
-const CACHE_NAME = 'aura-shell-v80';
+const CACHE_NAME = 'aura-shell-v81';
 const CORE_ASSETS = [
-  './index.html', './tailwind.css', './aura.css', './day.js', './manifest.json', './favicon.svg',
+  './index.html', './tailwind.css', './aura.css', './sync.js', './day.js', './manifest.json', './favicon.svg',
   './assets/golos-cyrillic.woff2', './assets/golos-latin.woff2',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
 ];
@@ -36,7 +36,8 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key.startsWith('aura-lifeos-') && key !== CACHE_NAME).map((key) => caches.delete(key)));
+    await Promise.all(keys.filter(key => /^aura-(?:lifeos|shell)-v\d+$/.test(key) && key !== CACHE_NAME)
+      .map(key => caches.delete(key)));
     await self.clients.claim();
   })());
 });
