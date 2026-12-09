@@ -472,16 +472,6 @@
       body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
         background:#2C2C2E !important; border-color:rgba(255,255,255,.08) !important;
       }
-      body.sidebar-collapsed #sidebar-focus-card {
-        display:flex !important; width:44px !important; height:44px !important; min-height:44px !important;
-        margin:0 auto !important; padding:0 !important; justify-content:center !important; align-items:center !important;
-        background:transparent !important; border:1px solid rgba(255,255,255,.08) !important; border-radius:13px !important;
-      }
-      body.sidebar-collapsed #sidebar-focus-card > div:first-child { justify-content:center !important; margin:0 !important; }
-      body.sidebar-collapsed #sidebar-focus-card > div:first-child > div:first-child {
-        width:36px !important; height:36px !important; border-radius:11px !important;
-      }
-      body.sidebar-collapsed #sidebar-focus-dot { display:none !important; }
       body.sidebar-collapsed #sidebar-account-button {
         display:flex !important; width:44px !important; height:44px !important; min-height:44px !important;
         margin:0 auto !important; padding:0 !important; justify-content:center !important; align-items:center !important;
@@ -1146,19 +1136,22 @@
               <span>Светлая</span>
             </button>
           </div>
-          <!-- Mini Focus Status -->
-          <div id="sidebar-focus-card" role="button" tabindex="0" aria-label="Открыть фокус-таймер" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openOverviewFocus()}" onclick="openOverviewFocus()" class="p-3 rounded-[16px] bg-[#1C1C1E] border border-white/[0.06] flex items-center justify-between cursor-pointer hover:border-white/[0.14] transition-colors spring-tap">
-            <div class="flex items-center gap-2.5">
-              <div class="w-7 h-7 rounded-[9px] bg-[#0A84FF]/15 text-[#0A84FF] flex items-center justify-center">
-                <i data-lucide="timer" class="w-4 h-4"></i>
-              </div>
-              <div class="sb-hide-collapsed">
-                <div class="text-[12px] font-medium text-white">Фокус-таймер</div>
-                <div id="sidebar-focus-label" class="text-[11px] font-mono text-[#8E8E93]">25:00 • Готов</div>
-              </div>
+          <div id="sidebar-focus-session" class="focus-session hidden" data-focus-session role="group" aria-label="Фокус-сессия">
+            <div class="focus-session-readout">
+              <span class="focus-session-state" data-focus-state>Фокус</span>
+              <span class="focus-session-clock" data-focus-clock role="timer"></span>
             </div>
-            <span id="sidebar-focus-dot" class="w-2 h-2 rounded-full bg-[#636366]"></span>
+            <div class="focus-session-actions">
+              <button type="button" class="focus-session-button spring-tap" data-focus-toggle onclick="toggleFocusTimer()" aria-label="Пауза" title="Пауза">
+                <i data-lucide="pause" data-focus-pause aria-hidden="true"></i>
+                <i data-lucide="play" data-focus-resume aria-hidden="true"></i>
+              </button>
+              <button type="button" class="focus-session-button spring-tap" onclick="finishFocusSession()" aria-label="Завершить фокус-сессию" title="Завершить сессию">
+                <i data-lucide="square" aria-hidden="true"></i>
+              </button>
+            </div>
           </div>
+
 
           <!-- Profile Account Card -->
           <button id="sidebar-account-button" onclick="openModal('cloudModal')" aria-label="Открыть профиль и настройки" class="w-full p-2.5 rounded-[16px] bg-[#1C1C1E] hover:bg-[#242427] border border-white/[0.06] text-left transition-colors spring-tap flex items-center gap-2.5">
@@ -1293,13 +1286,23 @@
 
   <div id="aura-feedback">
     <div id="aura-reminder-banner" role="alert" class="hidden aura-feedback-card rounded-[20px] p-4"></div>
-    <div id="dynamic-focus-island" class="hidden aura-feedback-card border border-white/[0.15] rounded-full px-4 py-1.5 flex items-center gap-3">
-    <span class="w-2 h-2 rounded-full bg-[#30D158] animate-pulse"></span>
-    <span class="text-[11px] font-medium text-[#AEAEB2] hidden sm:inline">Фокус</span>
-    <span id="island-timer-clock" class="font-mono text-[13px] font-bold text-white">25:00</span>
-    <button onclick="toggleFocusTimer()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-white/10 hover:bg-white/20 text-white spring-tap">Пауза</button>
-    <button onclick="finishFocusSession()" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-[#30D158] text-black spring-tap">Готово</button>
-  </div>
+    <div id="mobile-focus-session" class="focus-session aura-feedback-card hidden" data-focus-session role="group" aria-label="Фокус-сессия">
+      <div class="focus-session-readout">
+        <span class="focus-session-state" data-focus-state>Фокус</span>
+        <span class="focus-session-clock" data-focus-clock role="timer"></span>
+      </div>
+      <div class="focus-session-actions">
+        <button type="button" class="focus-session-button spring-tap" data-focus-toggle onclick="toggleFocusTimer()" aria-label="Пауза" title="Пауза">
+          <i data-lucide="pause" data-focus-pause aria-hidden="true"></i>
+          <i data-lucide="play" data-focus-resume aria-hidden="true"></i>
+        </button>
+        <button type="button" class="focus-session-button spring-tap" onclick="finishFocusSession()" aria-label="Завершить фокус-сессию" title="Завершить сессию">
+          <i data-lucide="square" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+
+
     <div id="toast-stack"></div>
   </div>
   <div id="aura-live-region" class="aura-sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
@@ -3601,7 +3604,7 @@
       }
       h1Hist.push(today);
       h2Hist.push(today);
-      checkins[today] = { energy: 4, note: 'Фокус на главных задачах и дисциплине' };
+      checkins[today] = { energy: 4, note: 'Фокус на главных задачах и дисциплине', schedule: { label: 'Пары', start: '09:00', end: '13:30' } };
 
       const curMonth = getMonthStr();
       const prevMonth = offsetMonthStr(-1, curMonth);
@@ -3629,6 +3632,7 @@
             title: 'Тренировка: силовая база + 20 минут кардио',
             date: today,
             time: '18:30',
+            estimateMinutes: 60,
             category: 'Здоровье',
             priority: 'high',
             recurrence: 'none',
@@ -3644,6 +3648,7 @@
             title: 'Заехать на АЗС и проверить уровень масла',
             date: today,
             time: '14:00',
+            estimateMinutes: 30,
             category: 'Авто',
             priority: 'medium',
             recurrence: 'none',
@@ -6506,10 +6511,6 @@
       }
       ensureControlNames(root);
       attachSwipeGestures();
-      if (activeTab === 'overview' && overviewFocusRequested) {
-        overviewFocusRequested = false;
-        focusOverviewControl('overview-focus-timer');
-      }
       if (activeTab === 'analytics') {
         requestAnimationFrame(() => {
           const hmBox = document.getElementById('heatmap-scroll-box');
@@ -6776,17 +6777,6 @@
       saveState();
       renderCurrentView(false);
       renderPlanning('week');
-    }
-
-    let overviewFocusRequested = false;
-
-    function openOverviewFocus() {
-      if (activeTab === 'overview') {
-        focusOverviewControl('overview-focus-timer');
-      } else {
-        overviewFocusRequested = true;
-        switchTab('overview');
-      }
     }
 
     function openOverviewTasks(mode = 'date', date = getLocalDateStr()) {
@@ -8401,31 +8391,36 @@
       renderCurrentView(false);
     }
 
-    function setFocusDuration(mins) {
-      if (focusState.running || getFocusElapsedMs() > 0) return;
-      focusState.durationMins = Number(mins) || 25;
-      focusState.accumulatedMs = 0;
-      focusState.startedAt = null;
-      persistFocusState();
-      updateFocusSideLabel();
-      renderCurrentView(false);
+    function hasFocusSession() {
+      return focusState.running || getFocusElapsedMs() > 0;
     }
 
-    function setOverviewFocusTask(taskId) {
-      if (focusState.running || getFocusElapsedMs() > 0) return;
-      focusState.linkedTaskId = taskId;
+    function saveFocusSetup(form) {
+      if (hasFocusSession()) return;
+      const { mode, duration, sound } = form.elements;
+      focusState.mode = mode.value === 'stopwatch' ? 'stopwatch' : 'pomodoro';
+      focusState.durationMins = Number(duration.value) || 25;
+      focusState.soundEnabled = sound.checked;
+      const isStopwatch = focusState.mode === 'stopwatch';
+      duration.disabled = isStopwatch;
+      duration.closest('label').hidden = isStopwatch;
       persistFocusState();
-      renderCurrentView(false);
-      document.getElementById('focus-linked-task')?.focus({ preventScroll: true });
     }
 
-    function toggleFocusSound() {
-      focusState.soundEnabled = !focusState.soundEnabled;
-      persistFocusState();
-      if (focusState.soundEnabled) playFocusChime();
-      showToast(focusState.soundEnabled ? 'Звук таймера включён' : 'Звук таймера выключен', 'blue');
-      renderCurrentView(false);
+    function startConfiguredFocus(form) {
+      if (hasFocusSession()) return;
+      saveFocusSetup(form);
+      focusState.linkedTaskId = form.elements.task.value;
+      toggleFocusTimer();
+      focusSessionControl();
     }
+
+    function focusSessionControl() {
+      const buttons = document.querySelectorAll('[data-focus-toggle]');
+      const visible = [...buttons].find(button => button.getClientRects().length);
+      visible?.focus({ preventScroll: true });
+    }
+
 
     function syncFocusTimerUI() {
       if (focusState.running && focusState.mode === 'pomodoro' && getFocusElapsedMs() >= getPomodoroTargetMs()) {
@@ -8433,10 +8428,7 @@
         finishFocusSession();
         return;
       }
-      const displayStr = formatTimerClock(getFocusDisplaySeconds());
-      const clockEl = document.getElementById('focus-clock-main');
-      if (clockEl) clockEl.textContent = displayStr;
-      updateFocusSideLabel();
+      updateFocusSessionUI();
     }
 
     function restoreFocusTimer() {
@@ -8459,18 +8451,8 @@
             startFocusTickLoop();
           }
         }
-        updateFocusSideLabel();
+        updateFocusSessionUI();
       } catch (e) {}
-    }
-
-    function toggleFocusMode() {
-      if (focusState.running || getFocusElapsedMs() > 0) return;
-      focusState.mode = focusState.mode === 'pomodoro' ? 'stopwatch' : 'pomodoro';
-      focusState.accumulatedMs = 0;
-      focusState.startedAt = null;
-      persistFocusState();
-      updateFocusSideLabel();
-      renderCurrentView(false);
     }
 
     function toggleFocusTimer() {
@@ -8487,11 +8469,13 @@
         startFocusTickLoop();
       }
       persistFocusState();
-      updateFocusSideLabel();
+      updateFocusSessionUI();
       renderCurrentView(false);
     }
 
     function finishFocusSession() {
+      if (!hasFocusSession()) return;
+      const restoreFocus = document.activeElement?.closest('[data-focus-session]');
       const rawMs = getFocusElapsedMs();
       const modeUsed = focusState.mode;
       const cappedMs = modeUsed === 'pomodoro' ? Math.min(rawMs, getPomodoroTargetMs()) : rawMs;
@@ -8518,30 +8502,35 @@
         triggerHaptic(18);
         showToast(`Записано в аналитику: ${mins} мин фокуса`, 'green');
       } else {
-        showToast('Сессия сброшена (меньше 1 минуты)', 'orange');
+        showToast('Сессия короче 30 секунд не записана', 'orange');
       }
-      updateFocusSideLabel();
+      updateFocusSessionUI();
       renderCurrentView(false);
-    }
-
-    function updateFocusSideLabel() {
-      const lbl = document.getElementById('sidebar-focus-label');
-      const dot = document.getElementById('sidebar-focus-dot');
-      const island = document.getElementById('dynamic-focus-island');
-      const islandClock = document.getElementById('island-timer-clock');
-      const t = formatTimerClock(getFocusDisplaySeconds());
-
-      if (lbl) {
-        lbl.textContent = `${t} • ${focusState.running ? 'Идёт' : 'Готов'}`;
-      }
-      if (dot) {
-        dot.className = focusState.running ? 'w-2 h-2 rounded-full bg-[#30D158] animate-pulse' : 'w-2 h-2 rounded-full bg-[#636366]';
-      }
-      if (island && islandClock) {
-        islandClock.textContent = t;
-        island.classList.toggle('hidden', !focusState.running);
+      if (restoreFocus) {
+        const target = document.querySelector('#day-start-focus, #focus-setup-trigger') || document.getElementById('main-shell');
+        target?.focus({ preventScroll: true });
       }
     }
+
+    function updateFocusSessionUI() {
+      const active = hasFocusSession();
+      const elapsed = formatTimerClock(getFocusDisplaySeconds());
+      const action = focusState.running ? 'Пауза' : 'Продолжить';
+      for (const panel of document.querySelectorAll('[data-focus-session]')) {
+        panel.classList.toggle('hidden', !active);
+        if (!active) continue;
+        const clock = panel.querySelector('[data-focus-clock]');
+        if (clock.textContent !== elapsed) clock.textContent = elapsed;
+        if (panel.dataset.running !== String(focusState.running)) {
+          panel.dataset.running = String(focusState.running);
+          panel.querySelector('[data-focus-state]').textContent = focusState.running ? 'Фокус' : 'На паузе';
+          const control = panel.querySelector('[data-focus-toggle]');
+          control.setAttribute('aria-label', action);
+          control.title = action;
+        }
+      }
+    }
+
 
     // Heatmap Day Inspector (Mobile-friendly tap to inspect any date)
     function renderHeatmapDaySummaryHTML(dStr) {
@@ -10273,7 +10262,7 @@
     }
 
     function startFocusOnTask(taskId) {
-      if ((focusState.running || getFocusElapsedMs() > 0) && focusState.linkedTaskId !== taskId) {
+      if (hasFocusSession() && focusState.linkedTaskId !== taskId) {
         showToast('Сначала завершите текущую фокус-сессию', 'orange');
         return false;
       }

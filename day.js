@@ -71,14 +71,48 @@ function saveDaySchedule(form, clear = false) {
   showToast(clear ? 'Расписание очищено' : 'Расписание сохранено', 'green');
 }
 
+function getScheduleWindows(schedule, tasks) {
+  const dayStart = 8 * 60;
+  const dayEnd = 22 * 60;
+  const busy = [[getScheduleMinutes(schedule.start), getScheduleMinutes(schedule.end)]];
+  for (const task of tasks) {
+    const time = normalizeTime24(task.time, '');
+    const estimate = getTaskEstimate(task);
+    if (!task.completed && time && estimate) {
+      const start = getScheduleMinutes(time);
+      busy.push([start, start + estimate]);
+    }
+  }
+
+  const windows = [];
+  let cursor = dayStart;
+  for (const [start, end] of busy.sort((a, b) => a[0] - b[0])) {
+    const nextStart = Math.min(start, dayEnd);
+    if (nextStart > cursor) windows.push([cursor, nextStart]);
+    cursor = Math.max(cursor, end);
+  }
+  if (cursor < dayEnd) windows.push([cursor, dayEnd]);
+  return windows;
+}
+
+function getScheduleMinutes(time) {
+  const [hours, minutes] = time.split(':').map(Number);
+  return hours * 60 + minutes;
+}
+
+function formatScheduleMinutes(minutes) {
+  return [Math.floor(minutes / 60), minutes % 60].map(part => String(part).padStart(2, '0')).join(':');
+}
+
+
 function renderDaySchedule(day, tasks) {
   const schedule = getDaySchedule(state.checkins[day]?.schedule);
-  const minutes = time => Number(time.slice(0, 2)) * 60 + Number(time.slice(3));
+  const windows = schedule ? getScheduleWindows(schedule, tasks) : [];
   const conflicts = schedule ? tasks.filter(task => {
     const time = normalizeTime24(task.time, '');
     if (task.completed || !time) return false;
-    const start = minutes(time);
-    return start < minutes(schedule.end) && start + (getTaskEstimate(task) || 1) > minutes(schedule.start);
+    const start = getScheduleMinutes(time);
+    return start < getScheduleMinutes(schedule.end) && start + (getTaskEstimate(task) || 1) > getScheduleMinutes(schedule.start);
   }) : [];
   return `
     <section class="day-card day-schedule" aria-labelledby="day-schedule-heading">
@@ -90,12 +124,22 @@ function renderDaySchedule(day, tasks) {
         <div class="schedule-window">
           <span>${escapeHTML(schedule.label)}</span><strong>${schedule.start}–${schedule.end}</strong>
         </div>
+        <div class="schedule-study">
+          <h3>Окна для учёбы</h3>
+          ${windows.length ? `
+            <ul aria-label="Свободные интервалы">
+              ${windows.map(([start, end]) => `<li>${formatScheduleMinutes(start)}–${formatScheduleMinutes(end)}</li>`).join('')}
+            </ul>`
+            : '<p>Свободных окон нет.</p>'}
+          <p>С 08:00 до 22:00, с учётом занятости и задач с указанными временем и длительностью.</p>
+        </div>
+
         ${conflicts.length ? `<p class="day-warning">Пересекаются с расписанием</p>
           <ul class="schedule-conflicts">${conflicts.map(task => `<li><button type="button" class="day-link"
             data-task-id="${escapeHTML(task.id)}" onclick="openTaskDetail(this.dataset.taskId)">
             <span>${escapeHTML(task.time)}</span><span>${escapeHTML(task.title)}</span>
           </button></li>`).join('')}</ul>`
-          : '<p class="planning-muted">Задачи по времени помещаются в расписание.</p>'}`
+          : ''}`
         : '<p class="planning-muted">Добавьте время пар или работы, чтобы заметить пересечения с задачами.</p>'}
     </section>`;
 }
@@ -267,31 +311,27 @@ function focusOverviewControl(id) {
   control?.focus({ preventScroll: true });
 }
 
-function renderTodayPlan(tasks, priorities) {
+function renderTodayPlan(day, tasks, priorities) {
   const nextPriority = priorities.find(task => !task.completed);
   const nextTask = nextPriority || tasks.find(task => !task.completed);
-  const hasSession = focusState.running || getFocusElapsedMs() > 0;
-  const sessionTask = hasSession && state.tasks.find(task => task.id === focusState.linkedTaskId);
-  const featuredTask = hasSession ? sessionTask : nextTask;
-  const nextLabel = hasSession ? (focusState.running ? 'Фокус-сессия идёт' : 'Фокус-сессия на паузе')
-    : nextPriority ? 'Главная задача' : nextTask ? 'Следующая задача' : 'План на сегодня';
+  const hasSession = hasFocusSession();
+  const nextLabel = nextPriority ? 'Главная задача' : nextTask ? 'Следующая задача' : 'План на сегодня';
 
   return `
     <section class="day-hero" aria-labelledby="today-plan-heading">
       <div class="day-hero-next">
         <h2 id="today-plan-heading">${nextLabel}</h2>
-        ${featuredTask ? `<button type="button" class="day-featured-task" data-task-id="${escapeHTML(featuredTask.id)}" onclick="openTaskDetail(this.dataset.taskId)">${escapeHTML(featuredTask.title)}</button>` : ''}
-        ${!featuredTask && !hasSession ? `<p>${tasks.length ? 'Все задачи на сегодня выполнены.' : 'Добавьте задачу, чтобы начать план дня.'}</p>` : ''}
+        ${nextTask ? `<button type="button" class="day-featured-task" data-task-id="${escapeHTML(nextTask.id)}" onclick="openTaskDetail(this.dataset.taskId)">${escapeHTML(nextTask.title)}</button>` : ''}
+        ${!nextTask ? `<p>${tasks.length ? 'Все задачи на сегодня выполнены.' : 'Добавьте задачу, чтобы начать план дня.'}</p>` : ''}
         <div class="day-hero-actions">
-          ${hasSession ? `
-            <button type="button" class="day-hero-primary" onclick="focusOverviewControl('overview-focus-timer')"><i data-lucide="timer" aria-hidden="true"></i> К таймеру</button>
-          ` : nextTask ? `
-            <button type="button" class="day-hero-primary" data-task-id="${escapeHTML(nextTask.id)}" onclick="if (startFocusOnTask(this.dataset.taskId)) focusOverviewControl('overview-focus-timer')"><i data-lucide="play" aria-hidden="true"></i> Начать фокус</button>
+          ${hasSession ? '' : nextTask ? `
+            <button type="button" id="day-start-focus" class="day-hero-primary" data-task-id="${escapeHTML(nextTask.id)}" onclick="if (startFocusOnTask(this.dataset.taskId)) focusSessionControl()"><i data-lucide="play" aria-hidden="true"></i> Начать фокус</button>
           ` : `
             <button type="button" class="day-hero-primary" onclick="focusOverviewControl('overview-quick-input')"><i data-lucide="plus" aria-hidden="true"></i> Добавить задачу</button>
           `}
           <button type="button" id="day-plan-action" class="day-hero-link" onclick="openPlanning('priorities')">${priorities.length ? 'Изменить план' : 'Выбрать главное'}</button>
         </div>
+        ${hasSession ? '' : renderFocusSetup(state.tasks, day)}
       </div>
     </section>`;
 }
@@ -358,45 +398,42 @@ function renderOverviewTasks(day, tasks, priorities) {
     </section>`;
 }
 
-function renderOverviewTimer(day) {
-  const linkedTask = state.tasks.find(task => task.id === focusState.linkedTaskId);
-  const sessionActive = focusState.running || getFocusElapsedMs() > 0;
-  const locked = sessionActive ? 'disabled' : '';
-  const openTasks = state.tasks.filter(task => !task.completed)
+function renderFocusSetup(tasks, day) {
+  const openTasks = tasks.filter(task => !task.completed)
     .sort((a, b) => Number(b.date === day) - Number(a.date === day) || compareTasksForPlanning(a, b));
-  if (linkedTask?.completed) openTasks.push(linkedTask);
   return `
-    <section id="overview-focus-timer" tabindex="-1" aria-labelledby="focus-session-heading" class="day-card day-focus">
-      <div class="day-card-head">
-        <h2 id="focus-session-heading">Фокус</h2>
-        <button type="button" onclick="toggleFocusSound()" class="day-icon-button"
-          aria-pressed="${focusState.soundEnabled}" aria-label="Звуковой сигнал таймера">
-          <i data-lucide="${focusState.soundEnabled ? 'volume-2' : 'volume-x'}" aria-hidden="true"></i>
-        </button>
-      </div>
-      <div class="day-timer-row">
-        <div id="focus-clock-main" class="day-clock">${formatTimerClock(getFocusDisplaySeconds())}</div>
-        <div class="flex items-center gap-1">
-          <button type="button" onclick="toggleFocusTimer()" class="workspace-primary">${focusState.running ? 'Пауза' : 'Старт'}</button>
-          <button type="button" onclick="finishFocusSession()" aria-label="Завершить и записать в статистику" class="day-icon-button">
-            <i data-lucide="check" aria-hidden="true"></i>
-          </button>
+    <details class="focus-setup">
+      <summary id="focus-setup-trigger">Настройки фокуса</summary>
+      <form class="focus-setup-form" onchange="saveFocusSetup(this)" onsubmit="event.preventDefault(); startConfiguredFocus(this)">
+        <div class="focus-setup-fields">
+          <label>Режим
+            <select class="workspace-select" name="mode">
+              <option value="pomodoro" ${focusState.mode === 'pomodoro' ? 'selected' : ''}>Таймер</option>
+              <option value="stopwatch" ${focusState.mode === 'stopwatch' ? 'selected' : ''}>Секундомер</option>
+            </select>
+          </label>
+          <label ${focusState.mode === 'stopwatch' ? 'hidden' : ''}>Длительность
+            <select class="workspace-select" name="duration" ${focusState.mode === 'stopwatch' ? 'disabled' : ''}>
+              ${[...new Set([15, 25, 45, 60, focusState.durationMins])].sort((a, b) => a - b).map(minutes => `
+                <option value="${minutes}" ${focusState.durationMins === minutes ? 'selected' : ''}>${minutes} мин</option>
+              `).join('')}
+            </select>
+          </label>
         </div>
-      </div>
-      <div class="day-timer-options">
-        ${focusState.mode === 'pomodoro' ? `
-          <div class="workspace-segments" role="group" aria-label="Длительность фокус-сессии">
-            ${[15, 25, 45, 60].map(minutes => `<button type="button" onclick="setFocusDuration(${minutes})" ${locked}
-              aria-pressed="${focusState.durationMins === minutes}">${minutes} мин</button>`).join('')}
-          </div>` : ''}
-        <button type="button" class="day-link" onclick="toggleFocusMode()" ${locked}>${focusState.mode === 'pomodoro' ? 'Секундомер' : 'Таймер'}</button>
-      </div>
-      <select id="focus-linked-task" aria-label="Задача фокус-сессии" onchange="setOverviewFocusTask(this.value)" class="workspace-select" ${locked}>
-        <option value="">Без привязки к задаче</option>
-        ${openTasks.map(task => `<option value="${escapeHTML(task.id)}" ${focusState.linkedTaskId === task.id ? 'selected' : ''}>${escapeHTML(task.title)}</option>`).join('')}
-      </select>
-    </section>`;
+        <label>Задача
+          <select class="workspace-select" name="task">
+            <option value="">Без привязки к задаче</option>
+            ${openTasks.map(task => `<option value="${escapeHTML(task.id)}">${escapeHTML(task.title)}</option>`).join('')}
+          </select>
+        </label>
+        <div class="focus-setup-actions">
+          <label><input name="sound" type="checkbox" ${focusState.soundEnabled ? 'checked' : ''}> Звуковой сигнал</label>
+          <button type="submit" class="workspace-primary">Начать сессию</button>
+        </div>
+      </form>
+    </details>`;
 }
+
 
 function renderOverviewHabits(day) {
   const done = state.habits.filter(habit => habit.history.includes(day)).length;
@@ -445,15 +482,12 @@ function renderOverviewView() {
   return `
     ${renderDayWeek(day)}
     <div class="day-grid">
+      ${renderTodayPlan(day, tasks, priorities)}
+      ${renderDaySchedule(day, tasks)}
       <div class="day-column">
-        ${renderTodayPlan(tasks, priorities)}
         ${renderOverviewTasks(day, tasks, priorities)}
         ${renderOverviewReview(day)}
       </div>
-      <div class="day-column">
-        ${renderOverviewTimer(day)}
-        ${renderDaySchedule(day, tasks)}
-        ${renderOverviewHabits(day)}
-      </div>
+      ${renderOverviewHabits(day)}
     </div>`;
 }

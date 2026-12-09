@@ -109,7 +109,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, textarea:focus-visi
 #desktop-nav .desk-nav-btn[aria-current="page"],
 #mobile-nav-grid .mob-nav-btn[aria-current="page"] { color: var(--accent) !important; font-weight: 700; }
 #desktop-nav .desk-nav-btn:hover, #mobile-nav-grid .mob-nav-btn:hover { color: var(--ink); }
-#sidebar-focus-card, #sidebar-account-button, #sidebar-brand-row > button {
+#sidebar-account-button, #sidebar-brand-row > button {
   background: var(--surface-subtle);
   border-color: var(--border);
   color: var(--ink-secondary);
@@ -176,8 +176,6 @@ body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
 .reminder-banner-head button { display: grid; place-items: center; min-width: 38px; min-height: 38px; border-radius: 9px; }
 .reminder-banner-head button:hover { background: var(--surface-hover); }
 .aura-reminder-actions button { min-height: 36px; }
-#dynamic-focus-island { flex-shrink: 0; }
-#dynamic-focus-island button { min-height: 30px; }
 #toast-stack {
   display: grid;
   flex-shrink: 0;
@@ -191,7 +189,7 @@ body.sidebar-collapsed #desktop-nav .desk-nav-btn[aria-current="page"] {
 #toast-stack:empty { display: none; }
 .aura-toast { border-radius: 14px; padding: 9px 12px; font-size: 13px; font-weight: 550; }
 .toast-message { min-width: 0; }
-body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-banner, #dynamic-focus-island) { display: none; }
+body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-banner, #mobile-focus-session) { display: none; }
 
 :is(#createModal, #taskDetailModal, #planningModal, #cloudModal, #notificationsModal, #streakModal, #onboardingModal, #cmdModal) {
   --aura-sheet-gutter: 16px;
@@ -214,7 +212,7 @@ body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-ban
 .workspace-summary strong { letter-spacing: -.04em; }
 .workspace-primary { background: var(--cta-bg); color: var(--cta-fg); }
 .workspace-primary:hover { background: var(--cta-hover); }
-.workspace-secondary:hover, .day-icon-button:hover { background: var(--surface-hover); }
+.workspace-secondary:hover:hover { background: var(--surface-hover); }
 .workspace-select, .overview-quick-field { border-color: var(--border-strong); box-shadow: none; }
 .workspace-toolbar :focus-visible, .workspace-list-heading :focus-visible, .workspace-select:focus-visible,
 .overview-quick-field:has(input:focus-visible), .planning-sheet :is(input, textarea):focus-visible {
@@ -225,7 +223,7 @@ body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-ban
 .planning-choice input { accent-color: var(--accent); }
 
 /* Today */
-.day-hero svg, .day-link svg, .day-icon-button svg { width: 16px; height: 16px; flex: 0 0 16px; }
+.day-hero svg, .day-link svg svg { width: 16px; height: 16px; flex: 0 0 16px; }
 
 .day-grid {
   --day-card-gap: 14px;
@@ -300,17 +298,6 @@ body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-ban
 .day-card .day-warning, .planning-sheet .day-warning { color: var(--aura-warning); }
 .day-card .day-positive { color: var(--aura-positive); }
 .day-counts { margin-top: 3px; }
-.day-timer-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-.day-clock { color: var(--ink); font-size: clamp(30px, 4vw, 54px); font-family: "JetBrains Mono", monospace; letter-spacing: -.09em; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.day-icon-button { display: grid; flex-shrink: 0; place-items: center; width: 40px; height: 40px; border-radius: 9px; background: var(--surface-subtle); }
-.day-timer-options { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin-block: 10px 5px; }
-.day-timer-options .workspace-segments {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  width: 100%;
-}
-.day-timer-options .workspace-segments button { min-height: 36px; padding-inline: 3px; font-size: 12px; }
-.day-focus :disabled { opacity: .63; cursor: default; text-decoration: none; }
 .day-habit-list { display: grid; gap: 5px; }
 .day-habit-row {
   display: flex;
@@ -355,7 +342,7 @@ body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-ban
 }
 .day-review .day-card-head { margin-bottom: 5px; }
 .day-review-note { margin-top: 6px; overflow-wrap: anywhere; white-space: pre-wrap; }
-#overview-focus-timer, #overview-quick-input { scroll-margin-block: 94px; }
+#overview-quick-input { scroll-margin-block: 94px; }
 
 /* Daily planning and review sheets */
 .day-plan-form { display: grid; gap: 12px; }
@@ -606,7 +593,7 @@ body:has([role="dialog"][aria-modal="true"]:not(.hidden)) :is(#aura-reminder-ban
 html { scrollbar-color: var(--border-strong) var(--canvas); }
 html, body { transition: none; }
 ::selection { color: var(--ink); background: var(--accent-soft); }
-.font-mono, .day-clock { font-family: var(--aura-font); font-variant-numeric: tabular-nums; }
+.font-mono { font-family: var(--aura-font); font-variant-numeric: tabular-nums; }
 :where(button, a, input, select, textarea):focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
@@ -680,13 +667,13 @@ html[data-theme="carbon"] #desktop-sidebar { background: #152238; }
 #desktop-nav .desk-nav-btn[aria-current="page"] { background: var(--accent-soft); color: var(--ink) !important; }
 #nav-badge-tasks { min-width: 24px; text-align: center; background: #ffffff19; color: var(--ink-secondary) !important; }
 .sidebar-footer { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--border); }
-#sidebar-account-button, #sidebar-focus-card {
+#sidebar-account-button {
   min-height: 48px;
   border: 0;
   border-radius: 9px;
   background: transparent;
 }
-#sidebar-account-button:hover, #sidebar-focus-card:hover { background: var(--surface-hover); }
+#sidebar-account-button:hover:hover { background: var(--surface-hover); }
 #sidebar-profile-avatar { background: var(--accent-soft) !important; color: var(--ink) !important; }
 #sidebar-profile-avatar svg { color: var(--ink) !important; }
 #desktop-sidebar .theme-seg { border-radius: 9px; box-shadow: none; }
@@ -823,11 +810,6 @@ html[data-theme="carbon"] #desktop-sidebar { background: #152238; }
 .overview-quick-field .workspace-primary { min-height: 38px; }
 .day-tasks .day-quick-example { font-size: 12px; }
 .day-review { background: transparent; }
-.day-icon-button { width: 44px; height: 44px; border-radius: 8px; }
-.day-clock { font-size: 47px; font-weight: 580; letter-spacing: -.038em; }
-.day-focus .day-card-head { margin-bottom: 7px; }
-.day-focus .day-clock { margin: 0; }
-.day-timer-options .workspace-segments button { min-height: 42px; }
 .day-habit-row { border-radius: 8px; }
 
 #view-root .workspace-toolbar { padding-block: 0 13px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
@@ -955,3 +937,93 @@ input::placeholder, textarea::placeholder { color: var(--ink-muted) !important; 
 .task-completion:hover::before { border-color: var(--accent); background: var(--accent-soft); }
 .task-completion[aria-pressed="true"]::before { background: var(--cta-bg); border-color: var(--cta-bg); }
 .task-completion svg { z-index: 1; }
+
+/* Focus controls and study windows */
+.focus-setup { margin-top: 6px; color: var(--hero-accent); font-size: 13px; }
+.focus-setup summary { width: fit-content; padding-block: 12px; cursor: pointer; font-weight: 600; }
+.focus-setup summary:hover { text-decoration: underline; text-underline-offset: 3px; }
+.focus-setup-form {
+  display: grid;
+  min-width: 0;
+  gap: 10px;
+  max-width: 27rem;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--surface);
+  color: var(--ink);
+}
+.focus-setup-form label { display: grid; min-width: 0; gap: 4px; }
+.focus-setup-form label[hidden] { display: none; }
+.focus-setup-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.focus-setup-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.focus-setup-actions label { display: flex; align-items: center; gap: 7px; min-height: 36px; }
+.focus-setup-actions input { width: 16px; height: 16px; }
+.focus-setup-form :focus-visible { outline-color: var(--accent); }
+
+.focus-session:not(.hidden) {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  gap: 6px;
+  padding: 4px 5px 4px 10px;
+  border-radius: 9px;
+}
+#sidebar-focus-session { color: var(--ink); background: var(--surface-subtle); }
+.focus-session-readout { display: grid; min-width: 0; }
+.focus-session-state { color: var(--ink-secondary); font-size: 11px; }
+.focus-session-clock { font-size: 15px; font-variant-numeric: tabular-nums; font-weight: 650; }
+.focus-session-actions { display: flex; gap: 2px; }
+.focus-session-button {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 40px;
+  border-radius: 7px;
+  color: var(--ink);
+}
+.focus-session-button:hover { background: var(--surface-hover); }
+.focus-session-button svg { width: 16px; height: 16px; }
+.focus-session[data-running="false"] [data-focus-pause],
+.focus-session[data-running="true"] [data-focus-resume] { display: none; }
+#mobile-focus-session { min-width: 154px; }
+#mobile-focus-session button { width: 44px; height: 44px; }
+
+.schedule-study { display: grid; gap: 6px; margin-top: 12px; }
+.schedule-study ul { display: flex; flex-wrap: wrap; gap: 5px; }
+.schedule-study li {
+  border-radius: 6px;
+  padding: 4px 7px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+.schedule-study + .day-warning { margin-top: 10px; }
+
+@media (min-width: 1024px) {
+  #mobile-focus-session:not(.hidden) { display: none; }
+  body.sidebar-collapsed #sidebar-focus-session:not(.hidden) {
+    flex-direction: column;
+    padding: 5px 2px;
+    text-align: center;
+  }
+  body.sidebar-collapsed #sidebar-focus-session .focus-session-button { width: 32px; }
+}
+@media (max-width: 1023px) {
+  body:has(#mobile-focus-session:not(.hidden)) #main-shell > .ios-main-wrap {
+    padding-bottom: calc(var(--aura-safe-bottom) + var(--aura-dock-height) + 2 * var(--aura-dock-gap) + 78px);
+  }
+  body.aura-keyboard-open #mobile-focus-session:not(.hidden) { display: none; }
+}
+@media (max-width: 639px) {
+  .day-hero-actions { margin-top: 13px; column-gap: 9px; }
+  .day-hero-actions .day-hero-link { font-size: 12px; }
+  .focus-setup { margin-top: 0; }
+}
+@media (max-width: 359px) {
+  .workspace-top { gap: 3px; }
+  .workspace-tools > button { min-width: 40px; }
+}
