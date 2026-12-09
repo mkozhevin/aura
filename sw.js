@@ -1,12 +1,12 @@
-const CACHE_NAME = 'aura-lifeos-v76';
+const CACHE_NAME = 'aura-shell-v77';
 const CORE_ASSETS = [
   './index.html', './tailwind.css', './aura.css', './day.js', './manifest.json', './favicon.svg',
+  './assets/golos-cyrillic.woff2', './assets/golos-latin.woff2',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
 ];
 const EXTERNAL_ASSETS = [
   { url: 'https://unpkg.com/lucide@0.468.0', mode: 'no-cors' },
-  { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0', mode: 'no-cors' },
-  { url: 'https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap', mode: 'cors' }
+  { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0', mode: 'no-cors' }
 ];
 
 self.addEventListener('install', (event) => {

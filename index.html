@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="carbon" class="dark">
+<html lang="ru" data-theme="paper">
 <head>
   <meta charset="UTF-8" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self';" />
@@ -9,7 +9,7 @@
         var raw = window.localStorage.getItem('aura_theme_mode_v3')
           || window.localStorage.getItem('aura_theme_preset_v2')
           || window.localStorage.getItem('aura_theme_preset')
-          || 'carbon';
+          || 'paper';
         var mode = (raw === 'paper' || raw === 'atelier' || raw === 'daylight' || raw === 'light') ? 'paper' : 'carbon';
         document.documentElement.setAttribute('data-theme', mode);
         document.documentElement.classList.toggle('dark', mode === 'carbon');
@@ -21,19 +21,19 @@
           }
         }
       } catch (e) {
-        document.documentElement.setAttribute('data-theme', 'carbon');
-        document.documentElement.classList.add('dark');
+        document.documentElement.setAttribute('data-theme', 'paper');
+        document.documentElement.classList.remove('dark');
       }
     })();
   </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="color-scheme" content="dark light" />
+  <meta name="color-scheme" content="light dark" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="AURA" />
   <meta name="mobile-web-app-capable" content="yes" />
-  <meta id="meta-theme-color" name="theme-color" content="#171815" />
-  <meta name="description" content="AURA — личная операционная система: задачи, привычки, финансы, цели, фокус-таймер и годовая аналитика." />
+  <meta id="meta-theme-color" name="theme-color" content="#f3f5f8" />
+  <meta name="description" content="Личный планер AURA. Задачи, привычки, фокус-таймер, финансы, цели и отчёты." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://getaura.site/" />
   <meta property="og:title" content="AURA — Личный планер" />
@@ -50,11 +50,6 @@
   <link rel="manifest" href="./manifest.json" />
   <title>AURA — Личный планер</title>
 
-  <!-- Typography: Plus Jakarta Sans + Inter + JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
-
   <link rel="stylesheet" href="./tailwind.css" />
 
   <!-- Lucide Icons (pinned) -->
@@ -63,69 +58,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0"></script>
 
   <style>
-    /* =====================================================================
-       AURA 2.0 — FLAGSHIP DESIGN SYSTEM (CARBON DARK × PAPER LIGHT)
-       Zero AI-slop. Pure craft inspired by Linear, Things 3 & Notion.
-       ===================================================================== */
-    :root,
-    html[data-theme="carbon"] {
-      color-scheme: dark;
-      --canvas: #09090B;
-      --surface-rail: #0E0E11;
-      --surface: #121216;
-      --surface-elevated: #18181D;
-      --surface-subtle: #1C1C22;
-      --surface-hover: #23232B;
-      --border: rgba(255, 255, 255, 0.08);
-      --border-strong: rgba(255, 255, 255, 0.14);
-      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.055);
-      --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 8px 24px rgba(0, 0, 0, 0.24);
-      --shadow-float: 0 20px 56px rgba(0, 0, 0, 0.58);
-      --ink: #F5F5F7;
-      --ink-secondary: #A1A1AA;
-      --ink-muted: #71717A;
-      --cta-bg: #F5F5F7;
-      --cta-fg: #09090B;
-      --cta-hover: #E4E4E7;
-      --accent: #3B82F6;
-      --accent-soft: rgba(59, 130, 246, 0.14);
-      --green: #22C55E;
-      --amber: #F59E0B;
-      --red: #EF4444;
-      --glass-bg: rgba(16, 16, 20, 0.80);
-      --ring-track: rgba(255, 255, 255, 0.12);
-      --spring: cubic-bezier(0.22, 1, 0.36, 1);
-      --spring-pop: cubic-bezier(0.34, 1.45, 0.64, 1);
-    }
-
-    html[data-theme="paper"] {
-      color-scheme: light;
-      --canvas: #F7F7F5;
-      --surface-rail: #F1F1EE;
-      --surface: #FFFFFF;
-      --surface-elevated: #FFFFFF;
-      --surface-subtle: #F0F0EC;
-      --surface-hover: #E7E7E2;
-      --border: rgba(20, 20, 19, 0.08);
-      --border-strong: rgba(20, 20, 19, 0.15);
-      --specular: inset 0 1px 0 rgba(255, 255, 255, 0.9);
-      --shadow-card: 0 1px 2px rgba(20, 20, 19, 0.03), 0 6px 20px rgba(20, 20, 19, 0.025);
-      --shadow-float: 0 18px 48px rgba(20, 20, 19, 0.14);
-      --ink: #141413;
-      --ink-secondary: #575753;
-      --ink-muted: #8A8A84;
-      --cta-bg: #141413;
-      --cta-fg: #FFFFFF;
-      --cta-hover: #2A2A28;
-      --accent: #2563EB;
-      --accent-soft: rgba(37, 99, 235, 0.10);
-      --green: #16A34A;
-      --amber: #D97706;
-      --red: #DC2626;
-      --glass-bg: rgba(255, 255, 255, 0.84);
-      --ring-track: rgba(20, 20, 19, 0.09);
-    }
-
+    /* Supported color schemes */
     *, *::before, *::after {
       box-sizing: border-box;
       -webkit-tap-highlight-color: transparent;
@@ -199,23 +132,6 @@
       border-color: var(--border);
     }
 
-    /* Subtle Spotlight Sheen on Desktop Hover */
-    .ios-card.aura-spotlight::before {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: inherit;
-      pointer-events: none;
-      opacity: 0;
-      transition: opacity 0.25s ease;
-      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(255, 255, 255, 0.04), transparent 65%);
-      z-index: 0;
-    }
-    html[data-theme="paper"] .ios-card.aura-spotlight::before {
-      background: radial-gradient(280px circle at var(--mx, 50%) var(--my, 50%), rgba(20, 20, 19, 0.03), transparent 65%);
-    }
-    .ios-card.aura-spotlight:hover::before { opacity: 1; }
-
     /* Tactile Spring Interactions */
     .spring-tap {
       transition: transform 0.2s var(--spring), background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, opacity 0.18s ease;
@@ -224,29 +140,6 @@
     }
     .spring-tap:active { transform: scale(0.97); }
 
-    /* Crisp Stagger Entrance (No blurry lag) */
-    @keyframes cardEnter {
-      from { opacity: 0; transform: translateY(10px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .stagger-item {
-      opacity: 0;
-      animation: cardEnter 0.4s var(--spring) forwards;
-    }
-    .no-stagger .stagger-item {
-      opacity: 1 !important;
-      animation: none !important;
-    }
-    .stagger-1 { animation-delay: 0.02s; }
-    .stagger-2 { animation-delay: 0.05s; }
-    .stagger-3 { animation-delay: 0.08s; }
-    .stagger-4 { animation-delay: 0.11s; }
-    .stagger-5 { animation-delay: 0.14s; }
-    .stagger-6 { animation-delay: 0.17s; }
-
-    /* =====================================================================
-       FLAGSHIP PRIMARY CTA & BUTTON HARMONIZATION
-       ===================================================================== */
     .aura-cta {
       background-color: var(--cta-bg) !important;
       color: var(--cta-fg) !important;
@@ -560,7 +453,6 @@
       }
       body.sidebar-collapsed #sidebar-brand-row > button { width:28px !important; height:28px !important; flex:0 0 28px !important; }
       body.sidebar-collapsed #sidebar-collapse-icon { transform:rotate(180deg); }
-      body.sidebar-collapsed #desktop-nav-pill { display:none !important; }
       body.sidebar-collapsed #desktop-nav {
         display:flex !important; flex-direction:column !important; align-items:center !important; gap:6px !important;
       }
@@ -758,7 +650,7 @@
     .subtask-item.subtask-drop-before::before { top: -5px; }
     .subtask-item.subtask-drop-after::after { bottom: -5px; }
 
-    /* Streak Flame System (Duolingo-inspired, AURA Flagship Aesthetic) */
+    /* Streak Flame System (AURA Flagship Aesthetic) */
     @keyframes flameFloat {
       0%, 100% { transform: translateY(0) scale(1); }
       50% { transform: translateY(-2px) scale(1.06); }
@@ -920,7 +812,7 @@
     }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation: none !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
-      .stagger-item { opacity: 1 !important; }
+      .{ opacity: 1 !important; }
     }
   
       /* Visible keyboard focus for keyboard and assistive-technology users. */
@@ -1186,23 +1078,24 @@
 </style>
   <link rel="stylesheet" href="./aura.css" />
 </head>
-<body class="selection:bg-[#3B82F6]/25">
+<body>
 
-  <div id="app-shell" class="relative z-10 flex min-h-screen flex-col lg:flex-row max-w-[1520px] mx-auto">
+  <div id="app-shell" class="relative z-10 min-h-screen">
+    <a class="skip-link" href="#main-shell">К содержанию</a>
 
-    <!-- ==================== DESKTOP SIDEBAR (macOS / Notion Style) ==================== -->
-    <aside id="desktop-sidebar" class="hidden lg:flex lg:w-[268px] lg:flex-col lg:fixed lg:inset-y-0 p-3.5 z-30">
-      <div class="ios-card-deep rounded-[26px] h-full flex flex-col justify-between p-3.5 overflow-hidden">
+    <!-- desktop sidebar -->
+    <aside id="desktop-sidebar" class="hidden lg:flex lg:fixed lg:inset-y-0 z-30">
+      <div class="sidebar-inner">
         <div>
           <!-- Brand Header -->
-          <div id="sidebar-brand-row" class="flex items-center justify-between gap-2 px-1.5 pt-1 pb-4 border-b border-white/[0.07]">
+          <div id="sidebar-brand-row">
             <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-9 h-9 shrink-0 rounded-[11px] aura-cta flex items-center justify-center font-display font-bold text-[15px] tracking-tight">
+              <div class="aura-mark">
                 <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.2" fill="currentColor" stroke="none"/></svg>
               </div>
               <div class="sb-hide-collapsed min-w-0">
-                <div class="font-display font-bold text-[15px] tracking-tight text-white leading-none whitespace-nowrap">AURA</div>
-                <div class="text-[11px] text-[#8E8E93] leading-tight mt-1 whitespace-nowrap">Личный планер</div>
+                <div class="sidebar-wordmark">AURA</div>
+                <div class="sidebar-subtitle">Личный планер</div>
               </div>
             </div>
             <button onclick="toggleSidebarCollapse()" title="Свернуть / развернуть панель" aria-label="Свернуть или развернуть боковую панель" class="w-8 h-8 shrink-0 rounded-[10px] bg-[#1C1C1E] hover:bg-[#2C2C2E] border border-white/[0.06] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
@@ -1210,32 +1103,30 @@
             </button>
           </div>
 
-          <!-- Navigation with Sliding Pill -->
           <div class="relative mt-4" id="desktop-nav-container">
-            <div id="desktop-nav-pill" class="nav-pill-bg absolute left-0 right-0 h-[42px] rounded-[13px] bg-[#2C2C2E] pointer-events-none"></div>
-            <nav class="relative space-y-1" id="desktop-nav" aria-label="Основная навигация">
-              <button data-tab="overview" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
+            <nav class="sidebar-nav" id="desktop-nav" aria-label="Основная навигация">
+              <button data-tab="overview" aria-label="Сегодня" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="calendar-days" class="w-[18px] h-[18px]"></i>
                 <span class="sb-hide-collapsed">Сегодня</span>
               </button>
-              <button data-tab="tasks" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
+              <button data-tab="tasks" aria-label="Задачи" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="check-circle-2" class="w-[18px] h-[18px]"></i>
                 <span class="sb-hide-collapsed">Задачи</span>
                 <span id="nav-badge-tasks" class="sb-hide-collapsed ml-auto text-[11px] font-mono px-2 py-0.5 rounded-full bg-white/[0.08] text-[#AEAEB2]">0</span>
               </button>
-              <button data-tab="habits" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
-                <i data-lucide="flame" class="w-[18px] h-[18px]"></i>
+              <button data-tab="habits" aria-label="Привычки" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
+                <i data-lucide="repeat-2" class="w-[18px] h-[18px]"></i>
                 <span class="sb-hide-collapsed">Привычки</span>
               </button>
-              <button data-tab="finance" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
+              <button data-tab="finance" aria-label="Финансы" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="wallet" class="w-[18px] h-[18px]"></i>
                 <span class="sb-hide-collapsed">Финансы</span>
               </button>
-              <button data-tab="goals" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
+              <button data-tab="goals" aria-label="Цели" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="target" class="w-[18px] h-[18px]"></i>
                 <span class="sb-hide-collapsed">Цели</span>
               </button>
-              <button data-tab="analytics" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
+              <button data-tab="analytics" aria-label="Аналитика" class="desk-nav-btn w-full h-[42px] flex items-center gap-3 px-3.5 rounded-[13px] text-[14px] font-medium spring-tap">
                 <i data-lucide="bar-chart-3" class="w-[18px] h-[18px]"></i>
                 <span class="sb-hide-collapsed">Аналитика</span>
               </button>
@@ -1244,15 +1135,15 @@
         </div>
 
         <!-- Bottom Theme, Focus & Cloud Widgets -->
-        <div class="space-y-2.5 pt-3 border-t border-white/[0.07]">
+        <div class="sidebar-footer">
           <div class="sb-hide-collapsed theme-seg" role="group" aria-label="Выбор темы">
             <button type="button" onclick="applyThemePreset('carbon')" id="tseg-carbon" class="theme-seg-btn">
               <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-              <span>Carbon</span>
+              <span>Тёмная</span>
             </button>
             <button type="button" onclick="applyThemePreset('paper')" id="tseg-paper" class="theme-seg-btn">
               <i data-lucide="sun" class="w-3.5 h-3.5"></i>
-              <span>Paper</span>
+              <span>Светлая</span>
             </button>
           </div>
           <!-- Mini Focus Status -->
@@ -1287,80 +1178,60 @@
       </div>
     </aside>
 
-    <!-- ==================== MAIN CONTENT AREA ==================== -->
-    <main id="main-shell" class="flex-1 lg:pl-[268px]">
+    <!-- main content area -->
+    <main id="main-shell" tabindex="-1">
       <div class="ios-main-wrap max-w-[1140px] mx-auto px-4 sm:px-6 lg:px-8">
 
         <!-- TOP HEADER -->
-        <header class="aura-header flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3.5 mb-5">
-          <div class="flex items-start justify-between gap-3 min-w-0">
-            <div class="min-w-0">
-              <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] font-medium text-[#8E8E93] mb-0.5">
-                <span id="header-date">Воскресенье, 29 ноября</span>
-                <span>•</span>
-                <span id="header-time" class="font-mono text-[#AEAEB2]">21:08</span>
-                <button type="button" id="demo-badge" onclick="openModal('cloudModal')" title="Демо-данные — нажмите, чтобы очистить" class="hidden px-2 py-0.5 rounded-full bg-[#FF9F0A]/15 hover:bg-[#FF9F0A]/25 text-[#FF9F0A] text-[10px] font-semibold uppercase tracking-wide spring-tap">Демо ✕</button>
-              </div>
-              <h1 id="header-title" class="text-[26px] sm:text-[32px] font-bold tracking-tight text-white leading-tight truncate">
-                Мой день
-              </h1>
-            </div>
-
-            <!-- Mobile Primary Action Button -->
-            <button onclick="openCreateModal()" class="header-primary sm:hidden shrink-0 font-semibold px-3.5 py-2 rounded-full text-[13px] flex items-center gap-1.5 spring-tap mt-1">
-              <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-              <span>Создать</span>
-            </button>
+        <div class="workspace-top">
+          <div class="workspace-location">
+            <img src="./favicon.svg" alt="" width="24" height="24">
+            <span>AURA</span>
+            <button type="button" id="demo-badge" onclick="openModal('cloudModal')" class="hidden demo-label">Демо</button>
           </div>
-
-          <div class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-2 w-full sm:w-auto max-w-full sm:overflow-x-auto no-scrollbar py-1.5 px-0.5 pr-1">
-            <!-- Daily Streak Flame Pill -->
-            <button onclick="openStreakModal()" id="streak-flame-btn" title="Огонёк серии AURA" aria-label="Огонёк серии AURA" class="aura-flame-pill relative ios-card ios-card-hover px-2 sm:px-2.5 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
-              <span id="streak-flame-icon" class="text-[13px] leading-none">🔥</span>
+          <div class="workspace-tools">
+            <button onclick="openStreakModal()" id="streak-flame-btn" title="Серия активных дней" aria-label="Серия активных дней" class="aura-flame-pill relative px-2 sm:px-2.5 py-1.5 text-[11.5px] sm:text-[12px] font-mono font-bold text-[#AEAEB2] hover:text-white flex items-center gap-1 shrink-0 spring-tap">
+              <span id="streak-flame-icon" aria-hidden="true"><i data-lucide="flame"></i></span>
               <span id="streak-flame-count">0</span>
             </button>
-
-            <!-- Reminders & Notifications Center -->
-            <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative ios-card ios-card-hover px-2 sm:px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
+            <button onclick="openNotificationsModal()" id="notif-bell-btn" title="Напоминания и уведомления" aria-label="Напоминания и уведомления" class="relative px-2 sm:px-2.5 py-2 text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i data-lucide="bell" class="w-3.5 h-3.5"></i>
-              <span id="notif-bell-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 rounded-full bg-[#FF453A] text-white text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm">0</span>
+              <span id="notif-bell-badge" class="hidden absolute -top-0.5 -right-0.5 min-w-[16px] h-[16px] px-1 bg-[#FF453A] text-white text-[9.5px] font-bold flex items-center justify-center leading-none shadow-sm">0</span>
             </button>
-
-            <!-- Privacy Mode Toggle (Hide Money) -->
-            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" aria-label="Скрыть или показать суммы" title="Скрыть/показать суммы (клавиша P)" class="ios-card ios-card-hover px-2 sm:px-2.5 py-2 rounded-full text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
+            <button onclick="togglePrivacyMode()" id="privacy-toggle-btn" aria-label="Скрыть или показать суммы" title="Скрыть/показать суммы (клавиша P)" class="px-2 sm:px-2.5 py-2 text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center justify-center shrink-0 spring-tap">
               <i id="privacy-icon" data-lucide="eye" class="w-3.5 h-3.5"></i>
             </button>
-
-            <!-- 2-Mode Theme Switcher (Mobile/Tablet only; Desktop uses sidebar switcher) -->
-            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему (Carbon / Paper)" aria-label="Переключить тему" class="lg:hidden ios-card ios-card-hover px-2.5 sm:px-3 py-2 rounded-full text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
+            <button onclick="cycleThemePreset()" id="theme-toggle-btn" title="Переключить тему" aria-label="Переключить тему" class="lg:hidden px-2.5 sm:px-3 py-2 text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
               <i id="theme-toggle-icon" data-lucide="moon" class="w-3.5 h-3.5"></i>
-              <span id="theme-label">Carbon</span>
+              <span id="theme-label">Светлая</span>
             </button>
-
-            <!-- Command Palette Trigger -->
-            <button onclick="openCommandPalette()" aria-label="Поиск" class="ios-card ios-card-hover px-2.5 sm:px-3 py-2 rounded-full text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
+            <button onclick="openCommandPalette()" aria-label="Поиск" class="workspace-search px-2.5 sm:px-3 py-2 text-[11.5px] sm:text-[12px] font-medium text-[#AEAEB2] hover:text-white flex items-center gap-1 sm:gap-1.5 shrink-0 spring-tap">
               <i data-lucide="search" class="w-3.5 h-3.5"></i>
               <span class="header-search-label">Поиск</span>
-              <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">⌘K</kbd>
+              <kbd class="hidden md:inline-block px-1.5 py-0.5 text-[10px] font-mono bg-[#2C2C2E] rounded text-[#8E8E93]">Ctrl K</kbd>
             </button>
-
-            <!-- Profile Menu Button (Mobile/Tablet only; Desktop uses sidebar profile card) -->
-            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="lg:hidden ios-card ios-card-hover pl-1.5 pr-2.5 sm:pr-3 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-medium text-white flex items-center gap-1.5 sm:gap-2 shrink-0 spring-tap">
+            <button onclick="openModal('cloudModal')" aria-label="Профиль и настройки" class="lg:hidden pl-1.5 pr-2.5 sm:pr-3 py-1.5 text-[11.5px] sm:text-[12px] font-medium text-white flex items-center gap-1.5 sm:gap-2 shrink-0 spring-tap">
               <span class="relative shrink-0">
-                <span id="header-profile-avatar" class="w-6 h-6 rounded-full aura-cta flex items-center justify-center text-[11px] font-bold uppercase">
+                <span id="header-profile-avatar" class="w-6 h-6 aura-cta flex items-center justify-center text-[11px] font-bold uppercase">
                   <i data-lucide="user" class="w-3.5 h-3.5"></i>
                 </span>
-                <span id="header-cloud-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
+                <span id="header-cloud-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-2 h-2 bg-[#FF9F0A]"></span>
               </span>
               <span id="header-cloud-text" class="max-w-[72px] sm:max-w-[110px] truncate">Войти</span>
             </button>
 
-            <!-- Desktop Primary Action Button -->
-            <button onclick="openCreateModal()" class="header-primary hidden sm:flex font-semibold px-4 py-2 rounded-full text-[13px] items-center gap-1.5 spring-tap">
-              <i data-lucide="plus" class="w-4 h-4 stroke-[2.5]"></i>
-              <span>Создать</span>
-            </button>
+
           </div>
+        </div>
+
+        <header class="aura-header">
+          <div>
+            <h1 id="header-title">Мой день</h1>
+            <p class="header-date-line"><time id="header-date"></time><span id="header-time"></span></p>
+          </div>
+          <button type="button" onclick="openCreateModal()" class="header-primary spring-tap">
+            <i data-lucide="plus" aria-hidden="true"></i> Создать
+          </button>
         </header>
 
         <!-- PWA INSTALL HINT BANNER (Only shown in browser, hidden in standalone) -->
@@ -1385,10 +1256,9 @@
       </div>
     </main>
 
-    <!-- ==================== MOBILE BOTTOM TAB BAR (iOS 18 Style) ==================== -->
+    <!-- mobile bottom tab bar -->
     <nav id="mobile-floating-dock" aria-label="Основная навигация" class="lg:hidden fixed z-40">
       <div class="relative grid grid-cols-6 max-w-lg mx-auto" id="mobile-nav-grid">
-        <div id="mobile-nav-pill" class="nav-pill-bg absolute top-0.5 bottom-0.5 rounded-[14px] bg-white/[0.1] pointer-events-none"></div>
         <button data-tab="overview" aria-label="Сегодня" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
           <i data-lucide="calendar-days" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Сегодня</span>
@@ -1401,7 +1271,7 @@
           <span class="text-[10px] font-medium">Задачи</span>
         </button>
         <button data-tab="habits" aria-label="Привычки" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
-          <i data-lucide="flame" class="w-[19px] h-[19px] mb-0.5"></i>
+          <i data-lucide="repeat-2" class="w-[19px] h-[19px] mb-0.5"></i>
           <span class="text-[10px] font-medium">Привычки</span>
         </button>
         <button data-tab="finance" aria-label="Финансы" class="mob-nav-btn relative z-10 flex min-h-[48px] flex-col items-center justify-center py-1.5 rounded-[14px] spring-tap">
@@ -1533,7 +1403,7 @@
   </div>
 
   <!-- ==================== MODAL: DAILY STREAK FLAME & FREEZES ==================== -->
-  <div id="streakModal" role="dialog" aria-modal="true" aria-label="Огонёк AURA" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'streakModal')">
+  <div id="streakModal" role="dialog" aria-modal="true" aria-label="Серия активных дней" class="hidden fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4" onclick="closeOnBackdrop(event, 'streakModal')">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[24px] p-6 border border-white/[0.12] max-h-[92vh] overflow-y-auto">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-4 sm:hidden"></div>
       <div class="flex items-center justify-between mb-4">
@@ -1542,11 +1412,11 @@
             🔥
           </div>
           <div>
-            <h3 class="text-[17px] font-bold text-white leading-tight">Огонёк AURA</h3>
+            <h3 class="text-[17px] font-bold text-white leading-tight">Серия активных дней</h3>
             <p class="text-[12px] text-[#8E8E93]">Ежедневный ритм, уровни и заморозки</p>
           </div>
         </div>
-        <button type="button" aria-label="Закрыть огонёк" onclick="closeModal('streakModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
+        <button type="button" aria-label="Закрыть статистику серии" onclick="closeModal('streakModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
@@ -1615,21 +1485,21 @@
   <div id="onboardingModal" role="dialog" aria-modal="true" aria-labelledby="onboarding-title" aria-describedby="onboarding-description" class="hidden fixed inset-0 z-[80] flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md p-0 sm:p-4">
     <div class="ios-card sheet-animate w-full sm:max-w-md rounded-t-[28px] sm:rounded-[26px] p-6 sm:p-7 border border-white/[0.14]">
       <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mb-5 sm:hidden"></div>
-      <div class="w-12 h-12 rounded-[15px] bg-[#0A84FF] flex items-center justify-center text-white font-bold text-[24px] mb-4 shadow-lg">A</div>
-      <h2 id="onboarding-title" class="text-[22px] font-bold text-white tracking-tight mb-1.5">Спланируйте свой день</h2>
+      <img class="onboarding-mark" src="./favicon.svg" width="46" height="46" alt="">
+      <h2 id="onboarding-title" class="text-[22px] font-bold text-white tracking-tight mb-1.5">Личный планер AURA</h2>
       <p id="onboarding-description" class="text-[13px] text-[#AEAEB2] leading-relaxed mb-5">
-        Добавьте первую задачу, выберите главное и начните фокус-сессию. Для первого плана аккаунт не нужен.
+        Добавляйте задачи, отмечайте привычки и выделяйте время на главное. Аккаунт нужен для синхронизации между устройствами.
       </p>
 
       <div class="space-y-2.5">
-        <button type="button" onclick="completeOnboarding('clean')" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
-          Начать планировать
+        <button type="button" onclick="completeOnboarding('clean')" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          Открыть планер
         </button>
         <button type="button" onclick="completeOnboarding('demo')" class="w-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white font-medium py-3 rounded-[14px] text-[14px] spring-tap">
-          Посмотреть демо-пример
+          Открыть демо
         </button>
         <button type="button" onclick="completeOnboarding('signin')" class="w-full py-2 text-[13px] text-[#0A84FF] hover:underline font-medium spring-tap">
-          У меня уже есть аккаунт — Войти
+          Войти в аккаунт
         </button>
       </div>
     </div>
@@ -4275,7 +4145,7 @@
     }
 
     // =========================================================================
-    // DAILY STREAK FLAME ENGINE (Duolingo-inspired Streaks, Tiers & Freezes)
+    // DAILY STREAK FLAME ENGINE (Streaks, Tiers & Freezes)
     // =========================================================================
     const STREAK_TIERS = [
       { min: 30, name: 'Сверхновая', emoji: '🌟', color: '#BF5AF2', next: 100 },
@@ -4350,7 +4220,7 @@
         freezesUsed = frozenSet.size;
         freezesAvailable = Math.max(0, Math.min(2, totalEarnedFreezes - freezesUsed));
         setTimeout(() => { try { saveState(); } catch (e) {} }, 0);
-        showToast('❄️ Заморозка автоматически спасла твой огонёк за вчера!', 'blue');
+        showToast('Заморозка сохранила серию за вчера', 'blue');
       }
 
       const litToday = activeSet.has(today);
@@ -4452,7 +4322,13 @@
 
       const info = precomputedInfo || computeAuraStreakInfo({ allowAutoFreeze: false });
       countEl.textContent = String(info.current);
-      iconEl.textContent = info.status === 'frozen' ? '❄️' : '🔥';
+      const streakIcon = info.status === 'frozen' ? 'snowflake' : 'flame';
+      if (iconEl.dataset.icon !== streakIcon) {
+        iconEl.dataset.icon = streakIcon;
+        iconEl.innerHTML = `<i data-lucide="${streakIcon}"></i>`;
+        refreshIcons(iconEl);
+      }
+      btn.setAttribute('aria-label', `Серия активных дней: ${info.current}`);
 
       btn.classList.remove('is-lit', 'is-frozen', 'is-urgent', 'text-[#FF9F0A]', 'text-[#64D2FF]', 'text-[#FF453A]', 'text-[#AEAEB2]');
       if (info.status === 'lit') {
@@ -4463,49 +4339,20 @@
         btn.title = `Серия защищена заморозкой: ${info.current} дн.`;
       } else if (info.status === 'urgent') {
         btn.classList.add('is-urgent', 'text-[#FF453A]');
-        btn.title = `Срочно! Зажги огонёк сегодня, чтобы не потерять серию ${info.current} дн.`;
+        btn.title = `Сегодня ещё нет отметок · серия ${info.current} дн.`;
       } else {
         btn.classList.add('text-[#AEAEB2]');
         btn.title = info.current > 0
-          ? `Серия ${info.current} дн. — зажги огонёк сегодня`
-          : 'Начни свою серию огоньков сегодня';
+          ? `Серия ${info.current} дн.`
+          : 'Нет активных дней подряд';
       }
-    }
-
-    function playFlameCelebrationChime() {
-      const prefs = getNotificationPrefs();
-      if (!prefs.soundEnabled) return;
-      try {
-        const AudioCtx = window.AudioContext || window.webkitAudioContext;
-        if (!AudioCtx) return;
-        const ctx = new AudioCtx();
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, idx) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.085);
-          gain.gain.setValueAtTime(0.001, ctx.currentTime + idx * 0.085);
-          gain.gain.exponentialRampToValueAtTime(0.14, ctx.currentTime + idx * 0.085 + 0.02);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.085 + 0.32);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + idx * 0.085);
-          osc.stop(ctx.currentTime + idx * 0.085 + 0.34);
-          if (idx === notes.length - 1) {
-            osc.addEventListener('ended', () => {
-              if (ctx.state !== 'closed') ctx.close().catch(() => {});
-            }, { once: true });
-          }
-        });
-      } catch (e) {}
     }
 
     function checkDailyFlameCelebration(precomputedInfo = null) {
       const today = getLocalDateStr();
       const info = precomputedInfo || computeAuraStreakInfo({ allowAutoFreeze: false });
       if (!precomputedInfo) updateStreakHeaderUI(info);
-      if (!info.litToday) return;
+      if (state.isDemo || !info.litToday) return;
       if (!state.streakMeta) state.streakMeta = { frozenDates: [], celebratedDates: [] };
       if (!Array.isArray(state.streakMeta.celebratedDates)) state.streakMeta.celebratedDates = [];
       if (state.streakMeta.celebratedDates.includes(today)) return;
@@ -4517,31 +4364,7 @@
         markSyncOutboxPending(currentUser.id, state.revision, state.lastModified);
       }
 
-      playFlameCelebrationChime();
-      triggerHaptic(22);
-      const pill = document.getElementById('streak-flame-btn');
-      if (pill) {
-        const rect = pill.getBoundingClientRect();
-        spawnParticles(rect.left + rect.width / 2, rect.top + rect.height / 2, '#FF9F0A');
-      }
-
-      const isMilestone = [3, 7, 14, 30, 50, 60, 100, 365].includes(info.current);
-      const title = isMilestone
-        ? `🎉 Юбилей огонька: ${info.current} дн. подряд!`
-        : `🔥 Огонёк дня зажжён! Серия: ${info.current} дн.`;
-      const body = isMilestone
-        ? `Новый уровень: ${info.tier.emoji} ${info.tier.name}. Так держать!`
-        : `Уровень: ${info.tier.emoji} ${info.tier.name} • До следующей вехи (${info.nextMilestone} дн.) осталось ${Math.max(0, info.nextMilestone - info.current)} дн.`;
-
-      showReminderBanner({
-        id: makeId('flm'),
-        kind: 'flame_lit',
-        refId: today,
-        title,
-        body,
-        createdAt: Date.now(),
-        read: true
-      });
+      showToast(`День в серии засчитан · ${info.current} дн. подряд`, 'green');
     }
 
     function activateFreezeForToday() {
@@ -4578,99 +4401,53 @@
       const box = document.getElementById('streak-modal-body');
       if (!box) return;
       const info = computeAuraStreakInfo({ allowAutoFreeze: false });
-
-      const statusBadge = info.status === 'lit'
-        ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#30D158]/15 text-[#30D158]">Зажжён сегодня</span>'
-        : info.status === 'frozen'
-          ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#64D2FF]/15 text-[#64D2FF]">Заморожен ❄️</span>'
-          : info.status === 'urgent'
-            ? '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF453A]/15 text-[#FF453A]">Горит дедлайн!</span>'
-            : '<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#FF9F0A]/15 text-[#FF9F0A]">Ждёт твоего шага</span>';
-
       box.innerHTML = `
-        <!-- Hero Flame Card -->
-        <div class="p-5 rounded-[20px] bg-[#2C2C2E]/70 border border-white/[0.06] text-center mb-3.5">
-          <div class="text-[48px] leading-none mb-2 ${info.status === 'lit' ? 'aura-flame-emblem-lit' : info.status === 'frozen' ? 'aura-flame-emblem-frozen' : 'opacity-65'}">
-            ${info.status === 'frozen' ? '❄️' : '🔥'}
-          </div>
-          <div class="font-mono text-[38px] font-bold text-white leading-none">${info.current}</div>
-          <div class="text-[12px] text-[#AEAEB2] mt-1">дней подряд • Рекорд: <strong class="text-white">${info.best}</strong></div>
-          <div class="flex items-center justify-center gap-2 mt-3">
-            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-[#1C1C1E] text-white">${info.tier.emoji} ${info.tier.name}</span>
-            ${statusBadge}
-          </div>
-
-          <div class="mt-4 text-left">
-            <div class="flex items-center justify-between text-[11px] text-[#8E8E93] mb-1">
-              <span>До вехи ${info.nextMilestone} дн.</span>
-              <span class="font-mono text-white">${info.milestonePct}%</span>
-            </div>
-            <div class="w-full h-2 rounded-full bg-[#1C1C1E] overflow-hidden">
-              <div class="h-full rounded-full transition-all duration-500" style="width:${info.milestonePct}%; background: linear-gradient(90deg, #FF9F0A, #FF453A);"></div>
-            </div>
-          </div>
+        <div class="streak-summary">
+          <strong>${info.current}</strong>
+          <div class="planning-muted">дней подряд<br>Рекорд · ${info.best} дн.</div>
         </div>
-
-        <!-- 7-Day Rhythm Strip -->
-        <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/60 border border-white/[0.06] mb-3.5">
-          <div class="text-[11px] font-semibold uppercase tracking-wider text-[#8E8E93] mb-2.5">Последние 7 дней</div>
-          <div class="grid grid-cols-7 gap-1.5 text-center">
-            ${info.weekDays.map(d => `
-              <div class="flex flex-col items-center gap-1 py-1.5 rounded-[12px] ${d.isToday ? 'bg-[#1C1C1E] ring-1 ring-[#0A84FF]/50' : ''}">
-                <span class="text-[10px] uppercase ${d.isToday ? 'text-[#0A84FF] font-semibold' : 'text-[#8E8E93]'}">${d.wd}</span>
-                <div class="w-8 h-8 rounded-full flex items-center justify-center text-[13px] ${
-                  d.lit
-                    ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
-                    : d.frozen
-                      ? 'bg-[#64D2FF]/20 text-[#64D2FF]'
-                      : 'bg-[#1C1C1E] text-[#636366]'
-                }">
-                  ${d.lit ? '🔥' : d.frozen ? '❄️' : d.day}
-                </div>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- Streak Freeze Card -->
-        <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/60 border border-white/[0.06] mb-3.5 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
-            <div>
-              <div class="text-[13px] font-semibold text-white">Заморозка серии ❄️</div>
-              <div class="text-[11px] text-[#8E8E93]">Автоматически спасает пропуск • +1 каждые 7 активных дней</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full font-mono text-[12px] font-bold bg-[#64D2FF]/15 text-[#64D2FF] shrink-0">
-              ${info.freezesAvailable} / 2
-            </span>
-          </div>
+        <section class="streak-section">
+          <h4>Последние 7 дней</h4>
+          <ol class="streak-week">
+            ${info.weekDays.map(day => `
+              <li ${day.isToday ? 'aria-current="date"' : ''}>
+                <span>${day.wd}</span>
+                <span>${day.day}</span>
+                ${day.lit || day.frozen
+                  ? `<i data-lucide="${day.lit ? 'check' : 'snowflake'}" aria-hidden="true"></i><span class="aura-sr-only">${day.lit ? 'День засчитан' : 'Заморозка'}</span>`
+                  : ''}
+              </li>`).join('')}
+          </ol>
+        </section>
+        <section class="streak-section">
+          <h4>Заморозка серии</h4>
+          <p class="planning-muted">Доступно ${info.freezesAvailable} из 2. За каждые 7 активных дней добавляется одна заморозка.</p>
           ${!info.litToday && !info.frozenToday ? `
-            <button type="button" onclick="activateFreezeForToday()" ${info.freezesAvailable <= 0 ? 'disabled' : ''}
-              class="w-full py-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] disabled:opacity-40 text-[12px] font-semibold text-[#64D2FF] spring-tap">
-              ${info.freezesAvailable > 0 ? 'Активировать заморозку на сегодня ❄️' : `Новая заморозка через ${info.daysUntilNextFreeze} акт. дн.`}
+            <div class="streak-actions">
+              <button type="button" class="workspace-secondary" onclick="activateFreezeForToday()" ${info.freezesAvailable <= 0 ? 'disabled' : ''}>
+                ${info.freezesAvailable > 0 ? 'Заморозить сегодня' : `Следующая заморозка через ${info.daysUntilNextFreeze} акт. дн.`}
+              </button>
+            </div>` : ''}
+        </section>
+        <section class="streak-section">
+          ${!info.litToday ? `
+            <h4>Как засчитать день</h4>
+            <p class="planning-muted">Выполните задачу, отметьте привычку или запишите операцию.</p>
+            <div class="streak-actions">
+              <button type="button" class="workspace-secondary" onclick="closeModal('streakModal'); switchTab('habits');">Привычки</button>
+              <button type="button" class="workspace-secondary" onclick="closeModal('streakModal'); switchTab('tasks');">Задачи</button>
+              <button type="button" class="workspace-secondary" onclick="closeModal('streakModal'); openCreateModal('finance');">Записать операцию</button>
+            </div>` : `
+            <button type="button" class="workspace-secondary" onclick="closeModal('streakModal'); openNotificationsModal();">
+              Настроить напоминания
             </button>
-          ` : ''}
-        </div>
-
-        <!-- How to light today's flame -->
-        ${!info.litToday ? `
-          <div class="p-3.5 rounded-[16px] bg-[#2C2C2E]/50 border border-white/[0.06]">
-            <div class="text-[12px] font-semibold text-white mb-2">Как зажечь огонёк за 10 секунд:</div>
-            <div class="grid grid-cols-3 gap-2">
-              <button type="button" onclick="closeModal('streakModal'); switchTab('habits');" class="py-2 px-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">🔥 Привычка</button>
-              <button type="button" onclick="closeModal('streakModal'); switchTab('tasks');" class="py-2 px-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">✓ Задача</button>
-              <button type="button" onclick="closeModal('streakModal'); openCreateModal('finance');" class="py-2 px-2 rounded-[11px] bg-[#1C1C1E] hover:bg-[#3A3A3C] text-[11.5px] font-medium text-white spring-tap">₽ Записать</button>
-            </div>
-          </div>
-        ` : `
-          <button type="button" onclick="closeModal('streakModal'); openNotificationsModal();" class="w-full py-2.5 rounded-[13px] bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[12.5px] font-medium text-white spring-tap">
-            Настроить напоминания об огоньке →
-          </button>
-        `}
-      `;
+          `}
+        </section>`;
+      refreshIcons(box);
     }
 
-    // =========================================================================
-    // REMINDERS & NOTIFICATIONS ENGINE (Duolingo-style Smart Escalating Alerts)
+
+    // REMINDERS & NOTIFICATIONS ENGINE (Smart Escalating Alerts)
     // =========================================================================
     const NOTIF_PREFS_KEY = 'aura_notif_prefs_v1';
     const NOTIF_INBOX_KEY = 'aura_notif_inbox_v1';
@@ -4736,91 +4513,38 @@
       }
     }
 
-    function buildDuolingoCopy(kind, ctx = {}) {
-      const tone = getNotificationPrefs().reminderTone || 'energetic';
+    function buildDailyReminderCopy(kind, ctx = {}) {
+      const tone = getNotificationPrefs().reminderTone;
       const streak = Number(ctx.streak) || 0;
-      const tasksCount = Number(ctx.tasksCount) || 0;
-      const habitsCount = Number(ctx.habitsCount) || 0;
-      const preview = ctx.preview || '';
+      const taskCount = Number(ctx.tasksCount) || 0;
+      const habitCount = Number(ctx.habitsCount) || 0;
 
-      if (kind === 'morning') {
-        if (tone === 'calm') {
+      switch (kind) {
+        case 'morning':
           return {
-            title: 'План на сегодня готов',
-            body: `Задач: ${tasksCount} • Привычек: ${habitsCount}. Спокойного и продуктивного дня.`
+            title: tone === 'calm' ? 'План на сегодня' : 'Задачи и привычки на сегодня',
+            body: `Задач: ${taskCount} · Привычек: ${habitCount}`
           };
-        }
-        if (tone === 'spicy') {
+        case 'midday':
           return {
-            title: streak > 0 ? `🔥 Огонёк ${streak} дн. проснулся раньше тебя` : '⚡ Новый день — пора зажечь искру',
-            body: `На сегодня задач: ${tasksCount}, привычек: ${habitsCount}. Один шаг утром — и серия уже в кармане.`
+            title: 'Сегодня пока нет отметок',
+            body: tone === 'spicy' ? 'Откройте план на сегодня.' : 'Отметьте выполненную задачу или привычку.'
           };
-        }
-        return {
-          title: streak > 0 ? `Доброе утро! Твоя серия: 🔥 ${streak} дн.` : 'Доброе утро! Время зажечь огонёк',
-          body: `На сегодня запланировано задач: ${tasksCount}, привычек: ${habitsCount}.`
-        };
-      }
-
-      if (kind === 'midday') {
-        if (tone === 'calm') {
+        case 'habits_evening':
           return {
-            title: 'Напоминание о ритме дня',
-            body: 'Сегодня ещё не отмечено ни одного действия. Можно начать с самой короткой привычки.'
+            title: `Осталось привычек: ${habitCount}`,
+            body: ctx.preview || 'Проверьте список на сегодня.'
           };
-        }
-        if (tone === 'spicy') {
-          return {
-            title: streak > 0 ? `👀 Огонёк ${streak} дн. начинает скучать` : '👀 AURA ждёт первый шаг',
-            body: 'Полдня позади, а огонёк всё ещё спит. Стакан воды или 1 быстрая задача — дело 20 секунд.'
-          };
-        }
-        return {
-          title: 'Зажги огонёк за 30 секунд 🔥',
-          body: 'Сегодня пока 0 отметок — закрой одну привычку или запиши трату, чтобы держать темп!'
-        };
-      }
-
-      if (kind === 'habits_evening') {
-        if (tone === 'calm') {
-          return {
-            title: habitsCount === 1 ? 'Осталась 1 привычка на сегодня' : `Осталось привычек: ${habitsCount}`,
-            body: `${preview} — можно спокойно закрыть до сна.`
-          };
-        }
-        if (tone === 'spicy') {
-          return {
-            title: habitsCount === 1 ? '🔥 Последняя привычка смотрит на тебя' : `🔥 ${habitsCount} ${pluralizeRu(habitsCount, 'привычка', 'привычки', 'привычек')} ещё ${pluralizeRu(habitsCount, 'ждёт', 'ждут', 'ждут')} отметку`,
-            body: `${preview}. Не отдавай серию просто так!`
-          };
-        }
-        return {
-          title: habitsCount === 1 ? 'Осталась 1 привычка на сегодня' : `Осталось привычек на сегодня: ${habitsCount}`,
-          body: `${preview} — закрой их и сохрани ритм!`
-        };
-      }
-
-      if (kind === 'streak_rescue') {
-        if (tone === 'calm') {
+        case 'streak_rescue':
           return {
             title: `Серия ${streak} дн. завершится в полночь`,
-            body: 'Выполните 1 короткое действие или включите заморозку, чтобы сохранить прогресс.'
+            body: tone === 'spicy' ? 'Добавьте отметку до полуночи.' : 'Отметьте выполненное или используйте заморозку серии.'
           };
-        }
-        if (tone === 'spicy') {
-          return {
-            title: `🚨 Огонёк ${streak} дн. уже собрал чемодан!`,
-            body: 'До полуночи чуть больше часа. Закрой хоть что-нибудь или кинь в него заморозку ❄️'
-          };
-        }
-        return {
-          title: `🔥 Последний шанс спасти серию ${streak} дн.!`,
-          body: 'Сделай 1 быстрое действие до 00:00 или активируй заморозку серии.'
-        };
+        default:
+          return { title: 'Напоминание AURA', body: 'Откройте планер.' };
       }
-
-      return { title: 'Напоминание AURA', body: 'Время заглянуть в планер.' };
     }
+
 
     function getNotificationInbox() {
       try {
@@ -5102,7 +4826,7 @@
                 : item.kind === 'morning'
                   ? 'Утренний старт'
                   : item.kind === 'midday'
-                    ? 'Дневной импульс'
+                    ? 'Напоминание днём'
                     : 'Уведомление AURA';
 
       const streakInfo = isStreakRescue ? computeAuraStreakInfo({ allowAutoFreeze: false }) : null;
@@ -5143,7 +4867,7 @@
                 <button type="button" onclick="dismissReminderBanner(); openStreakModal();" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] hover:bg-[#3A3A3C] text-[11px] font-medium text-white spring-tap">Огонёк 🔥</button>
               ` : ''}
               ${isFlameLit ? `
-                <button type="button" onclick="dismissReminderBanner(); openStreakModal();" class="px-2.5 py-1 rounded-lg bg-[#FF9F0A] text-black text-[11px] font-semibold spring-tap">Открыть огонёк</button>
+                <button type="button" onclick="dismissReminderBanner(); openStreakModal();" class="px-2.5 py-1 rounded-lg bg-[#FF9F0A] text-black text-[11px] font-semibold spring-tap">Открыть серию</button>
               ` : ''}
               ${!isTask && !isSub && !isHabitEvening && !isStreakRescue && !isMorningOrMidday && !isFlameLit ? `
                 <button type="button" onclick="dismissReminderBanner()" class="px-2.5 py-1 rounded-lg bg-[#2C2C2E] text-[11px] font-medium text-white spring-tap">Понятно</button>
@@ -5258,6 +4982,7 @@
     }
 
     function runNotificationCheck() {
+      if (state.isDemo) return;
       const prefs = getNotificationPrefs();
       if (!prefs.enabled) return;
 
@@ -5345,7 +5070,7 @@
             if (todayTasksCount > 0 || habitsCount > 0 || streakInfo.current > 0) {
               firedMap[key] = nowMs;
               firedChanged = true;
-              const copy = buildDuolingoCopy('morning', {
+              const copy = buildDailyReminderCopy('morning', {
                 streak: streakInfo.current,
                 tasksCount: todayTasksCount,
                 habitsCount
@@ -5372,7 +5097,7 @@
           if (!firedMap[key]) {
             firedMap[key] = nowMs;
             firedChanged = true;
-            const copy = buildDuolingoCopy('midday', { streak: streakInfo.current });
+            const copy = buildDailyReminderCopy('midday', { streak: streakInfo.current });
             triggerReminderDelivery({
               id: makeId('ntf'),
               kind: 'midday',
@@ -5399,7 +5124,7 @@
               firedChanged = true;
               const namesPreview = pendingHabits.slice(0, 3).map(h => h.name).join(', ');
               const extraCount = pendingHabits.length > 3 ? ` и ещё ${pendingHabits.length - 3}` : '';
-              const copy = buildDuolingoCopy('habits_evening', {
+              const copy = buildDailyReminderCopy('habits_evening', {
                 habitsCount: pendingHabits.length,
                 preview: `${namesPreview}${extraCount}`
               });
@@ -5426,7 +5151,7 @@
           if (!firedMap[key]) {
             firedMap[key] = nowMs;
             firedChanged = true;
-            const copy = buildDuolingoCopy('streak_rescue', { streak: streakInfo.current });
+            const copy = buildDailyReminderCopy('streak_rescue', { streak: streakInfo.current });
             triggerReminderDelivery({
               id: makeId('ntf'),
               kind: 'streak_rescue',
@@ -5533,7 +5258,7 @@
 
     function sendTestNotification() {
       const info = computeAuraStreakInfo({ allowAutoFreeze: false });
-      const copy = buildDuolingoCopy('streak_rescue', { streak: Math.max(info.current, 7) });
+      const copy = buildDailyReminderCopy('streak_rescue', { streak: Math.max(info.current, 7) });
       const item = {
         id: makeId('ntf'),
         kind: 'streak_rescue',
@@ -5638,19 +5363,19 @@
           ` : ''}
         </div>
 
-        <!-- Duolingo-Style Tone Selector -->
+        <!-- Tone Selector -->
         <div class="p-3 rounded-[14px] bg-[#2C2C2E]/65 mb-3">
           <div class="flex items-center justify-between mb-2">
             <div>
-              <div class="text-[13px] font-medium text-white">Характер напоминаний</div>
-              <div class="text-[11px] text-[#8E8E93]">Стиль текстов для огонька и сводок</div>
+              <div class="text-[13px] font-medium text-white">Тон напоминаний</div>
+              <div class="text-[11px] text-[#8E8E93]">Формулировки ежедневных напоминаний</div>
             </div>
           </div>
           <div class="grid grid-cols-3 gap-1.5">
             ${[
               ['calm', 'Спокойный'],
-              ['energetic', 'Бодрый'],
-              ['spicy', 'Дерзкий 🔥']
+              ['energetic', 'Деловой'],
+              ['spicy', 'Короткий']
             ].map(([val, lbl]) => `
               <button type="button" onclick="saveNotificationPrefs({ reminderTone: '${val}' }); renderNotificationsModalBody();"
                 class="py-1.5 px-2 rounded-[10px] text-[11.5px] font-semibold spring-tap ${prefs.reminderTone === val ? 'bg-[#0A84FF] text-white' : 'bg-[#1C1C1E] text-[#8E8E93] hover:text-white'}">
@@ -5666,7 +5391,7 @@
             class="w-full p-3 rounded-[14px] bg-[#2C2C2E]/65 hover:bg-[#3A3A3C] flex items-center justify-between gap-3 text-left spring-tap">
             <div>
               <div class="text-[13px] font-medium text-white">Звуковой сигнал</div>
-              <div class="text-[11px] text-[#8E8E93]">Мягкий колокольчик и аккорд огонька</div>
+              <div class="text-[11px] text-[#8E8E93]">Звук при получении напоминания</div>
             </div>
             <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${prefs.soundEnabled ? 'bg-[#30D158]/15 text-[#30D158]' : 'bg-[#1C1C1E] text-[#8E8E93]'}">
               ${prefs.soundEnabled ? 'Вкл' : 'Выкл'}
@@ -5699,10 +5424,10 @@
             </div>
           </div>
 
-          <!-- 4 Duolingo-style daily triggers -->
+          <!-- 4 daily triggers -->
           ${[
             { key: 'morningKickoff', label: 'Утренний старт', desc: 'Сводка задач и привычек утром', timeKey: 'morningKickoffTime', enKey: 'morningKickoffEnabled', fallback: '09:30' },
-            { key: 'middayNudge', label: 'Дневной импульс', desc: 'Если к середине дня огонёк не горит', timeKey: 'middayNudgeTime', enKey: 'middayNudgeEnabled', fallback: '15:00' },
+            { key: 'middayNudge', label: 'Дневной импульс', desc: 'Если за день ещё нет отметок', timeKey: 'middayNudgeTime', enKey: 'middayNudgeEnabled', fallback: '15:00' },
             { key: 'eveningHabit', label: 'Вечерняя проверка привычек', desc: 'Если остались невыполненные на сегодня', timeKey: 'eveningHabitReminderTime', enKey: 'eveningHabitReminderEnabled', fallback: '21:00' },
             { key: 'streakRescue', label: 'Спасение огонька 🚨', desc: 'Последний шанс перед полуночью', timeKey: 'streakRescueTime', enKey: 'streakRescueEnabled', fallback: '22:45' }
           ].map(row => `
@@ -6092,63 +5817,10 @@
     }
 
     // Desktop Spotlight Border sheen via single delegated listener
-    let spotlightDelegated = false;
-    function attachTiltPhysics() {
-      try {
-        if (window.matchMedia('(pointer: coarse)').matches || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const root = document.getElementById('view-root');
-        if (!root) return;
-        root.querySelectorAll('.ios-card').forEach(card => card.classList.add('aura-spotlight'));
-        if (!spotlightDelegated) {
-          spotlightDelegated = true;
-          root.addEventListener('mousemove', (e) => {
-            const card = e.target && e.target.closest ? e.target.closest('.ios-card.aura-spotlight') : null;
-            if (!card) return;
-            const rect = card.getBoundingClientRect();
-            card.style.setProperty('--mx', `${(e.clientX - rect.left).toFixed(1)}px`);
-            card.style.setProperty('--my', `${(e.clientY - rect.top).toFixed(1)}px`);
-          }, { passive: true });
-        }
-      } catch (e) {}
-    }
-
-    // Smooth ease-out roll-up for numeric KPI counters (safe selector, respects privacyMode)
-    function animateMetricNumbers(root) {
-      try {
-        if (!root || privacyMode || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const targets = Array.from(root.querySelectorAll('.font-bold')).filter(
-          el => el.classList.contains('text-[24px]') || el.classList.contains('text-[22px]')
-        );
-        targets.forEach(el => {
-          if (el.children.length > 0) return;
-          const raw = el.textContent.trim();
-          const m = raw.match(/^([+-]?)([\d\s\u00A0]+)( ₽|%| дн\.| мин)$/);
-          if (!m) return;
-          const sign = m[1];
-          const endVal = parseInt(m[2].replace(/[\s\u00A0]/g, ''), 10);
-          const suffix = m[3];
-          if (!Number.isFinite(endVal) || endVal <= 0 || endVal > 99999999) return;
-          const start = performance.now();
-          const dur = 700;
-          const fmt = new Intl.NumberFormat('ru-RU');
-          function step(now) {
-            const p = Math.min(1, (now - start) / dur);
-            const eased = 1 - Math.pow(1 - p, 3);
-            const cur = Math.round(endVal * eased);
-            el.textContent = `${sign}${fmt.format(cur)}${suffix}`;
-            if (p < 1 && el.isConnected && !privacyMode) requestAnimationFrame(step);
-          }
-          requestAnimationFrame(step);
-        });
-      } catch (e) {}
-    }
-
-    // Collapsible Desktop Sidebar (macOS / Notion style)
     function toggleSidebarCollapse() {
       const collapsed = document.body.classList.toggle('sidebar-collapsed');
       safeStorageSet('aura_sidebar_collapsed', collapsed ? '1' : '0');
       triggerHaptic(8);
-      setTimeout(positionNavPills, 380);
     }
 
     // Notion-style Slash Commands (/) in Quick-Add Input
@@ -6714,26 +6386,9 @@
       analytics: 'Аналитика'
     };
 
-    function positionNavPills() {
-      // Desktop pill
-      const deskBtn = document.querySelector(`.desk-nav-btn[data-tab="${activeTab}"]`);
-      const deskPill = document.getElementById('desktop-nav-pill');
-      if (deskBtn && deskPill) {
-        deskPill.style.transform = `translateY(${deskBtn.offsetTop}px)`;
-      }
-
-      // Mobile pill
-      const mobBtn = document.querySelector(`.mob-nav-btn[data-tab="${activeTab}"]`);
-      const mobPill = document.getElementById('mobile-nav-pill');
-      if (mobBtn && mobPill) {
-        mobPill.style.width = `${mobBtn.offsetWidth}px`;
-        mobPill.style.transform = `translateX(${mobBtn.offsetLeft}px)`;
-      }
-    }
-
     const THEME_PRESETS = [
-      { id: 'carbon', name: 'Carbon' },
-      { id: 'paper', name: 'Paper' }
+      { id: 'carbon', name: 'Тёмная' },
+      { id: 'paper', name: 'Светлая' }
     ];
     let currentThemeIdx = 0;
 
@@ -6757,8 +6412,10 @@
       }
       const segC = document.getElementById('tseg-carbon');
       const segP = document.getElementById('tseg-paper');
-      if (segC) segC.classList.toggle('is-active', preset.id === 'carbon');
-      if (segP) segP.classList.toggle('is-active', preset.id === 'paper');
+      for (const [segment, id] of [[segC, 'carbon'], [segP, 'paper']]) {
+        segment?.classList.toggle('is-active', preset.id === id);
+        segment?.setAttribute('aria-pressed', String(preset.id === id));
+      }
       const metaTheme = document.getElementById('meta-theme-color');
       if (metaTheme) metaTheme.setAttribute('content', preset.id === 'paper' ? '#F2F0E7' : '#171815');
       if (window.lucide) lucide.createIcons();
@@ -6813,7 +6470,6 @@
       const titleEl = document.getElementById('header-title');
       if (titleEl) titleEl.textContent = TAB_HEADERS[tab] || 'AURA';
 
-      positionNavPills();
       const root = document.getElementById('view-root');
       const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (opts && opts.swipeDir && root && !reduceMotion) {
@@ -6834,11 +6490,9 @@
       if (mobBadge) mobBadge.classList.toggle('hidden', pendingToday === 0);
     }
 
-    function renderCurrentView(animate = false) {
+    function renderCurrentView() {
       const root = document.getElementById('view-root');
       if (!root) return;
-
-      root.classList.toggle('no-stagger', !animate);
 
       if (activeTab === 'overview') root.innerHTML = renderOverviewView();
       else if (activeTab === 'tasks') root.innerHTML = renderTasksView();
@@ -6851,17 +6505,11 @@
         try { lucide.createIcons({ root }); } catch (e) { lucide.createIcons(); }
       }
       ensureControlNames(root);
-      attachTiltPhysics();
       attachSwipeGestures();
       if (activeTab === 'overview' && overviewFocusRequested) {
         overviewFocusRequested = false;
         focusOverviewControl('overview-focus-timer');
       }
-      if (animate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        root.querySelectorAll('.stagger-item').forEach((el, i) => el.style.setProperty('--aura-enter-delay', Math.min(i, 5) * 35 + 'ms'));
-        animateMetricNumbers(root);
-      }
-
       if (activeTab === 'analytics') {
         requestAnimationFrame(() => {
           const hmBox = document.getElementById('heatmap-scroll-box');
@@ -7238,7 +6886,7 @@
               </button>`).join('')}
           </div>
 
-          <button onclick="openCreateModal('task')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
+          <button onclick="openCreateModal('task')" class="aura-cta text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Новая задача</span>
           </button>
@@ -7246,7 +6894,7 @@
 
         <!-- Infinite Calendar Strip (shown in 'date' mode) -->
         ${taskMode === 'date' ? `
-          <div class="stagger-item stagger-2 ios-card rounded-[22px] p-3 mb-4">
+          <div class="ios-card rounded-[22px] p-3 mb-4">
             <div class="task-calendar-head">
               <div class="flex items-center gap-1.5">
                 <button onclick="shiftSelectedDate(-7)" class="w-8 h-8 rounded-[10px] bg-[#2C2C2E] hover:bg-[#3A3A3C] flex items-center justify-center text-white spring-tap" title="Назад на неделю">
@@ -7325,7 +6973,7 @@
         </div>
 
         <!-- Task Cards List -->
-        <div class="stagger-item stagger-3 space-y-2.5" id="task-search-results">
+        <div class="space-y-2.5" id="task-search-results">
           ${displayed.length === 0 ? `
             <div class="ios-card rounded-[22px] py-14 px-6 text-center">
               <div class="text-[14px] text-[#8E8E93] mb-3">${taskMode === 'backlog' ? 'Во «Входящих» пока нет задач' : 'Задач в этом разделе нет'}</div>
@@ -7370,11 +7018,9 @@
 
           <!-- Foreground Task Card -->
           <div class="swipe-foreground p-3.5 sm:px-4 flex items-center justify-between gap-3 ${t.completed ? 'is-done' : ''}">
-            <div class="flex items-center gap-3.5 min-w-0 flex-1">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
               <button type="button" onclick="toggleTaskDone('${t.id}', event)" data-completion-key="task-${t.id}" aria-label="${t.completed ? 'Вернуть задачу' : 'Выполнить задачу'}: ${escapeHTML(t.title)}" aria-pressed="${t.completed ? 'true' : 'false'}"
-                class="w-[22px] h-[22px] rounded-full flex items-center justify-center shrink-0 task-completion ${
-                  t.completed ? 'bg-[#0A84FF] text-white' : 'border-[1.5px] border-[#636366] hover:border-[#0A84FF]'
-                }">
+                class="task-completion">
                 ${t.completed ? '<i data-lucide="check" class="w-3.5 h-3.5 stroke-[3]"></i>' : ''}
               </button>
 
@@ -7390,8 +7036,8 @@
                     const shortRec = { daily: 'Ежедн.', weekdays: 'Будни', '2on2off': '2/2', weekly: 'Еженед.', selectedDays: 'По дням', monthly: 'Ежемес.' }[t.recurrence] || 'Повтор';
                     return `<span class="text-[11px] px-2 py-0.5 rounded-md bg-[#0A84FF]/15 text-[#0A84FF] flex items-center gap-1"><i data-lucide="repeat" class="w-3 h-3"></i>${shortRec}</span>`;
                   })() : ''}
-                  ${subs.length > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2]">☑ ${subsDone}/${subs.length}</span>` : ''}
-                  ${focusMins > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#BF5AF2]/15 text-[#BF5AF2]">⏱ ${focusMins}м</span>` : ''}
+                  ${subs.length > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2] inline-flex items-center gap-1"><i data-lucide="list-checks" class="w-3 h-3" aria-hidden="true"></i> ${subsDone}/${subs.length}</span>` : ''}
+                  ${focusMins > 0 ? `<span class="text-[11px] font-mono px-2 py-0.5 rounded-md bg-[#2C2C2E] text-[#AEAEB2] inline-flex items-center gap-1"><i data-lucide="timer" class="w-3 h-3" aria-hidden="true"></i> ${focusMins}м</span>` : ''}
                 </span></button>
               </div>
             </div>
@@ -7454,7 +7100,7 @@
                 <i data-lucide="check-check" class="w-3.5 h-3.5 inline-block mr-1 align-[-2px]"></i>Отметить все
               </button>
             ` : ''}
-            <button onclick="openCreateModal('habit')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
+            <button onclick="openCreateModal('habit')" class="aura-cta text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>Новая привычка</span>
             </button>
@@ -7480,7 +7126,7 @@
             const accent = h.color || '#30D158';
 
             return `
-              <div class="stagger-item stagger-${Math.min(6, idx + 1)} ios-card rounded-[22px] p-5">
+              <div class="ios-card rounded-[22px] p-5">
                 <div class="flex items-start justify-between gap-3 mb-4">
                   <div class="flex items-center gap-3">
                     <div class="w-11 h-11 rounded-[14px] bg-[#2C2C2E] flex items-center justify-center text-[22px]">
@@ -7659,7 +7305,7 @@
               <i data-lucide="credit-card" class="w-3.5 h-3.5 text-[#0A84FF]"></i>
               <span>+ Счёт</span>
             </button>
-            <button onclick="openCreateModal('finance')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
+            <button onclick="openCreateModal('finance')" class="aura-cta text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
               <i data-lucide="plus" class="w-4 h-4"></i>
               <span>Операция</span>
             </button>
@@ -7672,10 +7318,8 @@
           <div><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
         </div>
 
-        ${renderChargeCalendar(selectedFinanceMonth)}
-
         <!-- Wallets Strip -->
-        <div class="stagger-item stagger-2 finance-wallet-grid" role="group" aria-label="Фильтр по счёту">
+        <div class="finance-wallet-grid" role="group" aria-label="Фильтр по счёту">
           <div class="finance-wallet ios-card rounded-[20px]">
             <button type="button" onclick="toggleWalletFilter('all')" data-wallet-filter="all" aria-pressed="${financeWalletFilter === 'all'}">
               <span class="finance-wallet-name">Все счета</span>
@@ -7699,7 +7343,7 @@
         <!-- Budgets & Donut + Transactions -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <!-- Right 7 Cols: Operations Ledger -->
-          <div class="stagger-item stagger-4 lg:col-span-7 min-w-0 ios-card rounded-[22px] p-5">
+          <div class="lg:col-span-7 min-w-0 ios-card rounded-[22px] p-5">
             <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
               <div class="flex items-center gap-2 min-w-0">
                 <h3 class="text-[16px] font-semibold text-white">История операций</h3>
@@ -7727,7 +7371,8 @@
           </div>
 
           <!-- Left 5 Cols: Category Budgets, Donut & Subscriptions -->
-          <div class="stagger-item stagger-3 lg:col-span-5 min-w-0 space-y-5">
+          <div class="lg:col-span-5 min-w-0 space-y-5">
+            ${renderChargeCalendar(selectedFinanceMonth)}
             <div class="ios-card rounded-[22px] p-5">
               <div class="flex items-center justify-between mb-3">
                 <h3 class="text-[16px] font-semibold text-white">Структура расходов</h3>
@@ -7873,7 +7518,7 @@
             </button>
           </div>
 
-          <button onclick="openCreateModal('goal')" class="bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
+          <button onclick="openCreateModal('goal')" class="aura-cta text-[13px] font-semibold px-4 py-2 rounded-full flex items-center gap-1.5 spring-tap">
             <i data-lucide="plus" class="w-4 h-4"></i>
             <span>Новая цель</span>
           </button>
@@ -7885,7 +7530,7 @@
               ${showArchivedGoals ? 'Архив целей пока пуст' : 'Активных целей пока нет. Создайте цель и добавьте первый шаг.'}
             </div>
           ` : list.map((g, idx) => `
-            <div class="goal-card stagger-item stagger-${Math.min(6, idx + 1)} ios-card rounded-[22px] p-5 flex flex-col justify-between">
+            <div class="goal-card ios-card rounded-[22px] p-5 flex flex-col justify-between">
               <div>
                 <div class="flex items-center justify-between gap-2 mb-3">
                   <div class="goal-card-tags flex items-center gap-1.5">
@@ -8245,7 +7890,7 @@
         </div>
 
         <!-- 365-Day Productivity Heatmap -->
-        <section class="analytics-heatmap stagger-item stagger-2 ios-card rounded-[22px] p-5 mb-6" aria-labelledby="analytics-heatmap-heading">
+        <section class="analytics-heatmap ios-card rounded-[22px] p-5 mb-6" aria-labelledby="analytics-heatmap-heading">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 id="analytics-heatmap-heading" class="text-[17px] font-semibold text-white">Карта активности за год</h3>
@@ -8346,7 +7991,7 @@
         <!-- Full All-Time Breakdown: Expense Categories + Habit Leaderboard + Tasks by Sphere -->
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <!-- All-Time Expense Categories (4 cols) -->
-          <div class="stagger-item stagger-4 lg:col-span-4 ios-card rounded-[22px] p-5">
+          <div class="lg:col-span-4 ios-card rounded-[22px] p-5">
             <h3 class="text-[16px] font-semibold text-white mb-1">Расходы по категориям</h3>
             <p class="text-[12px] text-[#8E8E93] mb-4">За всю историю (${formatRub(rep.totalExpense)})</p>
             ${rep.sortedAllCatExp.length === 0 ? `
@@ -8372,7 +8017,7 @@
           </div>
 
           <!-- All-Time Habit Stability Rating (5 cols) -->
-          <div class="stagger-item stagger-5 lg:col-span-5 ios-card rounded-[22px] p-5">
+          <div class="lg:col-span-5 ios-card rounded-[22px] p-5">
             <h3 class="text-[16px] font-semibold text-white mb-1">Рейтинг привычек за всё время</h3>
             <p class="text-[12px] text-[#8E8E93] mb-4">Всего выполнений и рекордные серии</p>
             ${rep.habitStats.length === 0 ? `
@@ -8399,7 +8044,7 @@
           </div>
 
           <!-- All-Time Completed Tasks by Sphere & Goals (3 cols) -->
-          <div class="stagger-item stagger-6 lg:col-span-3 ios-card rounded-[22px] p-5 flex flex-col justify-between">
+          <div class="lg:col-span-3 ios-card rounded-[22px] p-5 flex flex-col justify-between">
             <div>
               <h3 class="text-[16px] font-semibold text-white mb-1">Сферы задач</h3>
               <p class="text-[12px] text-[#8E8E93] mb-4">Закрытые задачи по категориям</p>
@@ -8431,7 +8076,7 @@
         </div>
 
         <!-- Energy vs Productivity Correlation Matrix -->
-        <div class="stagger-item stagger-6 ios-card rounded-[22px] p-5 mt-5">
+        <div class="ios-card rounded-[22px] p-5 mt-5">
           <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
             <div>
               <h3 class="text-[16px] font-semibold text-white">Корреляция: Уровень энергии vs Продуктивность</h3>
@@ -9015,7 +8660,7 @@
             </div>
           </div>
           <div class="flex items-center gap-2 pt-1">
-            <button type="submit" class="flex-1 bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            <button type="submit" class="flex-1 aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
               ${existing ? 'Сохранить счёт' : 'Добавить счёт'}
             </button>
             ${existing && state.wallets.length > 1 ? `
@@ -9152,7 +8797,7 @@
               <option value="-1" ${Number(existing?.remindDaysBefore) === -1 ? 'selected' : ''}>Не напоминать</option>
             </select>
           </div>
-          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${existing ? 'Сохранить изменения' : 'Добавить регулярный платёж'}
           </button>
         </form>
@@ -9299,7 +8944,7 @@
             <input id="e-tx-note" type="text" value="${escapeHTML(tx.note || '')}"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none" />
           </div>
-          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             Сохранить операцию
           </button>
         </form>
@@ -9393,7 +9038,7 @@
               `).join('')}
             </div>
           </div>
-          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             Сохранить привычку
           </button>
         </form>
@@ -9459,7 +9104,7 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3 py-2.5 text-[13px] font-mono text-white focus:outline-none" />
             </div>
           </div>
-          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             Сохранить цель
           </button>
         </form>
@@ -9581,7 +9226,7 @@
               oninput="formatMoneyInput(this, { allowDecimal: false })"
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
-          <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             Добавить категорию
           </button>
         </form>
@@ -9624,7 +9269,7 @@
               class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[16px] font-mono text-white focus:outline-none" />
           </div>
           <div class="flex items-center gap-2">
-            <button type="submit" class="flex-1 bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            <button type="submit" class="flex-1 aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
               Сохранить лимит
             </button>
             <button type="button" onclick="deleteCategoryBudget(${escapeJsAttr(cat)})" class="px-4 py-3 rounded-[14px] bg-[#FF453A]/15 hover:bg-[#FF453A]/25 text-[#FF453A] text-[13px] font-semibold spring-tap">
@@ -9924,7 +9569,7 @@
               <textarea id="f-task-notes" rows="2" placeholder="Детали или ссылка..."
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none"></textarea>
             </div>
-            <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
+            <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
               Создать задачу
             </button>
           </form>
@@ -9984,7 +9629,7 @@
               <input id="f-tx-note" type="text" placeholder="Например: Кофе и обед"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none" />
             </div>
-            <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
+            <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
               Записать операцию
             </button>
           </form>
@@ -10029,7 +9674,7 @@
                 `).join('')}
               </div>
             </div>
-            <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
+            <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
               Добавить привычку
             </button>
           </form>
@@ -10078,7 +9723,7 @@
               <input id="f-goal-steps" type="text" placeholder="Шаг 1, Шаг 2, Шаг 3"
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[13px] text-white focus:outline-none" />
             </div>
-            <button type="submit" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
+            <button type="submit" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] mt-1 spring-tap">
               Создать цель
             </button>
           </form>
@@ -10963,7 +10608,7 @@
                   class="w-full bg-[#2C2C2E] rounded-[12px] px-3.5 py-2.5 text-[14px] text-white focus:outline-none" />
               </div>
               <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
-              <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">Отправить код на почту</button>
+              <button type="submit" id="c-auth-btn" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">Отправить код на почту</button>
               <button type="button" onclick="cancelPasswordChange()" class="w-full py-2 text-[12px] text-[#8E8E93]">Отмена</button>
             </form>`;
           return;
@@ -11031,7 +10676,7 @@
                   : `Мы отправили ссылку подтверждения на <strong class="text-white">${escapeHTML(targetAddr)}</strong>. Если включена двойная защита, подтвердите ссылку также в письме на текущей почте.`}
               </p>
             </div>
-            <button type="button" onclick="syncCurrentUserProfile({ force: true, notifyIfChanged: true })" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            <button type="button" onclick="syncCurrentUserProfile({ force: true, notifyIfChanged: true })" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
               Проверить статус смены
             </button>
             <button type="button" onclick="cloudAuthTab='profile'; renderCloudModalBody();" class="w-full py-2 text-[12px] text-[#8E8E93] hover:text-white spring-tap">
@@ -11104,7 +10749,7 @@
                 class="w-full bg-[#2C2C2E] rounded-[12px] px-4 py-3 text-center font-mono text-[22px] tracking-[0.35em] text-white focus:outline-none" />
             </div>
             <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
-            <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            <button type="submit" id="c-auth-btn" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
               ${isEmailStep ? 'Подтвердить и отправить письмо' : 'Подтвердить вход'}
             </button>
             ${isEmailStep ? `
@@ -11406,7 +11051,7 @@
                         <button type="button" onclick="disableAppLock()" class="py-1.5 rounded-[9px] bg-[#FF453A]/15 text-[#FF453A] text-[11.5px] font-medium spring-tap">Выкл</button>
                       </div>
                     ` : `
-                      <button type="button" onclick="openPinSetupPad(5)" class="w-full py-2 rounded-[10px] bg-[#0A84FF] hover:bg-[#0077ED] text-white text-[12px] font-semibold spring-tap">
+                      <button type="button" onclick="openPinSetupPad(5)" class="w-full py-2 rounded-[10px] aura-cta text-[12px] font-semibold spring-tap">
                         Установить PIN-код
                       </button>
                     `}
@@ -11526,7 +11171,7 @@
             </div>
             <div id="c-auth-err" class="hidden text-[12px] text-[#FF453A]"></div>
             <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
-            <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+            <button type="submit" id="c-auth-btn" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
               Отправить письмо для сброса
             </button>
             <button type="button" onclick="setCloudAuthTab('signin')" class="w-full py-1.5 text-[12px] text-[#8E8E93] hover:text-white">
@@ -11567,7 +11212,7 @@
           ` : ''}
           <div id="c-auth-err" role="status" class="${verifyEmailNotice?.error ? '' : 'hidden '}text-[12px] text-[#FF453A]">${escapeHTML(verifyEmailNotice?.error ? verifyEmailNotice.text : '')}</div>
           <div id="c-auth-ok" class="hidden text-[12px] text-[#30D158]"></div>
-          <button type="submit" id="c-auth-btn" class="w-full bg-[#0A84FF] hover:bg-[#0077ED] text-white font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
+          <button type="submit" id="c-auth-btn" class="w-full aura-cta font-semibold py-3 rounded-[14px] text-[14px] spring-tap">
             ${cloudAuthTab === 'signin' ? 'Войти в аккаунт' : 'Создать аккаунт'}
           </button>
         </form>
@@ -12350,7 +11995,6 @@
         openModal('cloudModal');
       } else {
         saveState();
-        showToast('Демо-режим открыт. Очистить можно в «Профиле»', 'blue');
       }
     }
 
@@ -12627,10 +12271,6 @@
       }
     });
 
-    window.addEventListener('resize', () => {
-      positionNavPills();
-    });
-
     // =========================================================================
     // 18. INITIALIZATION
     // =========================================================================
@@ -12639,7 +12279,7 @@
         btn.addEventListener('click', () => switchTab(btn.dataset.tab));
       });
 
-      applyThemePreset(safeStorageGet('aura_theme_mode_v3') || safeStorageGet('aura_theme_preset_v2') || safeStorageGet('aura_theme_preset') || 'carbon');
+      applyThemePreset(safeStorageGet('aura_theme_mode_v3') || safeStorageGet('aura_theme_preset_v2') || safeStorageGet('aura_theme_preset') || 'paper');
       if (safeStorageGet('aura_sidebar_collapsed') === '1') {
         document.body.classList.add('sidebar-collapsed');
       }
@@ -12701,7 +12341,6 @@
         showToast('Локальные данные повреждены. Исходный файл сохранён для восстановления; начат безопасный режим.', 'red');
       }
       try { switchTab('overview'); } catch (err) { console.error('Initial view render error:', err); }
-      requestAnimationFrame(positionNavPills);
       try {
         updateStreakHeaderUI();
         updateNotificationBadgeUI();
