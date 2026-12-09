@@ -7302,10 +7302,10 @@
           </div>
         </div>
 
-        <div class="workspace-summary" aria-label="Итоги выбранного месяца">
+        <div class="workspace-summary finance-summary" role="group" aria-label="Итоги выбранного месяца">
           <div><span>Доходы</span><strong>${formatRub(monthIncome)}</strong></div>
           <div><span>Расходы</span><strong>${formatRub(monthExpense)}</strong></div>
-          <div><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
+          <div class="finance-summary-balance"><span>Разница</span><strong>${formatRub(monthIncome - monthExpense)}</strong></div>
         </div>
 
         <!-- Wallets Strip -->

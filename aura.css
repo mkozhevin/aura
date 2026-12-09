@@ -897,6 +897,16 @@ input::placeholder, textarea::placeholder { color: var(--ink-muted) !important; 
   .day-card h2 { font-size: 18px; }
   .workspace-summary > div:nth-child(n + 3) { border-top: 1px solid var(--border); }
   .workspace-summary > div:nth-child(odd) { border-inline-start: 0; }
+  .finance-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .finance-summary > .finance-summary-balance {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    gap: 12px;
+    background: var(--surface-subtle);
+  }
+  .finance-summary-balance strong { margin-top: 0; text-align: end; }
   [role="dialog"][aria-modal="true"] > .sheet-animate { border-radius: 16px 16px 0 0; }
   #cmdModal > .sheet-animate { border-radius: 14px; }
 }
