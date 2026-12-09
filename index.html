@@ -2,7 +2,8 @@
 <html lang="ru" data-theme="carbon" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com data:; img-src 'self' data: blob: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://unpkg.com https://cdn.jsdelivr.net https://fonts.googleapis.com https://fonts.gstatic.com; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self';" />
+  <meta name="referrer" content="no-referrer" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'self'; form-action 'self';" />
   <script>
     (function () {
       try {
@@ -50,17 +51,12 @@
   <link rel="manifest" href="./manifest.json" />
   <title>AURA — Личный планер</title>
 
-  <!-- Typography: Plus Jakarta Sans + Inter + JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./vendor/fonts.css" />
 
   <link rel="stylesheet" href="./tailwind.css" />
 
   <!-- Lucide Icons (pinned) -->
-  <script src="https://unpkg.com/lucide@0.468.0"></script>
-  <!-- Supabase JS v2 -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0"></script>
+  <script src="./vendor/lucide-0.468.0.js"></script>
 
   <style>
     /* =====================================================================
@@ -1279,7 +1275,7 @@
             </div>
             <div class="sb-hide-collapsed min-w-0 flex-1">
               <div id="sidebar-cloud-status" class="text-[13px] font-semibold text-white truncate">Профиль</div>
-              <p id="sidebar-cloud-email" class="text-[11px] text-[#8E8E93] truncate">Войти в аккаунт</p>
+              <p id="sidebar-cloud-email" class="text-[11px] text-[#8E8E93] truncate">Локальный режим</p>
             </div>
             <i data-lucide="chevron-right" class="sb-hide-collapsed w-3.5 h-3.5 text-[#8E8E93] shrink-0"></i>
           </button>
@@ -1352,7 +1348,7 @@
                 </span>
                 <span id="header-cloud-dot" class="hidden absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF9F0A]"></span>
               </span>
-              <span id="header-cloud-text" class="max-w-[72px] sm:max-w-[110px] truncate">Войти</span>
+              <span id="header-cloud-text" class="max-w-[72px] sm:max-w-[110px] truncate">Настройки</span>
             </button>
 
             <!-- Desktop Primary Action Button -->
@@ -1381,6 +1377,9 @@
 
         <!-- VIEW MOUNT POINT -->
         <div id="view-root"></div>
+        <footer class="aura-data-footer">
+          <a href="./privacy.html">Данные и хранилище</a>
+        </footer>
 
       </div>
     </main>
@@ -1499,7 +1498,7 @@
           </div>
           <div>
             <h3 class="text-[17px] font-bold text-white leading-tight">Профиль и настройки</h3>
-            <p class="text-[12px] text-[#8E8E93]">Аккаунт, оформление и ваши данные</p>
+            <p class="text-[12px] text-[#8E8E93]">Оформление и ваши данные</p>
           </div>
         </div>
         <button type="button" aria-label="Закрыть профиль" onclick="closeModal('cloudModal')" class="w-8 h-8 rounded-full bg-[#2C2C2E] flex items-center justify-center text-[#8E8E93] hover:text-white spring-tap">
@@ -1618,7 +1617,7 @@
       <div class="w-12 h-12 rounded-[15px] bg-[#0A84FF] flex items-center justify-center text-white font-bold text-[24px] mb-4 shadow-lg">A</div>
       <h2 id="onboarding-title" class="text-[22px] font-bold text-white tracking-tight mb-1.5">Спланируйте свой день</h2>
       <p id="onboarding-description" class="text-[13px] text-[#AEAEB2] leading-relaxed mb-5">
-        Добавьте первую задачу, выберите главное и начните фокус-сессию. Для первого плана аккаунт не нужен.
+        Добавьте первую задачу, выберите главное и начните фокус-сессию. Ваш план сохраняется в этом браузере.
       </p>
 
       <div class="space-y-2.5">
@@ -1628,9 +1627,7 @@
         <button type="button" onclick="completeOnboarding('demo')" class="w-full bg-[#2C2C2E] hover:bg-[#3A3A3C] text-white font-medium py-3 rounded-[14px] text-[14px] spring-tap">
           Посмотреть демо-пример
         </button>
-        <button type="button" onclick="completeOnboarding('signin')" class="w-full py-2 text-[13px] text-[#0A84FF] hover:underline font-medium spring-tap">
-          У меня уже есть аккаунт — Войти
-        </button>
+        <p class="aura-onboarding-privacy"><a href="./privacy.html">Как хранятся данные</a></p>
       </div>
     </div>
   </div>
@@ -1689,10 +1686,12 @@
     })();
 
     // =========================================================================
-    // 2. SUPABASE CLOUD ENGINE (Pre-configured for user's project)
+    // 2. CLOUD ENGINE
     // =========================================================================
-    const SUPABASE_URL = 'https://mnbvdoiqqrtaabrmfsfo.supabase.co';
-    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im1uYnZkb2lxcXJ0YWFicm1mc2ZvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU5Nzc2MjQsImV4cCI6MjExMTU1MzYyNH0.Ezs_gqOEYDUtkQMoIh7eNdrRwkhV2vkcRSX_x8RoWK0';
+    // Keep cloud requests disabled in the local build.
+    const SUPABASE_URL = '';
+    const SUPABASE_ANON_KEY = '';
+    const cloudEnabled = Boolean(SUPABASE_URL && SUPABASE_ANON_KEY);
     const STORAGE_KEY = 'aura_lifeos_v3_state';
 
     const ROLLING_SNAPSHOTS_KEY = 'aura_rolling_snapshots_v1';
@@ -2625,6 +2624,7 @@
     }
 
     function ensureSupabaseClient() {
+      if (!cloudEnabled) return null;
       if (supabaseClient) return supabaseClient;
       if (!window.supabase || typeof window.supabase.createClient !== 'function') return null;
       try {
@@ -2789,6 +2789,7 @@
     }
 
     async function initSupabase() {
+      if (!cloudEnabled) return;
       restorePendingVerification();
       const authQuery = new URLSearchParams(location.search);
       const authFragment = new URLSearchParams(location.hash.slice(1));
@@ -3409,9 +3410,11 @@
         if (mIcon) mIcon.innerHTML = userIconMd;
         if (hDot) hDot.className = isOff ? 'absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#FF9F0A]' : 'hidden';
         if (sBadge) sBadge.className = isOff ? 'absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full border-2 border-[#121216] bg-[#FF9F0A]' : 'hidden';
-        if (hText) hText.textContent = 'Войти';
-        if (sStatus) sStatus.textContent = 'Гость';
-        if (sEmail) sEmail.textContent = isOff ? 'Нет сети • локально' : 'Войти в аккаунт';
+        if (hText) hText.textContent = cloudEnabled ? 'Войти' : 'Настройки';
+        if (sStatus) sStatus.textContent = cloudEnabled ? 'Гость' : 'Настройки';
+        if (sEmail) sEmail.textContent = cloudEnabled
+          ? (isOff ? 'Нет сети • локально' : 'Войти в аккаунт')
+          : 'Локальный режим';
         if (window.lucide) lucide.createIcons();
       }
     }
@@ -5623,6 +5626,7 @@
           <div class="text-[12px] text-[#AEAEB2]">
             ${backgroundActive
               ? 'Подключены на этом устройстве. Проверьте, что синхронизация завершилась перед закрытием Aura.'
+              : !cloudEnabled ? 'В локальном режиме напоминания работают, пока Aura открыта.'
               : !supportsBackground ? 'На iPhone откройте Aura с экрана «Домой». На других устройствах используйте браузер с поддержкой Web Push.'
               : !currentUser ? 'Войдите в аккаунт, чтобы получать напоминания о синхронизированных данных.'
               : sysPerm === 'denied' ? 'Разрешите уведомления в настройках браузера.'
@@ -11539,6 +11543,7 @@
 
       // 4. Sign In / Sign Up Form
       body.innerHTML = `
+        ${cloudEnabled ? `
         <p class="text-[13px] text-[#AEAEB2] leading-relaxed mb-4">
           Войдите в аккаунт, чтобы ваши задачи, привычки и финансы сохранялись и были доступны на телефоне и компьютере.
         </p>
@@ -11572,7 +11577,11 @@
           </button>
         </form>
 
-        <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06]" ${confirmCleanSlatePending ? 'open' : ''}>
+        ` : `
+          <p class="aura-local-mode-note">Аккаунты и синхронизация недоступны. Записи в этом браузере можно открыть и сохранить в файл.</p>
+        `}
+        <p class="aura-local-mode-note"><a href="./privacy.html">Данные и хранилище</a></p>
+        <details class="group rounded-[14px] bg-[#2C2C2E]/40 border border-white/[0.06]" ${(!cloudEnabled || confirmCleanSlatePending) ? 'open' : ''}>
           <summary class="px-3.5 py-2.5 text-[12px] font-medium text-[#AEAEB2] cursor-pointer select-none flex items-center justify-between list-none">
             <span>Настройки и резервные копии</span>
             <i data-lucide="chevron-down" class="w-4 h-4 text-[#8E8E93] transition-transform group-open:rotate-180"></i>
@@ -11614,6 +11623,7 @@
     }
 
     function setCloudAuthTab(tab) {
+      if (!cloudEnabled) return;
       cloudAuthTab = tab;
       renderCloudModalBody();
     }
@@ -11663,6 +11673,7 @@
 
     async function submitCloudAuth(e) {
       e.preventDefault();
+      if (!cloudEnabled) return;
       const email = document.getElementById('c-auth-email').value.trim();
       const password = document.getElementById('c-auth-pass').value;
       const errEl = document.getElementById('c-auth-err');
