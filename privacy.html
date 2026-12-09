@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru" data-theme="paper">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Данные и хранилище · AURA</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./vendor/fonts.css">
+  <link rel="stylesheet" href="./aura.css">
+</head>
+<body class="aura-data-page">
+  <main>
+    <a class="aura-data-back" href="./">Вернуться в AURA</a>
+    <h1>Данные и хранилище</h1>
+    <p>В локальном режиме задачи, заметки, привычки, цели, финансовые записи и история фокус-сессий остаются в браузере, где вы их создали. Регистрация и синхронизация в этом режиме недоступны.</p>
+
+    <section aria-labelledby="storage-title">
+      <h2 id="storage-title">Что хранится в браузере</h2>
+      <ul>
+        <li><strong>Локальное хранилище</strong> содержит записи планера, автоматические копии и настройки, включая тему и напоминания. Они сохраняются между запусками до очистки данных сайта браузером или пользователем.</li>
+        <li><strong>Хранилище вкладки</strong> сохраняет черновики форм на время сеанса вкладки.</li>
+        <li><strong>Кэш приложения</strong> хранит файлы интерфейса для работы без сети. При обновлении AURA заменяет старый кэш оболочки.</li>
+      </ul>
+      <p>Приложение не устанавливает cookie и не загружает счётчики посещений, рекламные скрипты или другие необязательные трекеры.</p>
+    </section>
+
+    <section aria-labelledby="manage-title">
+      <h2 id="manage-title">Как сохранить и удалить записи</h2>
+      <p>Откройте настройки AURA и выберите «Сохранить копию», чтобы скачать JSON. Через «Загрузить файл» можно восстановить копию в другом браузере. Храните скачанный файл в надёжном месте.</p>
+      <p>Чтобы удалить записи, черновики, локальные копии и кэш, закройте остальные вкладки AURA и очистите данные этого сайта в настройках браузера. Скачанные файлы удаляются отдельно. Очистка браузера касается только этого устройства.</p>
+    </section>
+
+    <section aria-labelledby="http-title">
+      <h2 id="http-title">Загрузка сайта и обращения</h2>
+      <p>Когда браузер загружает файлы AURA, хостинг получает технические данные HTTP-запроса, включая IP-адрес. Эти запросы нужны для доставки файлов приложения.</p>
+      <p>По вопросам о данных и ранее созданном облачном аккаунте пишите на <a href="mailto:support@getaura.site">support@getaura.site</a>. Для ответа используется ваш адрес и содержание письма.</p>
+    </section>
+  </main>
+</body>
+</html>

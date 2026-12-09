@@ -1,12 +1,8 @@
-const CACHE_NAME = 'aura-lifeos-v76';
+const CACHE_NAME = 'aura-lifeos-v77';
 const CORE_ASSETS = [
-  './index.html', './tailwind.css', './aura.css', './day.js', './manifest.json', './favicon.svg',
+  './index.html', './privacy.html', './tailwind.css', './aura.css', './day.js',
+  './vendor/fonts.css', './vendor/lucide-0.468.0.js', './manifest.json', './favicon.svg',
   './apple-touch-icon.png', './icon-192.png', './icon-512.png'
-];
-const EXTERNAL_ASSETS = [
-  { url: 'https://unpkg.com/lucide@0.468.0', mode: 'no-cors' },
-  { url: 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.102.0', mode: 'no-cors' },
-  { url: 'https://fonts.googleapis.com/css2?family=Golos+Text:wght@400..800&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap', mode: 'cors' }
 ];
 
 self.addEventListener('install', (event) => {
@@ -18,16 +14,6 @@ self.addEventListener('install', (event) => {
       const res = await fetch(req);
       if (!res.ok) throw new Error(`Could not cache Aura asset: ${assetUrl}`);
       await cache.put(assetUrl, res.clone());
-      if (assetUrl === './index.html') {
-        await cache.put('./', res.clone());
-      }
-    }));
-    await Promise.allSettled(EXTERNAL_ASSETS.map(async (asset) => {
-      const request = new Request(asset.url, { mode: asset.mode });
-      const response = await fetch(request);
-      if (response && (response.ok || response.type === 'opaque')) {
-        await cache.put(request, response.clone());
-      }
     }));
     await self.skipWaiting();
   })());
@@ -41,47 +27,31 @@ self.addEventListener('activate', (event) => {
   })());
 });
 
-async function cachedNavigation(cache, request) {
-  return (await cache.match(request, { ignoreSearch: true })) || (await cache.match('./index.html')) || (await cache.match('./'));
-}
-
 self.addEventListener('fetch', (event) => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  const isApi = url.hostname.endsWith('.supabase.co') || url.pathname.includes('/rest/v1/') || url.pathname.includes('/auth/') || url.pathname.includes('/realtime/');
-  if (isApi) return;
-
-  if (url.origin !== self.location.origin) {
-    event.respondWith((async () => {
-      const cache = await caches.open(CACHE_NAME);
-      try {
-        const response = await fetch(request);
-        if (response && (response.ok || response.type === 'opaque')) {
-          await cache.put(request, response.clone()).catch(() => {});
-        }
-        return response;
-      } catch (error) {
-        const cached = await cache.match(request);
-        return cached || Response.error();
-      }
-    })());
-    return;
-  }
+  if (url.origin !== self.location.origin) return;
 
   if (request.mode === 'navigate') {
+    const rootUrl = new URL('./', self.registration.scope);
+    const mainPath = new URL('./index.html', rootUrl).pathname;
+    const privacyPath = new URL('./privacy.html', rootUrl).pathname;
+    const page = url.pathname === rootUrl.pathname || url.pathname === mainPath
+      ? './index.html'
+      : url.pathname === privacyPath ? './privacy.html' : null;
+    if (!page) return;
     event.respondWith((async () => {
       const cache = await caches.open(CACHE_NAME);
       try {
         const response = await fetch(new Request(request.url, { cache: 'no-store' }));
         if (response && response.ok) {
-          await cache.put('./index.html', response.clone()).catch(() => {});
-          await cache.put('./', response.clone()).catch(() => {});
+          await cache.put(page, response.clone()).catch(() => {});
         }
         if (response.status < 500) return response;
-        return (await cachedNavigation(cache, request)) || response;
+        return (await cache.match(page)) || response;
       } catch (error) {
-        return (await cachedNavigation(cache, request)) || Response.error();
+        return (await cache.match(page)) || Response.error();
       }
     })());
     return;
@@ -103,20 +73,6 @@ self.addEventListener('fetch', (event) => {
       return cached || Response.error();
     }
   })());
-});
-
-self.addEventListener('push', (event) => {
-  let payload = {};
-  try { payload = event.data?.json() || {}; } catch {}
-  const title = typeof payload.title === 'string' ? payload.title.slice(0, 100) : 'AURA · Напоминание';
-  const body = typeof payload.body === 'string' ? payload.body.slice(0, 180) : 'Откройте Aura, чтобы посмотреть детали.';
-  const tag = typeof payload.tag === 'string' ? payload.tag.slice(0, 256) : 'aura-background';
-  event.waitUntil(self.registration.showNotification(title, {
-    body,
-    tag,
-    icon: './icon-192.png',
-    badge: './icon-192.png'
-  }));
 });
 
 self.addEventListener('notificationclick', (event) => {
