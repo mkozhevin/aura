@@ -1,4 +1,4 @@
-const CACHE_NAME = 'aura-shell-v78';
+const CACHE_NAME = 'aura-shell-v79';
 const CORE_ASSETS = [
   './index.html', './tailwind.css', './aura.css', './day.js', './manifest.json', './favicon.svg',
   './assets/golos-cyrillic.woff2', './assets/golos-latin.woff2',

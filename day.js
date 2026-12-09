@@ -339,17 +339,22 @@ function renderTodayPlan(day, tasks, priorities) {
 function renderDayWeek(today) {
   const { start } = getPlanningWeek();
   const scheduledDays = new Set(state.tasks.filter(task => !task.completed && task.date).map(task => task.date));
-  return `<nav class="day-week" aria-label="Дни текущей недели">
+  return `<ol class="day-week" aria-label="Дни текущей недели">
     ${Array.from({ length: 7 }, (_, index) => {
       const day = offsetLocalDateStr(index, start);
       const date = parseLocalDate(day);
       const short = date.toLocaleDateString('ru-RU', { weekday: 'short' });
       const label = date.toLocaleDateString('ru-RU', { weekday: 'long', month: 'long', day: 'numeric' });
-      return `<button type="button" onclick="openOverviewTasks('date', '${day}')" aria-label="${label}${scheduledDays.has(day) ? ', есть задачи' : ''}" ${day === today ? 'aria-current="date"' : ''}>
-        <span>${short}</span><strong>${date.getDate()}</strong><span class="day-dot" aria-hidden="true" ${scheduledDays.has(day) ? '' : 'hidden'}></span>
-      </button>`;
+      const hasTasks = scheduledDays.has(day);
+      return `<li ${day === today ? 'aria-current="date"' : ''}>
+        <time datetime="${day}">
+          <span aria-hidden="true">${short}</span><strong aria-hidden="true">${date.getDate()}</strong>
+          <span class="aura-sr-only">${label}${hasTasks ? ', есть задачи' : ''}</span>
+        </time>
+        ${hasTasks ? '<span class="day-dot" aria-hidden="true"></span>' : ''}
+      </li>`;
     }).join('')}
-  </nav>`;
+  </ol>`;
 }
 
 function renderOverviewTasks(day, tasks, priorities) {
@@ -483,11 +488,13 @@ function renderOverviewView() {
     ${renderDayWeek(day)}
     <div class="day-grid">
       ${renderTodayPlan(day, tasks, priorities)}
-      ${renderDaySchedule(day, tasks)}
-      <div class="day-column">
+      <div class="day-column day-column-side">
+        ${renderDaySchedule(day, tasks)}
+        ${renderOverviewHabits(day)}
+      </div>
+      <div class="day-column day-column-main">
         ${renderOverviewTasks(day, tasks, priorities)}
         ${renderOverviewReview(day)}
       </div>
-      ${renderOverviewHabits(day)}
     </div>`;
 }
