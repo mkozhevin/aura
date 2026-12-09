@@ -267,13 +267,9 @@ function focusOverviewControl(id) {
   control?.focus({ preventScroll: true });
 }
 
-function renderTodayPlan(day, tasks, priorities) {
-  const date = parseLocalDate(day);
-  const weekday = date.toLocaleDateString('ru-RU', { weekday: 'long' });
-  const dateLabel = date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+function renderTodayPlan(tasks, priorities) {
   const nextPriority = priorities.find(task => !task.completed);
   const nextTask = nextPriority || tasks.find(task => !task.completed);
-  const done = tasks.filter(task => task.completed).length;
   const hasSession = focusState.running || getFocusElapsedMs() > 0;
   const sessionTask = hasSession && state.tasks.find(task => task.id === focusState.linkedTaskId);
   const featuredTask = hasSession ? sessionTask : nextTask;
@@ -282,16 +278,10 @@ function renderTodayPlan(day, tasks, priorities) {
 
   return `
     <section class="day-hero" aria-labelledby="today-plan-heading">
-      <div>
-        <p class="day-caption"><time datetime="${day}">${dateLabel}</time></p>
-        <h2 id="today-plan-heading">${weekday.charAt(0).toUpperCase() + weekday.slice(1)}</h2>
-        <p class="day-progress-label">${tasks.length ? `Выполнено задач: ${done} из ${tasks.length}` : 'На сегодня пока нет задач.'}</p>
-        ${tasks.length ? `<progress class="day-progress" value="${done}" max="${tasks.length}" aria-label="Прогресс задач на сегодня"></progress>` : ''}
-      </div>
       <div class="day-hero-next">
-        <h3>${nextLabel}</h3>
+        <h2 id="today-plan-heading">${nextLabel}</h2>
         ${featuredTask ? `<button type="button" class="day-featured-task" data-task-id="${escapeHTML(featuredTask.id)}" onclick="openTaskDetail(this.dataset.taskId)">${escapeHTML(featuredTask.title)}</button>` : ''}
-        ${!featuredTask && !hasSession ? `<p>${tasks.length ? 'Можете подвести итоги или добавить ещё задачу.' : 'Добавьте задачу, с которой хотите начать.'}</p>` : ''}
+        ${!featuredTask && !hasSession ? `<p>${tasks.length ? 'Все задачи на сегодня выполнены.' : 'Добавьте задачу, чтобы начать план дня.'}</p>` : ''}
         <div class="day-hero-actions">
           ${hasSession ? `
             <button type="button" class="day-hero-primary" onclick="focusOverviewControl('overview-focus-timer')"><i data-lucide="timer" aria-hidden="true"></i> К таймеру</button>
@@ -300,7 +290,7 @@ function renderTodayPlan(day, tasks, priorities) {
           ` : `
             <button type="button" class="day-hero-primary" onclick="focusOverviewControl('overview-quick-input')"><i data-lucide="plus" aria-hidden="true"></i> Добавить задачу</button>
           `}
-          <button type="button" id="day-plan-action" class="day-hero-link" onclick="openPlanning('priorities')">${priorities.length ? 'Изменить план' : 'Составить план'}</button>
+          <button type="button" id="day-plan-action" class="day-hero-link" onclick="openPlanning('priorities')">${priorities.length ? 'Изменить план' : 'Выбрать главное'}</button>
         </div>
       </div>
     </section>`;
@@ -323,6 +313,7 @@ function renderDayWeek(today) {
 }
 
 function renderOverviewTasks(day, tasks, priorities) {
+  const done = tasks.filter(task => task.completed).length;
   const pinned = new Set(priorities.map(task => task.id));
   const others = tasks.filter(task => !pinned.has(task.id));
   const inboxCount = state.tasks.filter(task => !task.completed && !task.date).length;
@@ -331,13 +322,17 @@ function renderOverviewTasks(day, tasks, priorities) {
   return `
     <section class="day-card day-tasks" aria-labelledby="day-task-heading">
       <div class="day-card-head">
-        <h2 id="day-task-heading">Задачи</h2>
-        <button type="button" class="day-link" onclick="openOverviewTasks()">В планер <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
+        <h2 id="day-task-heading">Задачи на сегодня</h2>
+        <button type="button" class="day-link" onclick="openOverviewTasks()">Все задачи <i data-lucide="arrow-up-right" aria-hidden="true"></i></button>
       </div>
+      ${tasks.length ? `<div class="task-completion-summary">
+        <span>Выполнено ${done} из ${tasks.length}</span>
+        <progress class="day-progress" value="${done}" max="${tasks.length}" aria-label="Прогресс задач на сегодня"></progress>
+      </div>` : ''}
       <div class="overview-quick relative z-20">
         <div class="overview-quick-field">
           <div class="pl-2 text-[#8E8E93]"><i data-lucide="plus" class="w-4 h-4" aria-hidden="true"></i></div>
-          <input id="overview-quick-input" type="text" placeholder="Что нужно сделать?"
+          <input id="overview-quick-input" type="text" placeholder="Название задачи"
             aria-label="Быстро добавить задачу" oninput="handleQuickSlashInput(this.value)" onkeydown="handleQuickInputKeydown(event)"
             autocomplete="off" class="min-w-0 flex-1 bg-transparent py-2 text-[14px] text-white placeholder-[#8E8E93] focus:outline-none">
           <button type="button" onclick="handleQuickOverviewTask()" class="workspace-primary shrink-0">Добавить</button>
@@ -354,7 +349,7 @@ function renderOverviewTasks(day, tasks, priorities) {
         ${priorities.length ? '<h3 class="day-task-heading">Остальные задачи</h3>' : ''}
         ${renderStack(others)}
       ` : ''}
-      ${tasks.length ? '' : '<p class="day-empty">Добавленные на сегодня задачи появятся здесь.</p>'}
+      ${tasks.length ? '' : '<p class="day-empty">На сегодня пока нет задач.</p>'}
       <div class="day-card-foot">
         <button type="button" class="day-link" onclick="openPlanning('week')"><i data-lucide="calendar-days" aria-hidden="true"></i> Обзор недели</button>
         ${inboxCount ? `<button type="button" class="day-link" onclick="openPlanning('inbox')"><i data-lucide="inbox" aria-hidden="true"></i> Входящие · ${inboxCount}</button>` : ''}
@@ -423,7 +418,7 @@ function renderOverviewHabits(day) {
             </button>`;
           }).join('')}
         </div>
-      ` : '<p class="day-empty">Добавьте привычку, которую хотите отмечать здесь каждый день.</p>'}
+      ` : '<p class="day-empty">Нет привычек на сегодня.</p>'}
     </section>`;
 }
 
@@ -438,7 +433,7 @@ function renderOverviewReview(day) {
           ${entry.reviewedAt ? 'Изменить' : 'Подвести итог'}
         </button>
       </div>
-      ${entry.reviewedAt ? '<p class="day-positive">День подведён</p>' : '<p>Запишите, что получилось, и решите, какие задачи перенести на завтра.</p>'}
+      ${entry.reviewedAt ? '<p class="day-positive">Итог сохранён</p>' : '<p>Добавьте заметку и перенесите незавершённые задачи.</p>'}
       ${entry.note ? `<p class="day-review-note">${escapeHTML(entry.note)}</p>` : ''}
     </section>`;
 }
@@ -448,16 +443,16 @@ function renderOverviewView() {
   const tasks = state.tasks.filter(task => task.date === day).sort(compareTasksForPlanning);
   const priorities = getDailyPriorities(day).slice(0, DAILY_PRIORITY_LIMIT);
   return `
-    ${renderTodayPlan(day, tasks, priorities)}
     ${renderDayWeek(day)}
     <div class="day-grid">
       <div class="day-column">
+        ${renderTodayPlan(tasks, priorities)}
         ${renderOverviewTasks(day, tasks, priorities)}
         ${renderOverviewReview(day)}
       </div>
       <div class="day-column">
-        ${renderDaySchedule(day, tasks)}
         ${renderOverviewTimer(day)}
+        ${renderDaySchedule(day, tasks)}
         ${renderOverviewHabits(day)}
       </div>
     </div>`;
